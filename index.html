@@ -126,23 +126,20 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .zzz{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:34px;opacity:0;transition:opacity 1s;pointer-events:none;animation:zz 2.4s infinite}
 .wrap.sleep .zzz{opacity:1}
 @keyframes zz{50%{transform:translate(-50%,-10px)}}
-.mi{position:absolute;left:8px;bottom:14px;display:flex;align-items:flex-end;gap:6px;z-index:8;max-width:80%;cursor:pointer}
+.mi{position:absolute;left:8px;bottom:14px;display:flex;align-items:flex-start;gap:6px;z-index:8;max-width:80%;cursor:pointer}
 /* Motu flotte comme un esprit : il monte, dérive un peu, penche et respire (même mouvement dans l'accueil et sur l'île) */
 @keyframes esprit{0%,100%{transform:translate(0,0) rotate(-1.5deg) scale(1)}25%{transform:translate(2px,-5px) rotate(1deg) scale(1.02)}50%{transform:translate(0,-8px) rotate(2deg) scale(1.03)}75%{transform:translate(-2px,-4px) rotate(-.5deg) scale(1.01)}}
 .mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 6px 5px #0003) drop-shadow(0 0 7px #ffc56b88);animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 .wrap.sleep .mi img{animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.mi img{animation:none}}
-.mi-b{background:#fff;border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-bottom:8px}
+.mi-b{background:#fff;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-top:4px}
 .wrap.sleep .mi.p0{bottom:64px}
 /* Motu change de place à chaque ouverture et à chaque nouveau jour : 5 endroits autour de l'île, jamais sur les boutons */
 .mi.p1{top:10px;bottom:auto;align-items:flex-start}
 .mi.p2{top:10px;bottom:auto;left:auto;right:8px;flex-direction:row-reverse;align-items:flex-start}
 .mi.p3{top:40%;bottom:auto}
-.mi.p4{top:34%;bottom:auto;left:auto;right:8px;flex-direction:row-reverse}
-.mi.p1 .mi-b,.mi.p2 .mi-b{margin:6px 0 0}
-.mi.p1 .mi-b{border-radius:4px 14px 14px 14px}
-.mi.p2 .mi-b{border-radius:14px 4px 14px 14px}
-.mi.p4 .mi-b{border-radius:14px 14px 4px 14px}
+.mi.p4{top:34%;bottom:auto;left:auto;right:8px;flex-direction:row-reverse;align-items:flex-start}
+.mi.p2 .mi-b,.mi.p4 .mi-b{border-radius:14px 4px 14px 14px}
 .mi.p2 img,.mi.p4 img{scale:-1 1}
 .mi.p2.tu .mi-b,.mi.p4.tu .mi-b{transform:translateX(8px)}
 .mi.arrive{animation:miArrive .6s ease-out}
