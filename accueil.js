@@ -38,6 +38,18 @@ const REPLIQUES = {
   relations: ['Voir tes proches, ça me touche. On ouvrira le <b>Café du village</b> sur ton île.', 'Tu y tiens, à tes proches. Un simple message gentil suffit pour commencer.', 'Ils ont de la chance de t\'avoir. Le Café ouvre bientôt !'],
   creativite: ['Être créatif, quelle belle idée ! Ton île aura son <b>Kiosque à musique</b>.', 'Tu y reviens ? Pas besoin d\'être artiste : deux minutes de gribouillage suffisent.', 'Je sens que l\'inspiration arrive ! Va pour le Kiosque.'],
 };
+// Ce que Motu répond à « Qu'est-ce qui a coincé avant ? ». Il compatit, sans donner la solution : elle arrive à l'écran suivant.
+// Même principe que pour l'objectif : 3 répliques, la suivante si la personne retouche ce choix ou y revient.
+const REPLIQUES_FREIN = {
+  trop: ['Ah, tout d\'un coup… Je connais : on veut tout changer le lundi, et le jeudi on est épuisé.', 'Tu y reviens, c\'est donc bien ça. Vouloir beaucoup, ce n\'est pas un défaut, tu sais.', 'Message reçu : ici, on ira doucement. J\'ai une idée pour toi.'],
+  oubli: ['Oublier, ça arrive à tout le monde. Même à moi, et je suis un esprit !', 'Tu y reviens ? Alors c\'est sûr : ta mémoire a juste besoin d\'un petit coup de pouce.', 'Promis, je ne t\'oublierai pas, moi. J\'ai ce qu\'il te faut.'],
+  culpa: ['Je comprends. Un jour raté, et on a l\'impression d\'avoir tout gâché…', 'Tu y reviens, ça a dû peser. Tu n\'as rien gâché du tout, crois-moi.', 'Merci de me le dire. Ici, personne ne te grondera, et surtout pas moi.'],
+  ennui: ['L\'ennui ! Normal : cocher des cases sans rien voir bouger, ce n\'est pas très drôle.', 'Encore l\'ennui ? Je te comprends. Moi aussi j\'aime quand il se passe des choses.', 'Alors accroche-toi : sur une île, on ne s\'ennuie jamais longtemps.'],
+  temps: ['Le temps… il file toujours trop vite, hein ?', 'Tu y reviens : tes journées doivent être bien remplies. Je ne t\'en prendrai presque pas.', 'Compris : avec toi, je ferai court. Très court, même !'],
+  premier: ['Une première fois ! J\'adore les débuts, tout est encore possible.', 'Oui, oui, c\'est bien ta première fois, j\'ai compris ! Tu as de la chance : pas de mauvais souvenirs.', 'Alors bienvenue ! On va faire ça bien, toi et moi.'],
+};
+const FACES_FREIN = { trop: 'content', oubli: 'surpris', culpa: 'curieux', ennui: 'surpris', temps: 'content', premier: 'fier' };
+const freinTour = () => O.frein && O.freinN && O.freinN[O.frein] ? O.freinN[O.frein] - 1 : -1;
 const FACES_OBJ = ['content', 'fier', 'surpris'];
 // numéro de la réplique à dire (0, 1, 2…) pour l'objectif choisi : il avance chaque fois que la personne touche ou reprend cet objectif
 const objTour = () => { const g = O.goals[0]; return g && O.objN && O.objN[g] ? O.objN[g] - 1 : -1; };
@@ -72,9 +84,10 @@ const ECRANS = [
     body: () => `<h1>Ajoute jusqu'à 2 domaines</h1><p>Facultatif. Chaque domaine aura son bâtiment sur l'île.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals.includes(o.id) ? ' on' : ''}${O.goals[0] === o.id ? ' lock' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; if (g === O.goals[0]) return; O.goals = O.goals.includes(g) ? O.goals.filter(x => x !== g) : O.goals.length < 3 ? [...O.goals, g] : O.goals; redraw(); }),
     rep: () => String(O.goals.length) },
-  { id: 'frein', face: 'curieux', say: () => 'Et les autres fois… qu\'est-ce qui t\'a fait arrêter ?',
+  { id: 'frein', face: () => freinTour() < 0 ? 'curieux' : freinTour() % 3 === 0 ? FACES_FREIN[O.frein] : freinTour() % 3 === 1 ? 'content' : 'fier',
+    say: () => { const r = REPLIQUES_FREIN[O.frein], n = freinTour(); return r && n >= 0 ? r[n % r.length] : 'Et les autres fois… qu\'est-ce qui t\'a fait arrêter ?'; },
     body: () => `<h1>Qu'est-ce qui a coincé avant ?</h1><p>Sois honnête, je ne juge pas. Ça m'aide à préparer ton île.</p><div class="ob-list">${FREINS.map(f => `<button class="ob-opt${O.frein === f.id ? ' on' : ''}" data-v="${f.id}">${f.t}</button>`).join('')}</div>`,
-    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.frein = b.dataset.v; redraw(); }), ok: () => O.frein ? true : 'Choisis une réponse', rep: () => O.frein },
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = b.dataset.v; O.freinN = O.freinN || {}; O.freinN[v] = (O.freinN[v] || 0) + 1; O.frein = v; redraw(); }), ok: () => O.frein ? true : 'Choisis une réponse', rep: () => O.frein },
   { id: 'rassure', face: 'content', say: () => 'Alors tu vas te plaire ici !',
     body: () => `<div class="ob-card"><p>${(FREINS.find(f => f.id === O.frein) || FREINS[5]).r}</p></div><img class="ob-hero small" src="visuels/ile-10-nuit.png" alt=""><p style="text-align:center">Une île qui dort ne perd rien. Elle t'attend.</p>`, cta: 'Ça me rassure' },
   { id: 'temps', face: 'curieux', say: () => 'Combien de temps tu peux m\'accorder par jour ?',
