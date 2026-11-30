@@ -115,9 +115,22 @@ function obSuggestions() {
 // ok = peut-on continuer ? (texte = message d'aide) ; rep = réponse résumée pour la mesure (une catégorie, jamais du texte libre)
 const ECRANS = [
   { id: 'bonjour', face: 'salue', say: () => 'Salut ! Moi, c\'est <b>Motu</b>, l\'esprit de cette île. 🌴',
-    body: () => `<img class="ob-hero" src="visuels/ile-02-tropicale.png" alt=""><h1>Ton île grandit avec tes habitudes</h1><p>Chaque habitude construit un bâtiment. Je vais te poser quelques questions pour préparer <b>ton</b> île. Ça prend 2 minutes.</p>`, cta: 'Bonjour Motu !' },
+    body: () => `<img class="ob-hero accueil" src="visuels/ile-02-tropicale.png" alt=""><h1>Ton île grandit avec tes habitudes</h1><p>Chaque habitude construit un bâtiment. Crée ton compte pour garder ton île, puis je te pose quelques questions. Ça prend 2 minutes.</p>
+      <div class="ob-compte">
+        <button class="ob-g" id="obGoogle"><span class="ob-gl">G</span>Continuer avec Google</button>
+        ${O.mailOuvert ? `<div class="ob-mail"><input id="obMailIn" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="ton@email.fr" value="${(O.email || '').replace(/"/g, '')}"><button class="big" id="obMailOk">Valider</button></div>` : '<button class="big" id="obMail">✉️ Continuer avec mon e-mail</button>'}
+        <button class="ghost" id="obPlusTard">Plus tard</button>
+        <p class="pw-legal">Maquette : aucun compte n'est réellement créé.</p>
+      </div>`,
+    bind: (box, go, redraw) => {
+      const choix = m => { O.compte = m; track('signup', { methode: m }); go(); };
+      box.querySelector('#obGoogle').onclick = () => { toast('Maquette : connexion Google simulée'); choix('google'); };
+      box.querySelector('#obPlusTard').onclick = () => choix('plus_tard');
+      const m = box.querySelector('#obMail'); if (m) m.onclick = () => { O.mailOuvert = true; redraw(); setTimeout(() => { const i = $('obMailIn'); if (i) i.focus(); }, 50); };
+      const ok = box.querySelector('#obMailOk'); if (ok) { const inp = box.querySelector('#obMailIn'); const valide = () => { const v = inp.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) return toast('Vérifie ton adresse e-mail'); O.email = v; choix('email'); }; ok.onclick = valide; inp.onkeydown = e => { if (e.key === 'Enter') valide(); }; }
+    }, cta: null, rep: () => O.compte || '' },
   { id: 'accord', face: 'curieux', say: () => 'Une petite question avant de commencer.',
-    body: () => `<h1>Tu m'aides à améliorer l'appli ?</h1><p>Je peux noter, <b>de façon anonyme</b>, les écrans que tu utilises. Jamais ton nom, jamais ce que tu écris. Tu peux changer d'avis à tout moment dans les réglages.</p>
+    body: () => `<h1>On améliore Tropiday ensemble ?</h1><p>Je note, <b>de façon anonyme</b>, les écrans que tu utilises : ça m'aide à rendre l'appli plus simple. Jamais ton nom, jamais ton e-mail, jamais ce que tu écris. Si tu refuses, rien ne change pour toi.</p>
       <div class="ob-list"><button class="ob-opt${O.accord === 'oui' ? ' on' : ''}" data-v="oui">👍 D'accord</button><button class="ob-opt${O.accord === 'non' ? ' on' : ''}" data-v="non">Non merci</button></div>`,
     bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); go(); }), cta: null, rep: () => O.accord },
   { id: 'objectif', face: () => objTour() < 0 ? 'curieux' : FACES_OBJ[objTour() % 3],
@@ -215,6 +228,7 @@ function obBuild() {
   const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
   if (O.checked && S.habits[0]) { S.habits[0].done[S.day] = 1; S.habits[0].count = 1; S.shells += 5; }
   if (O.ami) S.habitants = [O.ami];
+  S.compte = O.compte === 'email' ? { type: 'email', email: O.email } : O.compte === 'google' ? { type: 'google' } : null;
   S.profil = { frein: O.frein, temps: O.time, moment: O.moment, rappel: O.notif === 'oui' ? O.heure : null, engage: !!O.commit, reve: O.reve || 'tropical' };
   S.date = jourReel(); S.onb = true; save(); track('onb_done', { ms: Date.now() - O.t0, habitudes: S.habits.length, premiere: O.checked ? 1 : 0, engage: O.commit ? 1 : 0, premium: S.premium ? 1 : 0 });
   render();
@@ -326,7 +340,10 @@ table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}t
 #onb .motu{margin:4px 0 0;gap:12px}
 #onb .motu img{width:88px!important}
 #onb .bulle{font-size:16px;padding:13px 16px}
-#onb .ob-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:22px 0 max(26px,9vh)}
+#onb .ob-body{flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:0 0 12px}
+#onb .ob-body::before{content:'';flex:1 1 0;min-height:20px;max-height:52px}
+#onb .ob-body::after{content:'';flex:3 1 0}
+#onb h1{text-wrap:balance}
 #onb h1{font-size:28px}
 #onb .ob-body>p{margin-top:12px;font-size:16px}
 #onb .ob-list{gap:12px;margin-top:26px}
@@ -337,11 +354,25 @@ table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}t
 #onb .ob-hold-wrap{margin-top:34px}
 #onb .sug{padding:14px;margin-bottom:10px}
 #onb .ob-first{margin-top:22px}
+#onb .ob-hero.accueil{width:74%;display:block;margin:0 auto 14px}
+.ob-compte{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.ob-compte .big,.ob-compte .ghost{margin-top:0}
+.ob-g{width:100%;background:#fff;border:2px solid #e8dccb;border-radius:16px;padding:14px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink)}
+.ob-gl{width:26px;height:26px;border-radius:50%;background:#f1ece4;display:grid;place-items:center;font-weight:800;color:#4a6fd6}
+.ob-mail{display:flex;flex-direction:column;gap:8px}
+.ob-mail input{width:100%;padding:14px;border-radius:14px;border:2px solid var(--accent);font:inherit;font-size:16px;background:#fff}
+#onb .serre .ob-hero.accueil{width:58%;margin-bottom:8px}
+#onb .mini .ob-hero.accueil{width:34%;margin-bottom:4px}
+#onb .mini .ob-compte{margin-top:8px;gap:6px}
+#onb .serre .ob-compte{margin-top:12px;gap:8px}
+#onb .mini .ob-g,#onb .mini .ob-compte .big{padding:11px;font-size:15px}
+#onb .mini .ob-compte .ghost{padding:6px}
 /* écran chargé : on resserre pour que tout tienne sans défiler */
 #onb .serre .ob-top{margin-bottom:12px}
 #onb .serre .motu img{width:72px!important}
 #onb .serre .bulle{font-size:15px;padding:11px 14px}
-#onb .serre .ob-body{justify-content:center;padding:14px 0 12px}
+#onb .serre .ob-body{padding:0 0 8px}
+#onb .serre .ob-body::before{min-height:12px;max-height:22px}
 #onb .serre h1{font-size:25px}
 #onb .serre .ob-body>p{margin-top:8px;font-size:15px}
 #onb .serre .ob-list{gap:8px;margin-top:14px}
@@ -356,7 +387,8 @@ table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}t
 #onb .mini .ob-top{margin-bottom:6px}
 #onb .mini .motu img{width:56px!important}
 #onb .mini .bulle{font-size:14px;padding:9px 12px}
-#onb .mini .ob-body{padding:10px 0 6px}
+#onb .mini .ob-body{padding:0 0 4px}
+#onb .mini .ob-body::before{min-height:8px;max-height:10px}
 #onb .mini h1{font-size:22px}
 #onb .mini .ob-body>p{margin-top:6px;font-size:14px}
 #onb .mini .ob-list{gap:6px;margin-top:10px}
