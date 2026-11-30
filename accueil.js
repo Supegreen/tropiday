@@ -201,7 +201,11 @@ function obShow(isNew) {
   const sk = $('obSkip'); if (sk) sk.onclick = () => { if (E.onSkip) E.onSkip(); done('passe'); };
   $('obBack').onclick = () => { if (!O.step) return; clearTimeout(O.loadT); track('onb_back', { step: O.step, name: E.id }); O.step--; if (ECRANS[O.step].id === 'preparation') O.step--; obShow(true); };
   $('onb').scrollTop = 0;
+  obFit(); box.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', obFit, { once: true }); });
 }
+// Mise en page : aérée quand l'écran a de la place ; resserrée (classe « serre ») quand le contenu dépasserait, pour que tout tienne sans défiler.
+function obFit() { const box = $('onbIn'), o = $('onb'); if (!box || !o) return; box.classList.remove('serre', 'mini'); if (o.scrollHeight > o.clientHeight + 2) box.classList.add('serre'); if (o.scrollHeight > o.clientHeight + 2) box.classList.add('mini'); }
+window.addEventListener('resize', () => { if ($('onb').classList.contains('show')) obFit(); });
 // fin de l'accueil : l'offre d'essai, puis l'arrivée sur l'île (qu'on prenne l'essai ou qu'on continue gratuitement)
 // La partie est créée et sauvegardée AVANT l'offre : fermer l'appli devant l'offre ne fait plus rien perdre.
 function obOffer() { obBuild(); paywall('accueil', obFinish); }
@@ -317,6 +321,51 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .pw-plan em{position:absolute;top:-10px;background:var(--green);color:#fff;font-style:normal;font-weight:800;font-size:11px;border-radius:9px;padding:2px 8px}
 .pw-legal{font-size:11.5px;color:var(--soft);text-align:center;margin-top:8px;line-height:1.4}
 table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}table.mes th,table.mes td{padding:5px 4px;border-bottom:1px solid #eadfce}table.mes th{color:var(--soft);font-weight:700}table.mes tr.bad td{background:#ffe5e0;color:#b3261e;font-weight:700}
+/* ---- Mise en page aérée de l'accueil : le contenu se place au milieu de l'espace libre, les choix sont plus grands et plus espacés ---- */
+#onb .ob-top{margin-bottom:18px}
+#onb .motu{margin:4px 0 0;gap:12px}
+#onb .motu img{width:88px!important}
+#onb .bulle{font-size:16px;padding:13px 16px}
+#onb .ob-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:22px 0 max(26px,9vh)}
+#onb h1{font-size:28px}
+#onb .ob-body>p{margin-top:12px;font-size:16px}
+#onb .ob-list{gap:12px;margin-top:26px}
+#onb .ob-opt{padding:18px 16px;font-size:16px;border-radius:16px}
+#onb .chips{gap:10px;margin-top:26px!important}
+#onb .chip{padding:11px 15px;font-size:15px}
+#onb .ob-amis{margin-top:28px;gap:12px}
+#onb .ob-hold-wrap{margin-top:34px}
+#onb .sug{padding:14px;margin-bottom:10px}
+#onb .ob-first{margin-top:22px}
+/* écran chargé : on resserre pour que tout tienne sans défiler */
+#onb .serre .ob-top{margin-bottom:12px}
+#onb .serre .motu img{width:72px!important}
+#onb .serre .bulle{font-size:15px;padding:11px 14px}
+#onb .serre .ob-body{justify-content:center;padding:14px 0 12px}
+#onb .serre h1{font-size:25px}
+#onb .serre .ob-body>p{margin-top:8px;font-size:15px}
+#onb .serre .ob-list{gap:8px;margin-top:14px}
+#onb .serre .ob-opt{padding:13px 14px;font-size:15px;border-radius:14px}
+#onb .serre .chips{gap:8px;margin-top:16px!important}
+#onb .serre .chip{padding:9px 13px;font-size:14px}
+#onb .serre .sug{padding:12px;margin-bottom:8px}
+#onb .serre .ob-first{margin-top:14px}
+#onb .serre .ob-amis{margin-top:18px}
+#onb .serre .ob-hold-wrap{margin-top:22px}
+/* petit téléphone : encore plus compact */
+#onb .mini .ob-top{margin-bottom:6px}
+#onb .mini .motu img{width:56px!important}
+#onb .mini .bulle{font-size:14px;padding:9px 12px}
+#onb .mini .ob-body{padding:10px 0 6px}
+#onb .mini h1{font-size:22px}
+#onb .mini .ob-body>p{margin-top:6px;font-size:14px}
+#onb .mini .ob-list{gap:6px;margin-top:10px}
+#onb .mini .ob-opt{padding:10px 12px;font-size:14.5px}
+#onb .mini .chips{gap:6px;margin-top:12px!important}
+#onb .mini .chip{padding:7px 11px;font-size:13.5px}
+#onb .mini .sug{padding:9px 10px;margin-bottom:6px}
+#onb .mini .ob-stage{height:110px}
+#onb .mini .ob-foot{padding:10px 0 12px}
 @media (prefers-reduced-motion:reduce){.motu img,.bulle,.ob-body.ob-new{animation:none}}
 </style>`);
 
