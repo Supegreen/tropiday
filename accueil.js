@@ -73,6 +73,28 @@ function domaineDit(quoi, g) {
   if (quoi === 'principal') O.domDit = { face: 'content', texte: 'Celui-là, c\'est déjà ton objectif principal. Il reste !' };
   if (quoi === 'plein') O.domDit = { face: 'surpris', texte: 'Trois domaines, c\'est déjà beau ! Enlève-en un si tu veux changer.' };
 }
+// Répliques de Motu pour le temps par jour, le meilleur moment et le premier habitant.
+// Règle de ton : il n'y a pas de mauvaise réponse. Motu approuve chaque choix, sans comparer.
+const REPLIQUES_TEMPS = {
+  '2': ['Deux minutes, c\'est parfait. Les grandes îles commencent par un grain de sable.', 'Oui, deux minutes ! Il n\'y a pas de mauvaise réponse, et celle-ci me plaît beaucoup.', 'Deux minutes, c\'est décidé. Petit et tenu : c\'est comme ça qu\'on construit.'],
+  '5': ['Cinq minutes, un très bon début ! Juste assez pour prendre le pli.', 'Cinq minutes, ça te va bien. Il n\'y a pas de mauvaise réponse, tu sais.', 'Cinq minutes, c\'est noté. Je te les garde précieusement.'],
+  '10': ['Dix minutes ou plus, quelle énergie ! On va bien s\'amuser.', 'Tu confirmes ? J\'aime ton élan. Et les jours chargés, on fera plus court, promis.', 'Dix minutes, c\'est parti ! Je prépare de quoi les remplir.'],
+};
+const REPLIQUES_MOMENT = {
+  matin: ['Le matin ! Moi aussi j\'aime quand l\'île s\'éveille.', 'Encore le matin ? Tu es du genre lève-tôt, on dirait.', 'Va pour le matin : je serai là au lever du soleil.'],
+  aprem: ['L\'après-midi, bonne idée : une petite pause au milieu de la journée.', 'L\'après-midi te tente vraiment. C\'est l\'heure où l\'île est la plus ensoleillée !', 'Va pour l\'après-midi : je te garde une place au soleil.'],
+  soir: ['Le soir, tout en douceur. C\'est l\'heure où l\'île se calme.', 'Encore le soir ? Tu es plutôt du genre couche-tard, toi.', 'Va pour le soir : on regardera les étoiles ensemble.'],
+};
+const REPLIQUES_AMI = {
+  '🐢': ['La tortue ! Elle avance doucement, mais elle arrive toujours.', 'Tu reviens vers la tortue ? Elle t\'attendait, sans se presser.', 'C\'est décidé : la tortue pose sa carapace chez toi !'],
+  '🦜': ['Le perroquet ! Avec lui, l\'île ne sera jamais silencieuse.', 'Encore le perroquet ? Il répète déjà tout ce que je dis… tout ce que je dis…', 'C\'est décidé : le perroquet fait son nid chez toi !'],
+  '🐈': ['Le chat ! Il fera la sieste partout, surtout là où il ne faut pas.', 'Tu reviens vers le chat ? Il fait semblant de s\'en moquer, mais il est content.', 'C\'est décidé : le chat adopte ton île !'],
+};
+// compteur par écran et par réponse : la réplique suivante quand la personne retouche son choix ou y revient
+function compte(cle, v) { O.tours = O.tours || {}; const t = O.tours[cle] = O.tours[cle] || {}; t[v] = (t[v] || 0) + 1; }
+const tourDe = (cle, v) => (O.tours && O.tours[cle] && O.tours[cle][v]) || 0;
+const repliqueDe = (cle, v, table, defaut) => { const n = tourDe(cle, v), r = table[v]; return n && r ? r[(n - 1) % r.length] : defaut; };
+const faceDe = (cle, v, defaut) => { const n = tourDe(cle, v); return n ? FACES_OBJ[(n - 1) % 3] : defaut; };
 const FACES_OBJ = ['content', 'fier', 'surpris'];
 // numéro de la réplique à dire (0, 1, 2…) pour l'objectif choisi : il avance chaque fois que la personne touche ou reprend cet objectif
 const objTour = () => { const g = O.goals[0]; return g && O.objN && O.objN[g] ? O.objN[g] - 1 : -1; };
@@ -118,12 +140,12 @@ const ECRANS = [
     bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = b.dataset.v; O.freinN = O.freinN || {}; O.freinN[v] = (O.freinN[v] || 0) + 1; O.frein = v; redraw(); }), ok: () => O.frein ? true : 'Choisis une réponse', rep: () => O.frein },
   { id: 'rassure', face: 'content', say: () => 'Alors tu vas te plaire ici !',
     body: () => `<div class="ob-card"><p>${(FREINS.find(f => f.id === O.frein) || FREINS[5]).r}</p></div><img class="ob-hero small" src="visuels/ile-10-nuit.png" alt=""><p style="text-align:center">Une île qui dort ne perd rien. Elle t'attend.</p>`, cta: 'Ça me rassure' },
-  { id: 'temps', face: 'curieux', say: () => 'Combien de temps tu peux m\'accorder par jour ?',
+  { id: 'temps', face: () => faceDe('temps', O.time, 'curieux'), say: () => repliqueDe('temps', O.time, REPLIQUES_TEMPS, 'Combien de temps tu peux m\'accorder par jour ?'),
     body: () => `<h1>Ton temps par jour</h1><p>Mieux vaut petit et tenu que grand et abandonné.</p><div class="ob-list">${TEMPS.map(t => `<button class="ob-opt${O.time === t.id ? ' on' : ''}" data-v="${t.id}"><b>${t.t}</b><small>${t.s}</small></button>`).join('')}</div>`,
-    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.time = b.dataset.v; redraw(); }), ok: () => O.time ? true : 'Choisis une durée', rep: () => O.time },
-  { id: 'moment', face: 'curieux', say: () => 'Et tu préfères quel moment de la journée ?',
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.time = b.dataset.v; compte('temps', O.time); redraw(); }), ok: () => O.time ? true : 'Choisis une durée', rep: () => O.time },
+  { id: 'moment', face: () => faceDe('moment', O.moment, 'curieux'), say: () => repliqueDe('moment', O.moment, REPLIQUES_MOMENT, 'Et tu préfères quel moment de la journée ?'),
     body: () => `<h1>Ton meilleur moment</h1><p>C'est là que je placerai ta première habitude.</p><div class="ob-list">${MOMENTS_OB.map(t => `<button class="ob-opt${O.moment === t.id ? ' on' : ''}" data-v="${t.id}">${t.t}</button>`).join('')}</div>`,
-    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.moment = b.dataset.v; redraw(); }), ok: () => O.moment ? true : 'Choisis un moment', rep: () => O.moment },
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.moment = b.dataset.v; compte('moment', O.moment); redraw(); }), ok: () => O.moment ? true : 'Choisis un moment', rep: () => O.moment },
   { id: 'habitudes', face: 'fier', say: () => 'Voilà ce que je te propose pour démarrer.',
     body: () => { const sug = obSuggestions(); return `<h1>On commence petit</h1><p>La première est volontairement <b>très facile</b> : c'est elle qui lance ta série. Décoche ce que tu ne veux pas.</p><div style="margin-top:14px">${sug.map((s, i) => `<div class="sug${O.picks.includes(i) ? ' on' : ''}" data-p="${i}"><span style="font-size:26px">${CATS[s.cat].ic}</span><div>${s.name}${i === 0 ? ' <span class="ob-tag">très facile</span>' : ''}<small>${CATS[s.cat].bat}</small></div></div>`).join('')}</div>`; },
     bind: (box, go, redraw) => box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; if (i === 0) return toast('Celle-ci, on la garde : c\'est ton point de départ 😉'); O.picks = O.picks.includes(i) ? O.picks.filter(x => x !== i) : [...O.picks, i].sort(); redraw(); }),
@@ -134,9 +156,9 @@ const ECRANS = [
       <div class="ob-row"><div><b>${s.name}</b><small>${c.bat}</small></div><button class="ck${O.checked ? ' on' : ''}" id="obCheck">${O.checked ? '✓' : ''}</button></div></div>`; },
     bind: (box, go, redraw) => { box.querySelector('#obCheck').onclick = () => { if (O.checked) return; O.checked = true; track('onb_first_check', {}); confetti(40); redraw(); }; },
     ok: () => O.checked ? true : 'Coche ta première habitude 👆 (ou passe avec « Plus tard »)', skip: 'Plus tard', rep: () => O.checked ? 'fait' : 'passe' },
-  { id: 'habitant', face: 'content', say: () => 'Qui veux-tu comme premier habitant ?',
+  { id: 'habitant', face: () => faceDe('ami', O.ami, 'content'), say: () => repliqueDe('ami', O.ami, REPLIQUES_AMI, 'Qui veux-tu comme premier habitant ?'),
     body: () => `<h1>Ton premier habitant</h1><p>Il va vivre sur ton île. D'autres arriveront à chaque semaine réussie.</p><div class="ob-amis">${AMIS.map(a => `<button class="ob-ami${O.ami === a ? ' on' : ''}" data-v="${a}"><img src="${habImg(a)}" alt=""></button>`).join('')}</div>`,
-    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.ami = b.dataset.v; redraw(); }), ok: () => O.ami ? true : 'Choisis ton habitant', rep: () => String(AMIS.indexOf(O.ami)) },
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.ami = b.dataset.v; compte('ami', O.ami); redraw(); }), ok: () => O.ami ? true : 'Choisis ton habitant', rep: () => String(AMIS.indexOf(O.ami)) },
   { id: 'engagement', face: () => O.commit ? 'fier' : 'curieux', say: () => O.commit ? 'Je compte sur toi. Et toi, tu peux compter sur moi.' : 'On se fait une promesse, toi et moi ?',
     body: () => `<h1>${O.commit ? 'Promesse tenue 🤝' : 'Je m\'engage pour 7 jours'}</h1><p>${O.commit ? 'Sept jours. Petit à petit. On y va ensemble.' : 'Sept jours, c\'est assez pour voir ton île changer. Garde le doigt appuyé pour sceller la promesse.'}</p>
       <div class="ob-hold-wrap"><button class="ob-hold${O.commit ? ' done' : ''}" id="obHold"><i></i><span>${O.commit ? '✓' : '🤝'}</span></button><small>${O.commit ? 'Engagé·e' : 'Appuie longtemps'}</small></div>`,
