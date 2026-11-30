@@ -372,7 +372,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="big" id="dWeek" style="background:var(--green)">⏩ Simuler 7 jours parfaits</button>
   <button class="big" id="dMonth" style="background:#7a62d6">🚀 Simuler 30 jours parfaits</button>
   <button class="big" id="dForget" style="background:#5b6b8c">😴 Oublier 3 jours</button>
-  <button class="big" id="dRiche" style="background:#d9a441">🐚 Coquillages illimités : <span id="dRicheEtat">non</span></button>
+  <button class="big" id="dRiche" style="background:#d9a441">🐚 Recevoir 5 000 coquillages</button>
   <button class="big" id="dTheme" style="background:#3aa7c9">🏝️ Île bonus Premium : <span id="dThemeName">Tropicale</span></button>
   <button class="big" id="dPlan" style="background:#5a9e4b">🗺️ Voir la forme suivante (<span id="dPlanName">1/11</span>) · île complète</button>
   <button class="big" id="dFull" style="background:#8a6cc9">🏝️ Voir l'île complète (10 emplacements)</button>
@@ -466,7 +466,7 @@ const DECOS=[
   {id:'phare',f:'deco2/02',nom:'Phare',prix:300,l:.64,premium:1},
 ];
 // mode test : coquillages illimités (réglage du menu démo, gardé sur l'appareil ; n'existe pas pour les testeurs)
-const riche=()=>{try{return typeof DEMO!=='undefined'&&DEMO&&localStorage.getItem('tropiday-riche')==='1'}catch(e){return false}};
+const riche=()=>false; // ancien mode « coquillages illimités », remplacé par le bouton « Recevoir 5 000 coquillages » du menu démo
 let DECO_LIBRES=0; // nombre d'emplacements libres sur l'île (mis à jour à chaque dessin)
 const decosPosees=()=>(S.decos||[]).filter(id=>!(S.decoOff||[]).includes(id)).map(id=>DECOS.find(d=>d.id===id)).filter(Boolean);
 const HABITANTS=['🐢','🦜','🦀','🐈','🐇','🦊','🦔','🐸','🐧','🦦','🦫','🐼','🐔','🐐','🐨','🦎'];
@@ -1197,8 +1197,8 @@ function perfect(n){for(let i=0;i<n;i++){for(const h of S.habits)if(!isDone(h)){
 $('dWeek').onclick=()=>{close();perfect(7);toast('⏩ 7 jours parfaits simulés');render();checkPaliers()};
 $('dMonth').onclick=()=>{close();perfect(30);toast('🚀 30 jours parfaits simulés');render();checkPaliers()};
 function checkPaliers(){const h=S.habits.reduce((a,b)=>b.count>(a?.count||0)?b:a,null);if(h&&h.count>=7){info(`<div style="font-size:60px">${CATS[h.cat].ic}</div><h2>${CATS[h.cat].bat} niveau ${level(catTotal(h.cat))} !</h2><p class="note">Habitants arrivés : ${S.habitants.join(' ')||'aucun'}<br>Emplacements : ${S.slots}</p>`);confetti(80)}}
-$('dRiche').onclick=()=>{const on=localStorage.getItem('tropiday-riche')==='1';if(on)localStorage.removeItem('tropiday-riche');else localStorage.setItem('tropiday-riche','1');$('dRicheEtat').textContent=on?'non':'oui';close();render();toast(on?'🐚 Coquillages normaux':'🐚 Coquillages illimités (mode test) : toute la boutique est ouverte')};
-$('dRicheEtat').textContent=localStorage.getItem('tropiday-riche')==='1'?'oui':'non';
+$('dRiche').onclick=()=>{try{localStorage.removeItem('tropiday-riche')}catch(e){}S.shells+=5000;save();close();render();confetti(60);toast('🐚 +5 000 coquillages ! Tu en as '+S.shells+'.')};
+try{localStorage.removeItem('tropiday-riche')}catch(e){}
 $('dForget').onclick=()=>{close();S.restWeek=Math.floor((S.day-1)/7);for(let i=0;i<3;i++){for(const h of S.habits){if(isDone(h)){h.count=Math.max(0,h.count-1)}h.done[S.day]=0}nextDay(true)}toast('💤 3 jours oubliés : ton île dort. Coche une habitude pour la réveiller.');render()};
 $('dReset').onclick=()=>{if(confirm('Tout effacer et revenir à l\'accueil ?')){localStorage.removeItem(KEY);S=blank();close();render();onboarding(true)}};
 
