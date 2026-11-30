@@ -50,6 +50,29 @@ const REPLIQUES_FREIN = {
 };
 const FACES_FREIN = { trop: 'content', oubli: 'surpris', culpa: 'curieux', ennui: 'surpris', temps: 'content', premier: 'fier' };
 const freinTour = () => O.frein && O.freinN && O.freinN[O.frein] ? O.freinN[O.frein] - 1 : -1;
+// Ce que Motu répond sur l'écran « Ajoute jusqu'à 2 domaines » (les objectifs en plus).
+// Ajouter un domaine : 3 répliques (la 2e et la 3e si la personne l'enlève puis le remet). L'enlever : une petite phrase qui rassure.
+const REPLIQUES_DOMAINE = {
+  lecture: ['Et un peu de lecture en plus : une <b>Bibliothèque</b> s\'ajoute à ton île !', 'La lecture revient ! Je savais qu\'elle te manquerait.', 'Bon, cette fois je range les livres pour de bon !'],
+  sport: ['Du mouvement en plus ! Je réserve la place du <b>Stade</b>.', 'Le sport est de retour. Tu ne tiens pas en place, toi !', 'Allez, le Stade reste. Je ne le démonte plus !'],
+  sante: ['La forme aussi : je creuse un <b>Puits</b>.', 'Le Puits revient ! Heureusement, je n\'avais pas rebouché le trou.', 'Cette fois, l\'eau coule. On n\'y touche plus !'],
+  alimentation: ['Mieux manger aussi : j\'ajoute un <b>Potager</b>.', 'Le Potager est de retour ! Les carottes n\'avaient pas bougé.', 'Je replante… pour la dernière fois, promis ?'],
+  sommeil: ['Mieux dormir aussi : une <b>Cabane-chambre</b> s\'ajoute.', 'La Cabane revient. Elle te manquait déjà, avoue !', 'Je refais le lit une dernière fois. Bonne nuit d\'avance !'],
+  calme: ['Un peu de calme aussi : une <b>Fontaine zen</b> flottera tout près.', 'Le calme revient… tout doucement.', 'Chut. La Fontaine reste, et moi je ne dis plus rien.'],
+  travail: ['L\'organisation aussi : j\'ajoute un <b>Atelier</b>.', 'L\'Atelier est de retour ! Bien organisé, ça.', 'Je note : l\'Atelier, c\'est oui. Dossier classé !'],
+  argent: ['Ton argent aussi : un <b>Coffre au trésor</b> s\'ajoute.', 'Le Coffre revient ! Je l\'avais gardé fermé à clé.', 'Cette fois je cache la clé. Le Coffre reste !'],
+  relations: ['Tes proches aussi : j\'ouvre le <b>Café du village</b>.', 'Le Café rouvre ! Les habitués vont être contents.', 'Dernier changement ? Le Café reste ouvert !'],
+  creativite: ['De la créativité aussi : un <b>Kiosque à musique</b> s\'ajoute.', 'Le Kiosque revient, en fanfare !', 'Encore un rappel ? Le Kiosque joue les prolongations !'],
+};
+const DOMAINE_RETIRE = ['D\'accord, je l\'enlève. Tu pourras toujours l\'ajouter plus tard.', 'Hop, retiré ! Mieux vaut peu et bien.', 'C\'est enlevé. Tu as raison de choisir avec soin.'];
+// réaction de Motu à un toucher sur l'écran des domaines (quoi = ajout, retrait, principal, plein)
+function domaineDit(quoi, g) {
+  O.domN = O.domN || {};
+  if (quoi === 'ajout') { const n = O.domN[g] = (O.domN[g] || 0) + 1, r = REPLIQUES_DOMAINE[g]; O.domDit = r ? { face: FACES_OBJ[(n - 1) % 3], texte: r[(n - 1) % r.length] } : null; }
+  if (quoi === 'retrait') { const n = O.domN._retraits = (O.domN._retraits || 0) + 1; O.domDit = { face: 'curieux', texte: DOMAINE_RETIRE[(n - 1) % DOMAINE_RETIRE.length] }; }
+  if (quoi === 'principal') O.domDit = { face: 'content', texte: 'Celui-là, c\'est déjà ton objectif principal. Il reste !' };
+  if (quoi === 'plein') O.domDit = { face: 'surpris', texte: 'Trois domaines, c\'est déjà beau ! Enlève-en un si tu veux changer.' };
+}
 const FACES_OBJ = ['content', 'fier', 'surpris'];
 // numéro de la réplique à dire (0, 1, 2…) pour l'objectif choisi : il avance chaque fois que la personne touche ou reprend cet objectif
 const objTour = () => { const g = O.goals[0]; return g && O.objN && O.objN[g] ? O.objN[g] - 1 : -1; };
@@ -80,9 +103,14 @@ const ECRANS = [
     body: () => `<h1>Ton objectif principal</h1><p>Un seul pour l'instant. On verra les autres juste après.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals[0] === o.id ? ' on' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; O.objN = O.objN || {}; O.objN[g] = (O.objN[g] || 0) + 1; O.goals = [g, ...O.goals.slice(1).filter(x => x !== g)]; redraw(); }),
     ok: () => O.goals.length ? true : 'Choisis ton objectif principal', rep: () => O.goals[0] },
-  { id: 'domaines', face: 'content', say: () => 'Super choix ! Autre chose qui compte pour toi ?',
+  { id: 'domaines', face: () => O.domDit ? O.domDit.face : 'content', say: () => O.domDit ? O.domDit.texte : 'Super choix ! Autre chose qui compte pour toi ?',
     body: () => `<h1>Ajoute jusqu'à 2 domaines</h1><p>Facultatif. Chaque domaine aura son bâtiment sur l'île.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals.includes(o.id) ? ' on' : ''}${O.goals[0] === o.id ? ' lock' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
-    bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; if (g === O.goals[0]) return; O.goals = O.goals.includes(g) ? O.goals.filter(x => x !== g) : O.goals.length < 3 ? [...O.goals, g] : O.goals; redraw(); }),
+    bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g;
+      if (g === O.goals[0]) domaineDit('principal');
+      else if (O.goals.includes(g)) { O.goals = O.goals.filter(x => x !== g); domaineDit('retrait', g); }
+      else if (O.goals.length < 3) { O.goals = [...O.goals, g]; domaineDit('ajout', g); }
+      else domaineDit('plein');
+      redraw(); }),
     rep: () => String(O.goals.length) },
   { id: 'frein', face: () => freinTour() < 0 ? 'curieux' : freinTour() % 3 === 0 ? FACES_FREIN[O.frein] : freinTour() % 3 === 1 ? 'content' : 'fier',
     say: () => { const r = REPLIQUES_FREIN[O.frein], n = freinTour(); return r && n >= 0 ? r[n % r.length] : 'Et les autres fois… qu\'est-ce qui t\'a fait arrêter ?'; },
