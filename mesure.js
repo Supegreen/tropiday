@@ -54,3 +54,15 @@ function mesReport() {
   h += `<button class="ghost" id="mesCopy">Copier toutes les données (JSON)</button><button class="ghost" id="mesClear">Effacer les mesures</button>`;
   return h;
 }
+
+// Résumé court (quelques lignes de texte) qu'un testeur peut envoyer lui-même : écrans vus, temps, offre, usage. Aucun texte saisi.
+function mesResume() {
+  const f = mesFunnel(), pw = mesPaywall(), c = n => MES.ev.filter(e => e.n === n).length, der = f.rows.filter(r => r.vu).pop();
+  return [
+    'accord mesure : ' + (MES.consent() || 'non demandé'),
+    'accueil : ' + f.passages + ' passage(s), ' + f.finis + ' terminé(s), dernier écran vu : ' + (der ? (der.i + 1) + ' ' + der.name : '-'),
+    'écrans (vus/validés/secondes) : ' + (f.rows.map(r => r.name + ' ' + r.vu + '/' + r.fait + '/' + Math.round(r.ms / 1000)).join(', ') || '-'),
+    'offre : ' + (Object.keys(pw).map(k => k + ' vues ' + pw[k].vues + ', essais ' + pw[k].essais + ', achats ' + pw[k].achats + ', fermées ' + pw[k].fermes).join(' ; ') || 'jamais vue'),
+    'usage : ouvertures ' + c('app_open') + ', jours revenus ' + c('day_open') + ', cochées ' + c('habit_check') + ', ajoutées ' + c('habit_add') + ', modifiées ' + c('habit_edit') + ', supprimées ' + c('habit_delete') + ', limite gratuite ' + c('limit_hit'),
+  ].join('\n');
+}

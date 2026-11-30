@@ -126,6 +126,13 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .zzz{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:34px;opacity:0;transition:opacity 1s;pointer-events:none;animation:zz 2.4s infinite}
 .wrap.sleep .zzz{opacity:1}
 @keyframes zz{50%{transform:translate(-50%,-10px)}}
+.mi{position:absolute;left:8px;bottom:14px;display:flex;align-items:flex-end;gap:6px;z-index:8;max-width:80%;cursor:pointer}
+.mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 4px 4px #0003)}
+.mi-b{background:#fff;border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-bottom:8px}
+.wrap.sleep .mi{bottom:64px}
+.mi.tu .mi-b{opacity:0;transform:translateX(-8px);pointer-events:none}
+.top button.pill{font:inherit;font-weight:700;font-size:15px;color:inherit}
+.sheet textarea{width:100%;padding:12px;border-radius:12px;border:2px solid #e8dccb;font:inherit;background:#fff;resize:none}
 .wake-msg{position:absolute;left:12px;right:12px;bottom:12px;background:#000a;color:#fff;border-radius:14px;padding:10px 12px;font-size:14px;text-align:center;display:none}
 .wrap.sleep .wake-msg{display:block}
 .mob{position:absolute;font-size:26px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px #0005);animation:hop 3s infinite ease-in-out;pointer-events:none}
@@ -208,9 +215,9 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 <body>
 <div id="app">
   <div class="top">
-    <div class="pill"><img class="pi" src="assets/icones/11.png" alt="Coquillages"> <span id="shells">0</span></div>
-    <div class="pill"><img class="pi" src="assets/icones/12.png" alt="Série"> <span id="streak">0</span></div>
-    <div class="pill"><img class="pi" src="assets/icones/13.png" alt="Jour"> J<span id="day">1</span></div>
+    <button class="pill" id="pShells" aria-label="Coquillages"><img class="pi" src="assets/icones/11.png" alt=""> <span id="shells">0</span></button>
+    <button class="pill" id="pStreak" aria-label="Série"><img class="pi" src="assets/icones/12.png" alt=""> <span id="streak">0</span></button>
+    <button class="pill" id="pDay" aria-label="Jour"><img class="pi" src="assets/icones/13.png" alt=""> J<span id="day">1</span></button>
     <div class="sp"></div>
     <button class="pill" id="wxPill" title="Météo">📍 Météo</button>
     <button class="demo-btn" id="demoOpen" title="Mode démo">🧪</button>
@@ -226,6 +233,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
     </div>
     <div class="night"></div>
     <div class="zzz">💤</div>
+    <div class="mi tu" id="motuIle"><img id="miImg" src="assets/esprit/01.png" alt="Motu"><div class="mi-b" id="miTxt"></div></div>
     <div class="wake-msg">Ton île s'est endormie… Coche une habitude pour la réveiller 🌅</div>
   </div>
   <div class="slots" id="slots"></div>
@@ -276,6 +284,17 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="ghost" data-close>Annuler</button>
   <div class="warn" id="eWarn"></div>
   <button class="ghost" id="eDel" style="color:#c0483a">Supprimer cette habitude</button>
+</div></div>
+
+<!-- Avis des testeurs (version de test) -->
+<div class="modal" id="mAvis"><div class="sheet">
+  <h2>💬 Ton avis</h2>
+  <p class="note" style="margin-top:0">C'est une version de test. Merci de ton aide !</p>
+  <label>Un mot sur ce qui t'a plu ou gêné (facultatif)</label>
+  <textarea id="aTxt" rows="4" maxlength="600" placeholder="Ex. je n'ai pas compris à quoi servent les coquillages…"></textarea>
+  <p class="note">Ton message part avec un petit résumé de ton utilisation : les écrans vus et le temps passé. <b>Jamais le nom de tes habitudes.</b> Tu choisis toi-même à qui l'envoyer.</p>
+  <button class="big" id="aSend">Envoyer mon avis</button>
+  <button class="ghost" data-close>Fermer</button>
 </div></div>
 
 <!-- Démo -->
@@ -370,7 +389,7 @@ const PALIERS=[7,30,100];
 
 const KEY='ile-habitudes-maquette2';
 let S=load();
-function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{},acquis:{}}}
+function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{},acquis:{},best:0,date:null}}
 // Lecture prudente : une sauvegarde abîmée ou ancienne ne doit jamais donner un écran vide.
 // Ce qui est illisible est mis de côté (clé « -secours ») ; ce qui est incomplet est réparé ; une habitude invalide est ignorée.
 function load(){
@@ -379,7 +398,8 @@ function load(){
   try{
     const o=JSON.parse(raw);if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('forme');
     const b=blank(),s=Object.assign(blank(),o),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
-    for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed'])if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k];
+    if(typeof s.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s.date))s.date=null;
+    for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed','best'])if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k];
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
     if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};if(!obj(s.acquis))s.acquis={};
     s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
@@ -422,6 +442,8 @@ function complete(h,mini){
     S.shells+=30;
     setTimeout(()=>{info(`<div style="font-size:60px">${c.ic}</div><h2>${c.bat} niveau ${level(after)} !</h2><p class="note">${p} jours réussis en ${c.nom}. Ton bâtiment a grandi. +30 🐚</p>`);confetti(80)},700);
   }
+  if(wasSleep)setTimeout(()=>motuDit('content','On est réveillés ! Merci d\'être revenu·e.'),900);
+  else if(S.habits.every(x=>isDone(x)))setTimeout(()=>motuDit('fier','Tout est fait pour aujourd\'hui. À demain !'),900);
   if(Math.random()<.12){const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
   save();render();
 }
@@ -429,24 +451,84 @@ function uncomplete(h){
   h.count=Math.max(0,h.count-(h.mini[S.day]?.5:1));delete h.mini[S.day];S.shells=Math.max(0,S.shells-5);
 }
 // Passage au jour suivant : série souple, jour de repos, île qui s'endort, habitants, terre nouvelle, bilan
-function nextDay(silent){
+// lot = plusieurs jours rattrapés d'un coup : pas d'enregistrement ni de dessin à chaque jour, et on rend ce qui s'est passé.
+function nextDay(silent,lot){
   const any=S.habits.some(h=>isDone(h));
   const week=Math.floor((S.day-1)/7);
-  let msg='';
-  if(any){S.streak++;S.active++;S.missed=0}
-  else if(S.habits.length&&S.restWeek!==week){S.restWeek=week;msg='😌 Jour de repos utilisé : ta série est protégée.'}
-  else if(S.habits.length){S.missed++;S.streak=0;if(S.missed===2)msg='💤 Ton île s\'est endormie… rien n\'est perdu.'}
-  if(any&&S.active%7===0&&S.habitants.length<HABITANTS.length){
-    S.habitants.push(HABITANTS[S.habitants.length]);
-    msg='🎉 Une semaine active ! '+HABITANTS[S.habitants.length-1]+' vient vivre sur ton île.';
+  let msg='';const r={fait:any,repos:false,pause:0,dort:false,habitant:null,terre:false};
+  if(any){S.streak++;S.active++;S.missed=0;S.best=Math.max(S.best||0,S.streak)}
+  else if(S.habits.length&&S.restWeek!==week){S.restWeek=week;r.repos=true;msg='😌 Jour de repos utilisé : ta série est protégée.'}
+  else if(S.habits.length){
+    S.missed++;
+    // la série fait une pause : le record est gardé, rien d'autre n'est perdu
+    if(S.streak>0){S.best=Math.max(S.best||0,S.streak);r.pause=S.streak;msg='🔥 Ta série fait une pause après '+S.streak+' jour'+(S.streak>1?'s':'')+'. Ton record est gardé et ton île n\'a rien perdu.'}
+    S.streak=0;
+    if(S.missed===2){r.dort=true;msg=(msg?msg+'<br>':'')+'💤 Ton île s\'est endormie… rien n\'est perdu.'}
   }
-  if(any&&S.active-S.lastSlotAt>=7&&S.slots<10){S.slots++;S.lastSlotAt=S.active;msg+=(msg?'<br>':'')+'🏝️ Un nouveau morceau de terre est sorti de la mer : tu peux ajouter une habitude.'}
-  S.day++;
+  if(any&&S.active%7===0&&S.habitants.length<HABITANTS.length){
+    const nouveau=HABITANTS.find(x=>!S.habitants.includes(x));
+    if(nouveau){S.habitants.push(nouveau);r.habitant=nouveau;msg='🎉 Une semaine active ! '+nouveau+' vient vivre sur ton île.'}
+  }
+  if(any&&S.active-S.lastSlotAt>=7&&S.slots<10){S.slots++;S.lastSlotAt=S.active;r.terre=true;msg+=(msg?'<br>':'')+'🏝️ Un nouveau morceau de terre est sorti de la mer : tu peux ajouter une habitude.'}
+  S.day++;r.msg=msg;
   if(!silent){
     if(S.day%7===1&&S.habits.length)weekly(msg);
     else if(msg)toast(msg);
   }
-  save();render();
+  if(!lot){save();render()}
+  return r;
+}
+// ---------- Vrai changement de jour ----------
+// Le jour de l'île suit la date du téléphone. La journée bascule à 3 h du matin (les couche-tard gardent leur soirée).
+// S.date = la date réelle à laquelle S.day a été mis à jour pour la dernière fois. À l'ouverture, on rattrape les jours passés.
+// Si l'horloge recule (voyage, réglage), on ne revient jamais en arrière : on attend simplement que la date rattrape.
+const HEURE_BASCULE=3;
+function jourReel(t){const d=new Date((t||Date.now())-HEURE_BASCULE*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function ecartJours(a,b){const p=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)}
+function rattrape(maintenant){
+  if(!S.onb)return 0;const auj=jourReel(maintenant);
+  if(!S.date){S.date=auj;save();return 0}
+  const n=ecartJours(S.date,auj);if(n<=0)return 0;
+  const bilan={jours:n,repos:false,pause:0,dort:false,habitants:[],terre:false,faitHier:false};let annonces=[];
+  const k=Math.min(n,400);
+  for(let i=0;i<k;i++){
+    const r=nextDay(true,true);
+    if(r.repos)bilan.repos=true;if(r.pause)bilan.pause=r.pause;if(r.dort)bilan.dort=true;if(r.terre)bilan.terre=true;if(r.habitant)bilan.habitants.push(r.habitant);if(i===0)bilan.faitHier=r.fait;
+    if(r.habitant)annonces.push('🎉 Une semaine active ! '+r.habitant+' vient vivre sur ton île.');
+    if(r.terre)annonces.push('🏝️ Un nouveau morceau de terre est sorti de la mer : tu peux ajouter une habitude.');
+    // bilan de la semaine : seulement pour quelqu'un qui revient juste après sa semaine (pas de « 0/7 » au retour d'une absence, ni sur une île endormie)
+    if(S.day%7===1&&i>=k-2&&!sleeping()&&S.habits.some(h=>{for(let d=S.day-7;d<S.day;d++)if(isDone(h,d))return true})){weekly(annonces.join('<br>'));annonces=[]}
+  }
+  S.date=auj;save();render();
+  track('day_open',{ecart:Math.min(n,99),serie:S.streak,endormie:sleeping()?1:0,jour:S.day});
+  if(annonces.length&&!$('mInfo').classList.contains('show'))toast(annonces.join('<br>'));
+  motuJour(bilan);
+  return n;
+}
+// ---------- Motu sur l'île ----------
+const MOTU_FACE={salue:'01',curieux:'02',content:'03',fier:'04',surpris:'05',dort:'06'};
+let motuT;
+function motuDit(face,texte,duree){
+  const b=$('motuIle');if(!b)return;$('miImg').src='assets/esprit/'+(MOTU_FACE[face]||'01')+'.png';
+  clearTimeout(motuT);if(!texte){b.classList.add('tu');return}
+  $('miTxt').innerHTML=texte;b.classList.remove('tu');motuT=setTimeout(()=>b.classList.add('tu'),duree||9000);
+}
+function serieVue(){return S.streak+(S.habits.some(h=>isDone(h))?1:0)}
+// ce que Motu dit en ouvrant l'appli : selon ce qui s'est passé depuis la dernière fois (b = bilan du rattrapage, ou rien)
+function motuJour(b){
+  if(!S.onb)return;
+  if(sleeping())return motuDit('dort','');                       // l'île dort : le bandeau du bas le dit déjà
+  if(!S.habits.length)return motuDit('curieux','Ton île est toute vide. On ajoute une première habitude ?');
+  const reste=S.habits.filter(h=>!isDone(h));
+  if(b&&b.jours>=3)return motuDit('content','Te revoilà ! Content de te revoir. Ici, rien n\'a bougé.');
+  if(b&&b.pause)return motuDit('salue','Ta série fait une pause, c\'est tout. Ton record de '+S.best+' jour'+(S.best>1?'s':'')+' est gardé. On repart ?');
+  if(b&&b.repos)return motuDit('content','Hier, j\'ai utilisé ton jour de repos : ta série est protégée.');
+  if(b&&b.habitants.length)return motuDit('surpris','Regarde ! '+b.habitants.join(' ')+' vient d\'emménager sur l\'île.');
+  if(b&&S.day===8)return motuDit('fier',S.profil&&S.profil.engage&&S.streak>=7?'7 jours d\'affilée : promesse tenue ! 🎉':'Une semaine ensemble ! Regarde comme ton île a changé.');
+  if(!reste.length)return motuDit('fier','Tout est fait pour aujourd\'hui. À demain !');
+  if(b&&b.faitHier&&S.streak>=2)return motuDit('content',S.streak+' jours d\'affilée ! On continue avec « '+esc(reste[0].name)+' » ?');
+  const h=new Date().getHours();
+  motuDit('salue',(h<12?'Bonjour ! ':h<18?'Coucou ! ':'Bonsoir ! ')+'On commence par « '+esc(reste[0].name)+' » ?');
 }
 function weekly(annonce){
   const from=S.day-7;let lines='',worst=null,wr=1;
@@ -457,7 +539,7 @@ function weekly(annonce){
 
 // ---------- Affichage ----------
 function render(){
-  $('shells').textContent=S.shells;$('streak').textContent=S.streak;$('day').textContent=S.day;
+  $('shells').textContent=S.shells;$('streak').textContent=serieVue();$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
   wrap.classList.toggle('sleep',sleeping());applyLook();
@@ -1150,6 +1232,31 @@ if(navigator.permissions&&navigator.permissions.query)navigator.permissions.quer
 window.addEventListener('resize',()=>{render();zApply()});
 wxUI();
 render();
+// compteurs du haut : un toucher explique à quoi ils servent
+$('pShells').onclick=()=>toast('🐚 Coquillages : +5 par habitude cochée, +3 en version mini.');
+$('pStreak').onclick=()=>{const w=Math.floor((S.day-1)/7),n=serieVue();toast('🔥 Série : '+n+' jour'+(n>1?'s':'')+' d\'affilée · record '+Math.max(S.best||0,n)+'<br>😌 Jour de repos de la semaine : '+(S.restWeek===w?'déjà utilisé':'disponible'))};
+$('pDay').onclick=()=>toast('📅 Jour '+S.day+' de ton île · '+S.active+' jour'+(S.active>1?'s':'')+' actif'+(S.active>1?'s':''));
+$('motuIle').onclick=()=>{const b=$('motuIle');if(b.classList.contains('tu'))motuJour();else b.classList.add('tu')};
+// Menu démo : pour le propriétaire seulement (sur le PC, ou avec ?demo=1 dans l'adresse). Les testeurs voient « 💬 Ton avis ».
+const DEMO=(()=>{try{const q=new URLSearchParams(location.search).get('demo');if(q==='1')localStorage.setItem('tropiday-demo','1');if(q==='0')localStorage.removeItem('tropiday-demo');
+  return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.hostname.endsWith('.localhost')?q!=='0':localStorage.getItem('tropiday-demo')==='1'}catch(e){return false}})();
+if(!DEMO){
+  const d=$('demoOpen');d.textContent='💬';d.title='Ton avis';d.setAttribute('aria-label','Donner mon avis');d.onclick=()=>{$('aTxt').value='';$('mAvis').classList.add('show')};
+  const f=$('wxForce');f.style.display='none';if(f.previousElementSibling)f.previousElementSibling.style.display='none';
+}
+$('aSend').onclick=()=>{
+  const mot=$('aTxt').value.trim();
+  const etat='état : jour '+S.day+', '+S.habits.length+' habitude(s), série '+serieVue()+', record '+(S.best||0)+', '+S.active+' jour(s) actif(s), '+(S.premium?'premium '+S.premium.plan:'gratuit')+(sleeping()?', île endormie':'');
+  const texte='Tropiday — avis de test\n'+(mot?'« '+mot+' »\n':'')+'\n'+etat+'\n'+mesResume();
+  track('feedback_send',{mot:mot?1:0});
+  const fin=m=>{$('mAvis').classList.remove('show');toast(m)};
+  if(navigator.share)navigator.share({title:'Tropiday — avis de test',text:texte}).then(()=>fin('Merci ! 💛')).catch(()=>{});
+  else (navigator.clipboard?navigator.clipboard.writeText(texte):Promise.reject()).then(()=>fin('📋 Copié ! Colle-le dans un message à la personne qui t\'a invité·e.')).catch(()=>toast('Copie impossible ici.'));
+};
+// vrai changement de jour : à l'ouverture, au retour sur l'appli, et pendant qu'elle reste ouverte
+function tic(){if(!rattrape()&&!tic.vu&&S.onb){tic.vu=1;motuJour()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tic()});
+setInterval(tic,30000);setTimeout(tic,1200);
 // l'accueil démarre depuis accueil.js (chargé juste après)
 </script>
 <script src="accueil.js"></script>
