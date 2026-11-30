@@ -173,6 +173,18 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .habit .ed{flex:none;color:#b9a98f;font-size:20px;line-height:1;padding:8px 2px 8px 6px;font-weight:800}
 .habit .tx,.habit .ic{cursor:pointer}
 .habit .mini{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.shop-it{background:#fff;border:2px solid #e8dccb;border-radius:16px;padding:8px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.shop-it.a{border-color:var(--green);background:#effaf1}
+.shop-it img{width:100%;height:64px;object-fit:contain}
+.shop-it b{font-size:12.5px;line-height:1.15;min-height:29px;display:flex;align-items:center}
+.shop-bt{width:100%;border-radius:11px;padding:7px 2px;font-weight:800;font-size:13px;background:var(--accent);color:#fff}
+.shop-bt.cher{background:#eadfce;color:var(--soft)}
+.shop-bt.pose{background:var(--green)}
+.shop-bt.range{background:#fff;border:2px solid #d9cbb6;color:var(--soft);padding:5px 2px}
+.shop-bt.prem{background:#7a62d6}
+#world .bat.deco{pointer-events:none}
+.top button.pill#pShells{border:2px solid #f3cfa3;padding:4px 9px}
 .habit .mini.off{color:var(--soft);text-decoration:none;cursor:default}
 .habit .nm{overflow-wrap:anywhere}
 #list{padding-bottom:92px}
@@ -304,6 +316,15 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="ghost" id="eDel" style="color:#c0483a">Supprimer cette habitude</button>
 </div></div>
 
+<!-- Boutique de décorations -->
+<div class="modal" id="mShop"><div class="sheet">
+  <h2>🐚 Boutique de l'île</h2>
+  <p class="note" id="shopInfo" style="margin-top:0"></p>
+  <div class="shop" id="shopGrid"></div>
+  <p class="note">Tu gagnes 5 coquillages par habitude cochée, 3 en version mini.</p>
+  <button class="ghost" data-close>Fermer</button>
+</div></div>
+
 <!-- Version mini : expliquée la première fois -->
 <div class="modal" id="mMini"><div class="sheet" style="text-align:center">
   <div style="font-size:54px">🌱</div>
@@ -408,6 +429,25 @@ const OBJECTIFS=[
   {id:'relations',t:'❤️ Voir mes proches',s:[{name:'Envoyer un message gentil',cat:'relations',type:'oui',moment:'libre',easy:1},{name:'Appeler un proche',cat:'relations',type:'oui',moment:'soir'}]},
   {id:'creativite',t:'🎨 Être créatif',s:[{name:'Gribouiller 2 minutes',cat:'creativite',type:'oui',moment:'soir',easy:1},{name:'Jouer de la musique 15 minutes',cat:'creativite',type:'duree',target:15,moment:'soir'}]}
 ];
+// Boutique de décorations : les coquillages servent à ça (CONCEPT.md §3). Une décoration se pose sur un emplacement encore libre de l'île.
+// l = largeur sur l'île par rapport à un bâtiment ; premium = réservée à Premium (CONCEPT.md : « décorations exclusives »).
+const DECOS=[
+  {id:'rocher',f:'deco1/06',nom:'Rocher',prix:30,l:.62},
+  {id:'tonneau',f:'deco2/06',nom:'Tonneau',prix:40,l:.42},
+  {id:'panneau',f:'deco1/08',nom:'Panneau',prix:40,l:.4},
+  {id:'buisson',f:'deco1/02',nom:'Buisson fleuri',prix:50,l:.62},
+  {id:'champignons',f:'deco2/08',nom:'Champignons',prix:60,l:.62},
+  {id:'fleurs',f:'deco1/07',nom:'Massif de fleurs',prix:60,l:.66},
+  {id:'banc',f:'deco1/04',nom:'Banc',prix:80,l:.62},
+  {id:'feu',f:'deco2/04',nom:'Feu de camp',prix:100,l:.58},
+  {id:'parasol',f:'deco2/07',nom:'Parasol',prix:120,l:.72},
+  {id:'balancelle',f:'deco2/03',nom:'Balancelle',prix:150,l:.7},
+  {id:'totem',f:'deco2/05',nom:'Totem',prix:180,l:.46},
+  {id:'hamac',f:'deco2/01',nom:'Hamac',prix:250,l:.9,premium:1},
+  {id:'phare',f:'deco2/02',nom:'Phare',prix:300,l:.5,premium:1},
+];
+let DECO_LIBRES=0; // nombre d'emplacements libres sur l'île (mis à jour à chaque dessin)
+const decosPosees=()=>(S.decos||[]).filter(id=>!(S.decoOff||[]).includes(id)).map(id=>DECOS.find(d=>d.id===id)).filter(Boolean);
 const HABITANTS=['🐢','🦜','🦀','🐈','🐇','🦊','🦔','🐸','🐧','🦦','🦫','🐼','🐔','🐐','🐨','🦎'];
 const habImg=e=>{const i=HABITANTS.indexOf(e);return i<0?null:`assets/habitants${i<8?1:2}/0${i%8+1}.png`};
 const catIcon=k=>`assets/icones/${String(Object.keys(CATS).indexOf(k)+1).padStart(2,'0')}.png`;
@@ -417,7 +457,7 @@ const PALIERS=[7,30,100];
 
 const KEY='ile-habitudes-maquette2';
 let S=load();
-function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{},acquis:{},best:0,date:null}}
+function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{},acquis:{},best:0,date:null,decos:[],decoOff:[]}}
 // Lecture prudente : une sauvegarde abîmée ou ancienne ne doit jamais donner un écran vide.
 // Ce qui est illisible est mis de côté (clé « -secours ») ; ce qui est incomplet est réparé ; une habitude invalide est ignorée.
 function load(){
@@ -430,6 +470,7 @@ function load(){
     for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed','best'])if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k];
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
     if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};if(!obj(s.acquis))s.acquis={};
+    s.decos=(Array.isArray(s.decos)?s.decos:[]).filter((id,i,a)=>DECOS.some(d=>d.id===id)&&a.indexOf(id)===i);s.decoOff=(Array.isArray(s.decoOff)?s.decoOff:[]).filter(id=>s.decos.includes(id));
     s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
     return s;
   }catch(e){try{localStorage.setItem(KEY+'-secours',raw)}catch(_){}return blank()}
@@ -800,6 +841,12 @@ function drawWorld(){
   for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=best[k]||0,lv=batSprite(n),im=document.createElement('img');
     im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/bat/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
     im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}`;world.appendChild(im)}
+  // décorations de la boutique : posées sur les emplacements encore libres (le carré de sable), dans l'ordre d'achat
+  {const libres=LAY.slots.map((s,i)=>i).filter(i=>typeof LAY.slots[i].p==='number'&&LAY.slots[i].p<=u&&!Object.values(S.place).includes(i));
+   DECO_LIBRES=libres.length;
+   decosPosees().slice(0,libres.length).forEach((d,n)=>{const s=LAY.slots[libres[n]],w=BW*d.l,im=document.createElement('img');
+     im.className='bat deco';im.src='assets/'+d.f+'.png';im.alt=d.nom;
+     im.style.cssText=`left:${s.x-w/2}px;width:${w}px;bottom:${-(s.y+BW*.16)}px;z-index:${depthZ(s.y,isBack(s.o===undefined?s.p:s.o))}`;world.appendChild(im)})}
   // habitants : sur une carte du sol mesurée sur les images (2 niveaux séparés, sans se marcher dessus) ; les oiseaux vivent dans les arbres
   const block=[];for(const k of cats){const sl=LAY.slots[S.place[k]];if(sl&&sl.p!=='ilot')block.push({x:sl.x,y:sl.y-6,rx:BW*.56,ry:BW*.3})}
   for(const q of palms)block.push({x:q.x,y:q.y,rx:30,ry:16});
@@ -1278,7 +1325,36 @@ window.addEventListener('resize',()=>{render();zApply()});
 wxUI();
 render();
 // compteurs du haut : un toucher explique à quoi ils servent
-$('pShells').onclick=()=>toast('🐚 Coquillages : +5 par habitude cochée, +3 en version mini.');
+// ---------- Boutique ----------
+function shopDraw(){
+  const poses=decosPosees(),nb=poses.length,attente=Math.max(0,nb-DECO_LIBRES);
+  $('shopInfo').innerHTML=`Tu as <b>${S.shells} 🐚</b>. Les décorations se posent sur les emplacements libres de ton île : <b>${DECO_LIBRES}</b> libre${DECO_LIBRES>1?'s':''} en ce moment${attente?`, ${attente} décoration${attente>1?'s':''} en attente de place`:''}. Une semaine active fait sortir un nouveau morceau de terre.`;
+  const g=$('shopGrid');g.innerHTML='';
+  for(const d of DECOS){
+    const a=S.decos.includes(d.id),off=S.decoOff.includes(d.id),rang=poses.indexOf(d),el=document.createElement('div');el.className='shop-it'+(a?' a':'');
+    let bt;
+    if(a)bt=off?'<button class="shop-bt range" data-a="poser">Rangée</button>':`<button class="shop-bt pose" data-a="ranger">${rang>=DECO_LIBRES?'En attente':'Posée ✓'}</button>`;
+    else if(d.premium&&!S.premium)bt='<button class="shop-bt prem" data-a="premium">⭐ Premium</button>';
+    else bt=`<button class="shop-bt${S.shells<d.prix?' cher':''}" data-a="acheter">${d.prix} 🐚</button>`;
+    el.innerHTML=`<img src="assets/${d.f}.png" alt=""><b>${d.nom}</b>${bt}`;
+    el.querySelector('button').onclick=e=>{
+      const act=e.currentTarget.dataset.a;
+      if(act==='premium'){$('mShop').classList.remove('show');paywall('deco',ok=>{if(ok)shopOpen()});return}
+      if(act==='acheter'){
+        if(S.shells<d.prix){toast('Il te manque '+(d.prix-S.shells)+' 🐚 pour « '+d.nom+' ».');return}
+        S.shells-=d.prix;S.decos.push(d.id);track('deco_buy',{id:d.id,prix:d.prix});save();render();confetti(40);
+        const posee=decosPosees().indexOf(d)<DECO_LIBRES;toast(posee?'🎉 « '+d.nom+' » est sur ton île !':'🎉 « '+d.nom+' » est à toi. Elle sera posée dès qu\'une place se libère.');
+        if(posee)setTimeout(()=>motuDit('content','Oh, « '+d.nom+' » ! Ton île est encore plus jolie.'),700);
+      }
+      if(act==='ranger'){S.decoOff.push(d.id);save();render()}
+      if(act==='poser'){S.decoOff=S.decoOff.filter(x=>x!==d.id);save();render()}
+      shopDraw();
+    };
+    g.appendChild(el);
+  }
+}
+function shopOpen(){track('shop_open',{coquillages:Math.min(9999,S.shells),possedees:S.decos.length});shopDraw();$('mShop').classList.add('show')}
+$('pShells').onclick=shopOpen;
 $('pStreak').onclick=()=>{const w=Math.floor((S.day-1)/7),n=serieVue();toast('🔥 Série : '+n+' jour'+(n>1?'s':'')+' d\'affilée · record '+Math.max(S.best||0,n)+'<br>😌 Jour de repos de la semaine : '+(S.restWeek===w?'déjà utilisé':'disponible'))};
 $('pDay').onclick=()=>toast('📅 Jour '+S.day+' de ton île · '+S.active+' jour'+(S.active>1?'s':'')+' actif'+(S.active>1?'s':''));
 $('motuIle').onclick=()=>{const b=$('motuIle');if(b.classList.contains('tu'))motuJour();else b.classList.add('tu')};

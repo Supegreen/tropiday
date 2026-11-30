@@ -34,7 +34,7 @@ function mesPaywall() {
     if (e.n === 'paywall_view') o.vues++; if (e.n === 'trial_start') o.essais++; if (e.n === 'purchase') o.achats++; if (e.n === 'paywall_close') { o.fermes++; o.ms.push(e.p.ms || 0); } }
   return by;
 }
-const PLACE_NOM = { accueil: 'Fin de l\'accueil', habitude_5: '5e habitude', ile_bonus: 'Île bonus', demo: 'Menu démo' };
+const PLACE_NOM = { accueil: 'Fin de l\'accueil', habitude_5: '5e habitude', ile_bonus: 'Île bonus', deco: 'Décoration Premium', demo: 'Menu démo' };
 function mesReport() {
   const f = mesFunnel(), pw = mesPaywall(), pct = v => Math.round(v * 100) + ' %', sec = ms => (ms / 1000).toFixed(1) + ' s';
   const cnt = n => MES.ev.filter(e => e.n === n).length;
@@ -63,6 +63,6 @@ function mesResume() {
     'accueil : ' + f.passages + ' passage(s), ' + f.finis + ' terminé(s), dernier écran vu : ' + (der ? (der.i + 1) + ' ' + der.name : '-'),
     'écrans (vus/validés/secondes) : ' + (f.rows.map(r => r.name + ' ' + r.vu + '/' + r.fait + '/' + Math.round(r.ms / 1000)).join(', ') || '-'),
     'offre : ' + (Object.keys(pw).map(k => k + ' vues ' + pw[k].vues + ', essais ' + pw[k].essais + ', achats ' + pw[k].achats + ', fermées ' + pw[k].fermes).join(' ; ') || 'jamais vue'),
-    'usage : ouvertures ' + c('app_open') + ', jours revenus ' + c('day_open') + ', cochées ' + c('habit_check') + ', ajoutées ' + c('habit_add') + ', modifiées ' + c('habit_edit') + ', supprimées ' + c('habit_delete') + ', limite gratuite ' + c('limit_hit'),
+    'usage : ouvertures ' + c('app_open') + ', jours revenus ' + c('day_open') + ', cochées ' + c('habit_check') + ', ajoutées ' + c('habit_add') + ', modifiées ' + c('habit_edit') + ', supprimées ' + c('habit_delete') + ', limite gratuite ' + c('limit_hit') + ', boutique ouverte ' + c('shop_open') + ', décorations achetées ' + c('deco_buy'),
   ].join('\n');
 }
