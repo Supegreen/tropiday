@@ -119,11 +119,13 @@ const ECRANS = [
       <div class="ob-compte">
         <button class="ob-g" id="obGoogle"><span class="ob-gl">G</span>Continuer avec Google</button>
         ${O.mailOuvert ? `<div class="ob-mail"><input id="obMailIn" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="ton@email.fr" value="${(O.email || '').replace(/"/g, '')}"><button class="big" id="obMailOk">Valider</button></div>` : '<button class="big" id="obMail">✉️ Continuer avec mon e-mail</button>'}
+        <button class="ghost" id="obPlusTard">Plus tard</button>
         <p class="pw-legal">Maquette : aucun compte n'est réellement créé.</p>
       </div>`,
     bind: (box, go, redraw) => {
       const choix = m => { O.compte = m; track('signup', { methode: m }); go(); };
       box.querySelector('#obGoogle').onclick = () => { toast('Maquette : connexion Google simulée'); choix('google'); };
+      box.querySelector('#obPlusTard').onclick = () => choix('plus_tard');
       const m = box.querySelector('#obMail'); if (m) m.onclick = () => { O.mailOuvert = true; redraw(); setTimeout(() => { const i = $('obMailIn'); if (i) i.focus(); }, 50); };
       const ok = box.querySelector('#obMailOk'); if (ok) { const inp = box.querySelector('#obMailIn'); const valide = () => { const v = inp.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) return toast('Vérifie ton adresse e-mail'); O.email = v; choix('email'); }; ok.onclick = valide; inp.onkeydown = e => { if (e.key === 'Enter') valide(); }; }
     }, cta: null, rep: () => O.compte || '' },
