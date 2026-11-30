@@ -116,6 +116,24 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .mist{position:absolute;z-index:3;pointer-events:none;border-radius:50%;background:radial-gradient(#fffc,#fff0 70%);filter:blur(3px);animation:mist 2.2s ease-in-out infinite}
 @keyframes mist{50%{transform:scale(1.25);opacity:.6}}
 #wx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+/* ---- Thème Espace : ciel de nuit, étoiles qui scintillent, planètes et nébuleuse. La météo terrestre (pluie, nuages) n'y est pas affichée. ---- */
+.vp[data-theme=espace]{background:radial-gradient(120% 70% at 78% 18%,#5b3fa855,#0000 60%),radial-gradient(90% 60% at 12% 82%,#1f6fa544,#0000 62%),linear-gradient(#070a22,#151238 52%,#2a1a55)}
+.vp[data-theme=espace] #wx,.vp[data-theme=espace] .wxcredit{display:none}
+.vp[data-theme=espace] .island{z-index:1}
+.vp[data-theme=espace]::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(1.6px 1.6px at 8% 12%,#fff,#0000),radial-gradient(1.2px 1.2px at 21% 31%,#cfe2ff,#0000),radial-gradient(2px 2px at 33% 9%,#fff,#0000),radial-gradient(1.2px 1.2px at 46% 22%,#ffe9c2,#0000),radial-gradient(1.6px 1.6px at 58% 6%,#fff,#0000),radial-gradient(1.2px 1.2px at 67% 35%,#d8ccff,#0000),radial-gradient(2px 2px at 92% 28%,#fff,#0000),radial-gradient(1.4px 1.4px at 5% 55%,#fff,#0000),radial-gradient(1.2px 1.2px at 16% 72%,#cfe2ff,#0000),radial-gradient(1.8px 1.8px at 94% 61%,#fff,#0000),radial-gradient(1.2px 1.2px at 83% 77%,#ffe9c2,#0000),radial-gradient(1.6px 1.6px at 40% 92%,#fff,#0000),radial-gradient(1.2px 1.2px at 62% 86%,#d8ccff,#0000),radial-gradient(1.4px 1.4px at 73% 95%,#fff,#0000),radial-gradient(1.2px 1.2px at 27% 50%,#fff,#0000),radial-gradient(1.2px 1.2px at 51% 44%,#cfe2ff,#0000);
+  animation:scintille 4.5s ease-in-out infinite}
+@keyframes scintille{0%,100%{opacity:1}50%{opacity:.55}}
+/* planètes : une géante aux anneaux en haut à gauche, une petite lune en bas à droite */
+.vp[data-theme=espace]::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+   radial-gradient(circle closest-side at 36% 32%,#fff7,#0000 62%) 64% 5%/70px 70px no-repeat,
+   radial-gradient(circle closest-side at 50% 50%,#ffcf8f,#e8894a 58%,#8a3d5c 96%,#0000 100%) 64% 5%/70px 70px no-repeat,
+   radial-gradient(ellipse closest-side at 50% 50%,#0000 70%,#f6d7a6bb 76%,#f6d7a6bb 90%,#0000 100%) 66% 7%/128px 30px no-repeat,
+   radial-gradient(circle closest-side at 36% 32%,#fff8,#0000 62%) 5% 60%/38px 38px no-repeat,
+   radial-gradient(circle closest-side at 50% 50%,#bfe3ff,#6fa8dc 58%,#35508f 96%,#0000 100%) 5% 60%/38px 38px no-repeat,
+   radial-gradient(circle closest-side at 50% 50%,#f3e6ff,#a98be0 80%,#0000 100%) 30% 15%/13px 13px no-repeat}
+@media (prefers-reduced-motion:reduce){.vp[data-theme=espace]::before{animation:none}}
 .zoomctl{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
 .zoomctl button{width:34px;height:34px;border-radius:50%;background:#fffe;font-size:20px;font-weight:800;box-shadow:0 2px 6px #0003}
 .wxcredit{position:absolute;left:8px;bottom:6px;font-size:9px;color:#fffc;text-shadow:0 1px 2px #0008;z-index:7;pointer-events:none}
@@ -354,6 +372,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="big" id="dWeek" style="background:var(--green)">⏩ Simuler 7 jours parfaits</button>
   <button class="big" id="dMonth" style="background:#7a62d6">🚀 Simuler 30 jours parfaits</button>
   <button class="big" id="dForget" style="background:#5b6b8c">😴 Oublier 3 jours</button>
+  <button class="big" id="dRiche" style="background:#d9a441">🐚 Coquillages illimités : <span id="dRicheEtat">non</span></button>
   <button class="big" id="dTheme" style="background:#3aa7c9">🏝️ Île bonus Premium : <span id="dThemeName">Tropicale</span></button>
   <button class="big" id="dPlan" style="background:#5a9e4b">🗺️ Voir la forme suivante (<span id="dPlanName">1/11</span>) · île complète</button>
   <button class="big" id="dFull" style="background:#8a6cc9">🏝️ Voir l'île complète (10 emplacements)</button>
@@ -444,8 +463,10 @@ const DECOS=[
   {id:'balancelle',f:'deco2/03',nom:'Balancelle',prix:150,l:.7},
   {id:'totem',f:'deco2/05',nom:'Totem',prix:180,l:.46},
   {id:'hamac',f:'deco2/01',nom:'Hamac',prix:250,l:.9,premium:1},
-  {id:'phare',f:'deco2/02',nom:'Phare',prix:300,l:.5,premium:1},
+  {id:'phare',f:'deco2/02',nom:'Phare',prix:300,l:.64,premium:1},
 ];
+// mode test : coquillages illimités (réglage du menu démo, gardé sur l'appareil ; n'existe pas pour les testeurs)
+const riche=()=>{try{return typeof DEMO!=='undefined'&&DEMO&&localStorage.getItem('tropiday-riche')==='1'}catch(e){return false}};
 let DECO_LIBRES=0; // nombre d'emplacements libres sur l'île (mis à jour à chaque dessin)
 const decosPosees=()=>(S.decos||[]).filter(id=>!(S.decoOff||[]).includes(id)).map(id=>DECOS.find(d=>d.id===id)).filter(Boolean);
 const HABITANTS=['🐢','🦜','🦀','🐈','🐇','🦊','🦔','🐸','🐧','🦦','🦫','🐼','🐔','🐐','🐨','🦎'];
@@ -624,10 +645,10 @@ function weekly(annonce){
 
 // ---------- Affichage ----------
 function render(){
-  $('shells').textContent=S.shells;$('streak').textContent=serieVue();$('day').textContent=S.day;
+  $('shells').textContent=riche()?'∞':S.shells;$('streak').textContent=serieVue();$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
-  wrap.classList.toggle('sleep',sleeping());applyLook();
+  wrap.classList.toggle('sleep',sleeping());$('vp').dataset.theme=S.theme||'tropical';applyLook();
   {const bats=new Set(S.habits.map(h=>h.cat)).size,tot=Math.max(S.slots,bats);$('slots').textContent=`🏝️ ${bats}/${tot} emplacements occupés · une semaine active = un nouveau morceau de terre`}
   // liste
   const list=$('list');list.innerHTML='';
@@ -1176,6 +1197,8 @@ function perfect(n){for(let i=0;i<n;i++){for(const h of S.habits)if(!isDone(h)){
 $('dWeek').onclick=()=>{close();perfect(7);toast('⏩ 7 jours parfaits simulés');render();checkPaliers()};
 $('dMonth').onclick=()=>{close();perfect(30);toast('🚀 30 jours parfaits simulés');render();checkPaliers()};
 function checkPaliers(){const h=S.habits.reduce((a,b)=>b.count>(a?.count||0)?b:a,null);if(h&&h.count>=7){info(`<div style="font-size:60px">${CATS[h.cat].ic}</div><h2>${CATS[h.cat].bat} niveau ${level(catTotal(h.cat))} !</h2><p class="note">Habitants arrivés : ${S.habitants.join(' ')||'aucun'}<br>Emplacements : ${S.slots}</p>`);confetti(80)}}
+$('dRiche').onclick=()=>{const on=localStorage.getItem('tropiday-riche')==='1';if(on)localStorage.removeItem('tropiday-riche');else localStorage.setItem('tropiday-riche','1');$('dRicheEtat').textContent=on?'non':'oui';close();render();toast(on?'🐚 Coquillages normaux':'🐚 Coquillages illimités (mode test) : toute la boutique est ouverte')};
+$('dRicheEtat').textContent=localStorage.getItem('tropiday-riche')==='1'?'oui':'non';
 $('dForget').onclick=()=>{close();S.restWeek=Math.floor((S.day-1)/7);for(let i=0;i<3;i++){for(const h of S.habits){if(isDone(h)){h.count=Math.max(0,h.count-1)}h.done[S.day]=0}nextDay(true)}toast('💤 3 jours oubliés : ton île dort. Coche une habitude pour la réveiller.');render()};
 $('dReset').onclick=()=>{if(confirm('Tout effacer et revenir à l\'accueil ?')){localStorage.removeItem(KEY);S=blank();close();render();onboarding(true)}};
 
@@ -1328,21 +1351,21 @@ render();
 // ---------- Boutique ----------
 function shopDraw(){
   const poses=decosPosees(),nb=poses.length,attente=Math.max(0,nb-DECO_LIBRES);
-  $('shopInfo').innerHTML=`Tu as <b>${S.shells} 🐚</b>. Les décorations se posent sur les emplacements libres de ton île : <b>${DECO_LIBRES}</b> libre${DECO_LIBRES>1?'s':''} en ce moment${attente?`, ${attente} décoration${attente>1?'s':''} en attente de place`:''}. Une semaine active fait sortir un nouveau morceau de terre.`;
+  $('shopInfo').innerHTML=`Tu as <b>${riche()?'∞':S.shells} 🐚</b>${riche()?' (mode test)':''}. Les décorations se posent sur les emplacements libres de ton île : <b>${DECO_LIBRES}</b> libre${DECO_LIBRES>1?'s':''} en ce moment${attente?`, ${attente} décoration${attente>1?'s':''} en attente de place`:''}. Une semaine active fait sortir un nouveau morceau de terre.`;
   const g=$('shopGrid');g.innerHTML='';
   for(const d of DECOS){
     const a=S.decos.includes(d.id),off=S.decoOff.includes(d.id),rang=poses.indexOf(d),el=document.createElement('div');el.className='shop-it'+(a?' a':'');
     let bt;
     if(a)bt=off?'<button class="shop-bt range" data-a="poser">Rangée</button>':`<button class="shop-bt pose" data-a="ranger">${rang>=DECO_LIBRES?'En attente':'Posée ✓'}</button>`;
-    else if(d.premium&&!S.premium)bt='<button class="shop-bt prem" data-a="premium">⭐ Premium</button>';
-    else bt=`<button class="shop-bt${S.shells<d.prix?' cher':''}" data-a="acheter">${d.prix} 🐚</button>`;
+    else if(d.premium&&!S.premium&&!riche())bt='<button class="shop-bt prem" data-a="premium">⭐ Premium</button>';
+    else bt=`<button class="shop-bt${!riche()&&S.shells<d.prix?' cher':''}" data-a="acheter">${d.prix} 🐚</button>`;
     el.innerHTML=`<img src="assets/${d.f}.png" alt=""><b>${d.nom}</b>${bt}`;
     el.querySelector('button').onclick=e=>{
       const act=e.currentTarget.dataset.a;
       if(act==='premium'){$('mShop').classList.remove('show');paywall('deco',ok=>{if(ok)shopOpen()});return}
       if(act==='acheter'){
-        if(S.shells<d.prix){toast('Il te manque '+(d.prix-S.shells)+' 🐚 pour « '+d.nom+' ».');return}
-        S.shells-=d.prix;S.decos.push(d.id);track('deco_buy',{id:d.id,prix:d.prix});save();render();confetti(40);
+        if(!riche()&&S.shells<d.prix){toast('Il te manque '+(d.prix-S.shells)+' 🐚 pour « '+d.nom+' ».');return}
+        if(!riche())S.shells-=d.prix;S.decos.push(d.id);track('deco_buy',{id:d.id,prix:d.prix});save();render();confetti(40);
         const posee=decosPosees().indexOf(d)<DECO_LIBRES;toast(posee?'🎉 « '+d.nom+' » est sur ton île !':'🎉 « '+d.nom+' » est à toi. Elle sera posée dès qu\'une place se libère.');
         if(posee)setTimeout(()=>motuDit('content','Oh, « '+d.nom+' » ! Ton île est encore plus jolie.'),700);
       }

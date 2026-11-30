@@ -102,8 +102,22 @@ const FACES_OBJ = ['content', 'fier', 'surpris'];
 const objTour = () => { const g = O.goals[0]; return g && O.objN && O.objN[g] ? O.objN[g] - 1 : -1; };
 
 // habitudes proposées : la très facile en premier ; avec « 2 minutes », toutes sont en version facile
+// Autres habitudes très faciles, par objectif : le bouton « Une autre idée facile » les fait défiler (O.facile = 0, 1, 2, puis retour à 0).
+const FACILES = {
+  lecture: ['Lire 2 minutes', 'Ouvrir mon livre'],
+  sport: ['Marcher 5 minutes', 'M\'étirer 1 minute'],
+  sante: ['Sortir prendre l\'air 2 minutes', 'Boire un verre d\'eau à midi'],
+  alimentation: ['Manger un légume', 'Boire de l\'eau au repas'],
+  sommeil: ['Me coucher 10 minutes plus tôt', 'Préparer mon lit pour ce soir'],
+  calme: ['Trois grandes respirations', 'Regarder par la fenêtre 1 minute'],
+  travail: ['Ranger mon bureau 2 minutes', 'Choisir ma tâche n°1 du jour'],
+  argent: ['Mettre 1 € de côté', 'Regarder mon solde'],
+  relations: ['Dire merci à quelqu\'un', 'Prendre des nouvelles d\'un proche'],
+  creativite: ['Prendre une photo', 'Écrire une idée'],
+};
 function obSuggestions() {
   let s = suggestions().map(x => ({ ...x }));
+  { const alt = FACILES[O.goals[0]], n = O.facile || 0; if (alt && n > 0 && alt[n - 1]) s[0] = { ...s[0], name: alt[n - 1], type: 'oui' }; }
   if (O.time === '2') s = s.map((x, k) => { if (k === 0) return x; const g = OBJECTIFS.find(o => o.s.some(q => q.name === x.name)); return g ? { ...g.s[0] } : x; });
   // jamais deux fois la même habitude : un doublon est remplacé par l'habitude facile d'un autre objectif
   const vus = new Set();
@@ -163,10 +177,11 @@ const ECRANS = [
   { id: 'moment', face: () => faceDe('moment', O.moment, 'curieux'), say: () => repliqueDe('moment', O.moment, REPLIQUES_MOMENT, 'Et tu préfères quel moment de la journée ?'),
     body: () => `<h1>Ton meilleur moment</h1><p>C'est là que je placerai ta première habitude.</p><div class="ob-list">${MOMENTS_OB.map(t => `<button class="ob-opt${O.moment === t.id ? ' on' : ''}" data-v="${t.id}">${t.t}</button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.moment = b.dataset.v; compte('moment', O.moment); redraw(); }), ok: () => O.moment ? true : 'Choisis un moment', rep: () => O.moment },
-  { id: 'habitudes', face: 'fier', say: () => 'Voilà ce que je te propose pour démarrer.',
-    body: () => { const sug = obSuggestions(); return `<h1>On commence petit</h1><p><b>« ${sug[0].name} »</b> est volontairement très facile : c'est par elle que tu commences. Les autres sont au choix : touche-les pour les retirer.</p><div style="margin-top:14px">${sug.map((s, i) => `<div class="sug${O.picks.includes(i) ? ' on' : ''}" data-p="${i}"><span style="font-size:26px">${CATS[s.cat].ic}</span><div>${s.name}${i === 0 ? ' <span class="ob-tag">très facile</span>' : ''}<small>${CATS[s.cat].bat}</small></div></div>`).join('')}</div>`; },
-    bind: (box, go, redraw) => box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; if (i === 0) return toast('Celle-ci, on la garde : c\'est ton point de départ 😉'); O.picks = O.picks.includes(i) ? O.picks.filter(x => x !== i) : [...O.picks, i].sort(); redraw(); }),
-    cta: 'Ça me va', rep: () => String(O.picks.length) },
+  { id: 'habitudes', face: () => O.facileN ? 'curieux' : 'fier', say: () => O.facileN ? ['Et celle-ci, elle te plaît ?', 'Ou alors celle-là ?', 'On peut continuer longtemps, tu sais ! Prends celle qui te fait sourire.'][Math.min(O.facileN, 3) - 1] : 'Voilà ce que je te propose pour démarrer.',
+    body: () => { const sug = obSuggestions(); return `<h1>On commence petit</h1><p><b>« ${sug[0].name} »</b> est volontairement très facile : c'est par elle que tu commences. Les autres sont au choix : touche-les pour les retirer.</p><div style="margin-top:14px">${sug.map((s, i) => `${i === 1 ? '<button class="ob-autre" id="obAutre">🔄 Une autre idée facile</button>' : ''}<div class="sug${O.picks.includes(i) ? ' on' : ''}" data-p="${i}"><span style="font-size:26px">${CATS[s.cat].ic}</span><div>${s.name}${i === 0 ? ' <span class="ob-tag">très facile</span>' : ''}<small>${CATS[s.cat].bat}</small></div></div>`).join('')}</div>`; },
+    bind: (box, go, redraw) => { const au = box.querySelector('#obAutre'); if (au) au.onclick = () => { O.facile = ((O.facile || 0) + 1) % ((FACILES[O.goals[0]] || []).length + 1); O.facileN = (O.facileN || 0) + 1; redraw(); };
+      box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; if (i === 0) return toast('Celle-ci, on la garde, mais tu peux la changer avec « Une autre idée facile » 😉'); O.picks = O.picks.includes(i) ? O.picks.filter(x => x !== i) : [...O.picks, i].sort(); redraw(); }); },
+    cta: 'Ça me va', rep: () => O.picks.length + (O.facile ? '/facile' + O.facile : '') },
   { id: 'premiere', face: () => O.checked ? 'content' : 'curieux', say: () => O.checked ? 'Bravo ! Ton premier chantier est lancé ! 🎉' : 'Et si tu faisais la première <b>maintenant</b> ?',
     body: () => { const s = obSuggestions()[0], c = CATS[s.cat]; return `<h1>${O.checked ? 'C\'est parti !' : 'Ta toute première habitude'}</h1><p>${O.checked ? 'Tu viens de gagner tes 5 premiers coquillages. Refais-la demain et le bâtiment grandit.' : 'Fais-la tout de suite, ou coche-la si c\'est déjà fait aujourd\'hui.'}</p>
       <div class="ob-first${O.checked ? ' done' : ''}"><div class="ob-stage">${O.checked ? `<img class="ob-bat" src="assets/bat/${BAT_DIR[s.cat]}/01.png" alt=""><span class="ob-plus">+5 🐚</span>` : `<span class="ob-empty">${c.ic}</span>`}</div>
@@ -369,6 +384,7 @@ table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}t
 #onb .ob-hold-wrap{margin-top:34px}
 #onb .sug{padding:14px;margin-bottom:10px}
 #onb .ob-first{margin-top:22px}
+.ob-autre{display:block;margin:-2px 0 10px auto;font-size:13.5px;font-weight:700;color:var(--blue);padding:4px 2px}
 #onb .ob-hero.accueil{width:74%;display:block;margin:0 auto 14px}
 .ob-compte{margin-top:20px;display:flex;flex-direction:column;gap:10px}
 .ob-compte .big,.ob-compte .ghost{margin-top:0}
