@@ -5,10 +5,10 @@
 // Règle : jamais de donnée personnelle dans un événement (pas de nom d'habitude, pas de texte saisi) : seulement des catégories.
 const MES_KEY = 'tropiday-mesures', MES_MAX = 4000;
 const MES = {
-  ev: (() => { try { return JSON.parse(localStorage.getItem(MES_KEY)) || []; } catch (e) { return []; } })(),
+  ev: (() => { try { const v = JSON.parse(localStorage.getItem(MES_KEY)); return Array.isArray(v) ? v.filter(e => e && typeof e === 'object' && e.p && typeof e.p === 'object') : []; } catch (e) { return []; } })(),
   sid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), // une « visite » = une ouverture de la page
   run: null,                                                           // un « passage » dans l'accueil
-  consent: () => localStorage.getItem('tropiday-accord'),              // 'oui', 'non' ou null (pas encore demandé)
+  consent: () => { try { return localStorage.getItem('tropiday-accord'); } catch (e) { return null; } },              // 'oui', 'non' ou null (pas encore demandé)
 };
 function track(name, props) {
   MES.ev.push({ n: name, t: Date.now(), s: MES.sid, r: MES.run, c: MES.consent() === 'oui' ? 1 : 0, p: props || {} });

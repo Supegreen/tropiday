@@ -24,6 +24,9 @@ const AMIS = ['🐢', '🦜', '🐈'], HEURES = { matin: ['7 h 00', '8 h 00', '9
 function obSuggestions() {
   let s = suggestions().map(x => ({ ...x }));
   if (O.time === '2') s = s.map((x, k) => { if (k === 0) return x; const g = OBJECTIFS.find(o => o.s.some(q => q.name === x.name)); return g ? { ...g.s[0] } : x; });
+  // jamais deux fois la même habitude : un doublon est remplacé par l'habitude facile d'un autre objectif
+  const vus = new Set();
+  s = s.map(x => { if (!vus.has(x.name)) { vus.add(x.name); return x; } const o = OBJECTIFS.find(o => !vus.has(o.s[0].name) && !s.some(q => q.name === o.s[0].name)); if (!o) return x; vus.add(o.s[0].name); return { ...o.s[0] }; });
   s[0].moment = O.moment || s[0].moment;
   return s;
 }
@@ -112,8 +115,9 @@ function obShow(isNew) {
   $('onb').scrollTop = 0;
 }
 // fin de l'accueil : l'offre d'essai, puis l'arrivée sur l'île (qu'on prenne l'essai ou qu'on continue gratuitement)
-function obOffer() { paywall('accueil', obFinish); }
-function obFinish() {
+// La partie est créée et sauvegardée AVANT l'offre : fermer l'appli devant l'offre ne fait plus rien perdre.
+function obOffer() { obBuild(); paywall('accueil', obFinish); }
+function obBuild() {
   // accueil rejoué depuis le menu démo : on repart d'une partie neuve (en gardant l'essai Premium s'il vient d'être pris)
   if (S.onb) { const p = S.premium; S = blank(); if (p) S.premium = p; }
   const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
@@ -121,6 +125,9 @@ function obFinish() {
   if (O.ami) S.habitants = [O.ami];
   S.profil = { frein: O.frein, temps: O.time, moment: O.moment, rappel: O.notif === 'oui' ? O.heure : null, engage: !!O.commit };
   S.onb = true; save(); track('onb_done', { ms: Date.now() - O.t0, habitudes: S.habits.length, premiere: O.checked ? 1 : 0, engage: O.commit ? 1 : 0, premium: S.premium ? 1 : 0 });
+  render();
+}
+function obFinish() {
   $('onb').classList.remove('show'); render();
   setTimeout(() => toast(O.checked ? '🌴 Bienvenue sur ton île ! Ton premier chantier est lancé.' : '🌴 Bienvenue sur ton île ! Coche ta première habitude.'), 500);
 }
@@ -142,7 +149,7 @@ function paywall(place, then) {
   const draw = () => { const o = OFFRES.find(x => x.id === plan);
     pw.innerHTML = `<div class="in"><button class="pw-x" id="pwX" aria-label="Fermer">✕</button>${motu('fier', PW_MOTU[place] || PW_MOTU.demo)}
       <h1>${PW_TITRE[place] || PW_TITRE.demo}</h1>
-      <div class="pw-av"><div><span>♾️</span>Habitudes illimitées <small>(4 en gratuit)</small></div><div><span>🏝️</span>Îles bonus : zen, hiver, espace</div><div><span>🧭</span>Routines pas à pas, matin et soir</div><div><span>📈</span>Statistiques et bilan de la semaine</div></div>
+      <div class="pw-av"><div><span>♾️</span>Habitudes illimitées <small>(4 en gratuit)</small></div><div><span>🏝️</span>Îles bonus : zen, hiver, espace</div><div><span>🧭</span>Routines pas à pas, matin et soir <small>(bientôt)</small></div><div><span>📈</span>Statistiques détaillées <small>(bientôt)</small></div></div>
       ${o.essai ? `<div class="pw-frise"><div><b>Aujourd'hui</b><small>Accès complet, 0 €</small></div><div><b>Jour 5</b><small>Je te préviens</small></div><div><b>Jour 7</b><small>Premier paiement</small></div></div>` : ''}
       <div class="pw-plans">${OFFRES.map(x => `<button class="pw-plan${x.id === plan ? ' on' : ''}" data-plan="${x.id}">${x.tag ? `<em>${x.tag}</em>` : ''}<b>${x.t}</b><span>${x.prix}</span><small>${x.sous}</small></button>`).join('')}</div>
       <button class="big" id="pwGo">${o.essai ? 'Commencer mes 7 jours gratuits' : 'Débloquer à vie · 59,99 €'}</button>

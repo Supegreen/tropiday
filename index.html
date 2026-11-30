@@ -190,6 +190,9 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .dots i.on{background:var(--accent);width:22px;border-radius:4px}
 .sug{background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;margin-bottom:8px;font-weight:600}
 .sug.on{border-color:var(--green);background:#effaf1}
+.sug::after{content:'';margin-left:auto;flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #d9cbb6;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff}
+.sug.on::after{content:'✓';background:var(--green);border-color:var(--green)}
+.sug:not(.on){opacity:.6}
 .sug small{display:block;font-weight:500;color:var(--soft)}
 .tag{background:#dff3e3;color:#2f8a47;font-size:11px;padding:2px 7px;border-radius:8px;margin-left:4px}
 
@@ -353,8 +356,30 @@ const PALIERS=[7,30,100];
 const KEY='ile-habitudes-maquette2';
 let S=load();
 function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{}}}
-function load(){try{return Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)))}catch(e){return blank()}}
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+// Lecture prudente : une sauvegarde abîmée ou ancienne ne doit jamais donner un écran vide.
+// Ce qui est illisible est mis de côté (clé « -secours ») ; ce qui est incomplet est réparé ; une habitude invalide est ignorée.
+function load(){
+  let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+  if(!raw)return blank();
+  try{
+    const o=JSON.parse(raw);if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('forme');
+    const b=blank(),s=Object.assign(blank(),o),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+    for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed'])if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k];
+    s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
+    if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};
+    s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
+    return s;
+  }catch(e){try{localStorage.setItem(KEY+'-secours',raw)}catch(_){}return blank()}
+}
+let SAVE_KO=false;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));SAVE_KO=false}
+  catch(e){
+    // stockage plein : on libère les mesures (moins importantes que la partie) et on réessaie une fois
+    try{localStorage.removeItem('tropiday-mesures');localStorage.setItem(KEY,JSON.stringify(S));SAVE_KO=false}
+    catch(_){if(!SAVE_KO){SAVE_KO=true;setTimeout(()=>{try{toast('⚠️ Impossible d\'enregistrer : la mémoire de l\'appareil est pleine.')}catch(_){}},50)}}
+  }
+}
 const $=id=>document.getElementById(id);
 
 // ---------- Règles ----------
@@ -402,16 +427,16 @@ function nextDay(silent){
   if(any&&S.active-S.lastSlotAt>=7&&S.slots<10){S.slots++;S.lastSlotAt=S.active;msg+=(msg?'<br>':'')+'🏝️ Un nouveau morceau de terre est sorti de la mer : tu peux ajouter une habitude.'}
   S.day++;
   if(!silent){
-    if(S.day%7===1&&S.habits.length)weekly();
+    if(S.day%7===1&&S.habits.length)weekly(msg);
     else if(msg)toast(msg);
   }
   save();render();
 }
-function weekly(){
+function weekly(annonce){
   const from=S.day-7;let lines='',worst=null,wr=1;
   for(const h of S.habits){let n=0;for(let d=from;d<S.day;d++)if(isDone(h,d))n++;lines+=`<p class="note">${CATS[h.cat].ic} ${esc(h.name)} : <b>${n}/7</b></p>`;if(n/7<wr){wr=n/7;worst=h}}
   let tip=worst&&wr<.5?`<div class="warn" style="display:block">💡 « ${esc(worst.name)} » a été difficile cette semaine. Dans la vraie appli, on te proposerait de l'alléger (ex. 3 fois par semaine ou version mini).</div>`:'<p class="note">Belle semaine, continue comme ça 🌴</p>';
-  info(`<div style="font-size:50px">📊</div><h2>Bilan de la semaine</h2>${lines}${tip}`);
+  info(`<div style="font-size:50px">📊</div><h2>Bilan de la semaine</h2>${lines}${tip}${annonce?`<div class="warn" style="display:block;background:#effaf1;border-color:#bfe6c8;color:#2f6b3f">${annonce}</div>`:''}`);if(annonce)confetti(60);
 }
 
 // ---------- Affichage ----------
@@ -420,7 +445,7 @@ function render(){
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
   wrap.classList.toggle('sleep',sleeping());applyLook();
-  $('slots').textContent=`🏝️ ${S.habits.length}/${S.slots} emplacements utilisés · une semaine active = un nouveau morceau de terre`;
+  {const bats=new Set(S.habits.map(h=>h.cat)).size,tot=Math.max(S.slots,bats);$('slots').textContent=`🏝️ ${bats}/${tot} emplacements occupés · une semaine active = un nouveau morceau de terre`}
   // liste
   const list=$('list');list.innerHTML='';
   if(!S.habits.length){list.innerHTML='<div class="empty">Ajoute ta première habitude pour lancer un chantier 🚧</div>';return}
@@ -856,7 +881,7 @@ function row(h){
   const info=`${c.bat} niv. ${level(catTotal(h.cat))} · ${h.count} j${h.mini[S.day]?' · version mini ✓':''}`;
   let ctrl='';
   if(h.type==='qte')ctrl=`<div class="qty"><span>${val(h)}/${h.target}</span>${d?'<div class="ck on">✓</div>':'<button data-a="plus">＋</button>'}</div>`;
-  else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer">▶ ${h.target} min</button>`;
+  else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer" data-timer="${h.id}">${RUN[h.id]||'▶ '+h.target+' min'}</button>`;
   else ctrl=`<button class="ck${d?' on':''}" data-a="check">${d?'✓':''}</button>`;
   const canMini=!d&&h.type!=='qte';
   el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div>${canMini?'<button class="mini" data-a="mini">Journée difficile ? Version mini</button>':''}</div>${ctrl}`;
@@ -870,9 +895,14 @@ function row(h){
   return el;
 }
 // minuteur accéléré (10 min jouées en 3 s pour la démo)
+// L'état « en cours » est gardé par habitude (RUN), pas sur le bouton : la liste peut être redessinée sans relancer le minuteur.
+// Le jour crédité est celui du départ ; si l'habitude a été validée entre-temps (version mini), le minuteur ne compte pas en plus.
+const RUN={};
 function runTimer(btn,h){
-  if(btn.dataset.run)return;btn.dataset.run=1;let t=h.target*60;const step=t/30;
-  const it=setInterval(()=>{t-=step;btn.textContent='⏳ '+Math.max(0,Math.ceil(t/60))+' min';if(t<=0){clearInterval(it);h.done[S.day]=1;complete(h,false)}},100);
+  if(RUN[h.id]||isDone(h))return;const jour=S.day;let t=h.target*60;const step=t/30;
+  const txt=()=>'⏳ '+Math.max(0,Math.ceil(t/60))+' min';RUN[h.id]=txt();btn.textContent=RUN[h.id];
+  const it=setInterval(()=>{t-=step;RUN[h.id]=txt();const b=document.querySelector('[data-timer="'+h.id+'"]');if(b)b.textContent=RUN[h.id];
+    if(t<=0){clearInterval(it);delete RUN[h.id];if(!S.habits.includes(h)||h.done[jour]){render();return}h.done[jour]=1;complete(h,false)}},100);
 }
 function pop(c,text){
   const isl=$('island');
@@ -907,13 +937,13 @@ function fillAdd(){
   $('fTargetBox').style.display=F.type==='qte'||F.type==='duree'?'block':'none';
   $('fTargetLbl').textContent=F.type==='qte'?'Combien de fois par jour ?':'Combien de minutes ?';
   const w=$('fWarn');const n=S.habits.length;
-  if(n>=S.slots){w.style.display='block';w.innerHTML=`🏝️ Ton île n'a que ${S.slots} emplacements pour l'instant. <b>Conseil : commencer petit marche mieux.</b> Tu peux quand même l'ajouter.${n>=4?'<br>⭐ Dans la vraie appli : 4 habitudes gratuites, illimité avec Premium.':''}`}
+  if(n>=3){w.style.display='block';w.innerHTML=`<b>Conseil : commencer petit marche mieux.</b> Tu as déjà ${n} habitudes.${S.premium?'':n>=4?'<br>⭐ La version gratuite compte 4 habitudes : la suivante demande Premium.':'<br>⭐ La version gratuite compte 4 habitudes : ce sera ta dernière.'}`}
   else w.style.display='none';
 }
 $('addBtn').onclick=()=>{F={cat:'lecture',type:'oui',moment:'matin',manual:false};$('fName').value='';$('fFound').innerHTML='';$('fTarget').value=10;fillAdd();$('mAdd').classList.add('show')};
 $('fSave').onclick=()=>{
   // version gratuite : 4 habitudes. À la 5e, on propose Premium ; si la personne continue gratuitement, rien n'est ajouté.
-  if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes. Tu peux en remplacer une.')});return}
+  if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes.')});return}
   const name=$('fName').value.trim()||CATS[F.cat].nom;
   const target=Math.max(1,Math.min(120,parseInt($('fTarget').value)||1));
   S.habits.push(newHabit({name,cat:F.cat,type:F.type,target,moment:F.moment}));
@@ -978,7 +1008,9 @@ requestAnimationFrame(windLoop);
 // ---------- Météo réelle (MET Norway, api.met.no) ----------
 // Gratuit, y compris pour une appli commerciale, à condition de citer « MET Norway » et de respecter leur cache.
 // Dans la vraie appli (native), il faudra envoyer un User-Agent qui identifie l'appli (obligatoire chez MET).
-const WX_KEY='ile-meteo-met';let WX=JSON.parse(localStorage.getItem(WX_KEY)||'null');let FORCE=null;
+const WX_KEY='ile-meteo-met';let WX=null;let FORCE=null;
+// météo gardée en mémoire : si elle est abîmée, on l'oublie (elle ne doit jamais empêcher l'île de s'afficher)
+try{WX=JSON.parse(localStorage.getItem(WX_KEY)||'null');if(!WX||typeof WX!=='object'||!Array.isArray(WX.series)||!WX.series.length||WX.series.some(e=>!e||typeof e.t!=='number'))throw 0}catch(e){WX=null;try{localStorage.removeItem(WX_KEY)}catch(_){}}
 const KINDS={clear:['☀️','Soleil'],cloudy:['⛅','Nuageux'],rain:['🌧️','Pluie'],snow:['❄️','Neige'],storm:['⛈️','Orage'],fog:['🌫️','Brouillard'],wind:['💨','Vent fort']};
 // symbol_code de MET : clearsky_day, partlycloudy_night, lightrainshowers_day, heavysnow, rainandthunder, fog…
 function kindOf(sym){sym=sym||'';if(sym.includes('thunder'))return'storm';if(sym.includes('snow')||sym.includes('sleet'))return'snow';
