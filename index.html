@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Tropiday — maquette</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#fdf6ec;--card:#fff;--ink:#3b3226;--soft:#8a7b68;--accent:#f39a3d;--green:#52b26b;--blue:#4aa3df}
+html,body{height:100%}
+body{background:var(--bg);font-family:system-ui,"Segoe UI",sans-serif;color:var(--ink);display:flex;justify-content:center}
+#app{width:100%;max-width:430px;min-height:100%;position:relative;overflow-x:hidden;padding-bottom:90px}
+button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
+
+/* Barre du haut */
+.top{display:flex;gap:8px;align-items:center;padding:12px 14px 6px}
+.pill{background:#fff;border-radius:20px;padding:6px 11px;font-weight:700;font-size:15px;box-shadow:0 2px 6px #0001;display:flex;gap:5px;align-items:center}
+.top .sp{flex:1}
+.pill .pi{width:22px;height:22px;margin:-3px 0}
+.habit .ic img{width:40px;height:40px}
+.visitor img{width:110px}
+.demo-btn{font-size:20px;padding:4px 8px}
+
+/* Île */
+/* .vp = la fenêtre (taille fixe) ; .island = le contenu qui se zoome et se déplace */
+.vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;touch-action:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
+.island{position:absolute;inset:0;transform-origin:0 0;transition:filter 1.5s}
+.island.anim{transition:filter 1.5s,transform .35s}
+/* monde : pièces d'île et bâtiments (sprites Meshy détourés) placés en unités « monde », cadrés par une caméra */
+#world{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1s cubic-bezier(.3,.8,.3,1);z-index:1}
+#world img{position:absolute;pointer-events:none;user-select:none;-webkit-user-drag:none}
+#world .land{transition:opacity .8s,transform .8s cubic-bezier(.3,1.5,.5,1);transform:scaleX(var(--fx,1))}
+#world .land.new{opacity:0;transform:translateY(60px) scale(.6) scaleX(var(--fx,1))}
+#world .bat{filter:drop-shadow(0 6px 4px #0003);transition:opacity .6s}
+#world .bat.l4{filter:drop-shadow(0 0 10px #ffe9a8) drop-shadow(0 6px 4px #0003)}
+#world .bridge{position:absolute;height:22px;transform-origin:0 50%;border-radius:4px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#b07a45 0 9px,#8a5a2e 9px 11px);box-shadow:0 -3px 0 #6b4424 inset,0 3px 0 #6b4424 inset,0 5px 6px #0003}
+#world .mobw{position:absolute;font-size:34px;transform:translate(-50%,-90%);animation:hop2 3s infinite ease-in-out;pointer-events:none;filter:drop-shadow(0 3px 2px #0005)}
+@keyframes hop2{50%{transform:translate(-50%,-110%)}}
+/* vent : copie de la végétation seule, déformée doucement par un filtre SVG */
+#world .wind{filter:url(#windf)}
+/* balancement au vent : l'arbre pivote autour de son pied (--ox --oy), à son rythme (--sd, --sl) ; --wa = force du vent (réglée par l'appli) */
+#world .sway{transform-origin:var(--ox,50%) var(--oy,100%);animation:sway var(--sd,8.5s) ease-in-out var(--sl,0s) infinite}
+#world .obj.sway>b{position:absolute;inset:0;display:block}
+@keyframes sway{0%{rotate:calc(var(--wa,1.4deg)*-.75)}22%{rotate:calc(var(--wa,1.4deg)*.35)}45%{rotate:var(--wa,1.4deg)}63%{rotate:calc(var(--wa,1.4deg)*.3)}82%{rotate:calc(var(--wa,1.4deg)*.62)}100%{rotate:calc(var(--wa,1.4deg)*-.75)}}
+@media (prefers-reduced-motion:reduce){#world .sway{animation:none}}
+/* petite île du Calme qui flotte doucement */
+#world .bob{animation:bob 4.5s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -14px}}
+/* jonctions adoucies */
+#world .patch{position:absolute;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 42%,#0009 68%,#0000 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 42%,#0009 68%,#0000 100%)}
+#world .obj{position:absolute;pointer-events:none}
+/* habitants qui marchent : (x,y) = les pattes */
+#world .walker{position:absolute;width:0;height:0;pointer-events:none}
+#world .walker .wk{position:absolute;left:0;bottom:0;width:0}
+#world .walker .wd{position:absolute;bottom:0;left:0;transform:translateX(-50%);transform-origin:50% 100%;filter:drop-shadow(0 3px 2px #0004)}
+#world .walker .wd img{position:static;display:block;max-width:none}
+#world .walker .wd span{font-size:44px;line-height:1}
+#world .walker .wd.mv{animation:waddle .42s ease-in-out infinite alternate}
+@keyframes waddle{from{transform:translateX(-50%) rotate(-5deg)}to{transform:translateX(-50%) translateY(-5px) rotate(5deg)}}
+/* habitants : ombre au sol, envol des oiseaux */
+#world .walker .sh{position:absolute;bottom:-3px;height:7px;border-radius:50%;background:radial-gradient(#0004,#0000 70%)}
+#world .walker .wd.fly{animation:flap .16s ease-in-out infinite alternate}
+@keyframes flap{from{transform:translateX(-50%) scaleY(1)}to{transform:translateX(-50%) scaleY(.88) rotate(-6deg)}}
+#world .walker.bird .wd:not(.fly){animation:perch 2.8s ease-in-out infinite}
+@keyframes perch{0%,100%{transform:translateX(-50%) rotate(0)}40%{transform:translateX(-50%) rotate(-4deg)}70%{transform:translateX(-50%) rotate(3deg)}}
+/* cascade : nappe d'eau devant la falaise, stries qui tombent, brume en bas */
+/* bords doux : fondu en haut (jonction avec la rivière), en bas (dans le vide) et sur les côtés */
+#world .fall3{position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(#0000,#000 5%,#000 52%,#0000 97%),linear-gradient(90deg,#0000 2%,#000 16%,#000 84%,#0000 98%);-webkit-mask-composite:source-in;mask-image:linear-gradient(#0000,#000 5%,#000 52%,#0000 97%),linear-gradient(90deg,#0000 2%,#000 16%,#000 84%,#0000 98%);mask-composite:intersect}
+#world .fall3 i{position:absolute;inset:0;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+/* ombre douce sur la falaise : l'eau se détache du rocher */
+#world .fall3 .sh{clip-path:none;left:16%;right:-26%;top:2%;background:#0f3350;opacity:.2;filter:blur(6px);border-radius:40%}
+/* le corps de l'eau : clair au centre, plus profond sur les bords (volume) */
+#world .fall3 .b{opacity:.9;background:linear-gradient(90deg,#4fb0de 0,#82d2f1 10%,#c4f0fb 27%,#9ee1f6 44%,#d6f6fd 58%,#97def5 72%,#69c2e8 88%,#4aa9d8 100%)}
+/* filets d'eau qui descendent à 3 vitesses (profondeur) */
+#world .fall3 .f1{opacity:.75;background-image:radial-gradient(ellipse 1.6px 24px at 50% 50%,#ffffffe6 0,#fff0 100%),radial-gradient(ellipse 1.2px 34px at 50% 50%,#eafaffcc 0,#fff0 100%);background-size:10px 74px,15px 104px;background-position:1px 0,7px 30px;animation:fall-a 1.05s linear infinite}
+#world .fall3 .f2{opacity:.55;background-image:radial-gradient(ellipse 2.4px 30px at 50% 50%,#3f9fd2aa 0,#3f9fd200 100%),radial-gradient(ellipse 1px 18px at 50% 50%,#ffffffd0 0,#fff0 100%);background-size:19px 92px,8px 52px;background-position:4px 10px,2px 0;animation:fall-b 1.5s linear infinite}
+#world .fall3 .s{mix-blend-mode:screen;opacity:.7;background-image:radial-gradient(ellipse 1.2px 9px at 50% 50%,#fff 0,#fff0 100%),radial-gradient(ellipse 1px 14px at 50% 50%,#e8fbff 0,#fff0 100%),radial-gradient(ellipse 1.6px 6px at 50% 50%,#fff 0,#fff0 100%);background-size:7px 26px,11px 40px,9px 18px;background-position:0 0,3px 9px,5px 4px;animation:flow .7s linear infinite}
+/* reflets blancs là où l'eau bascule */
+#world .fall3 .h{background:linear-gradient(90deg,#fff0 14%,#ffffffd8 19%,#fff0 25%,#fff0 40%,#ffffffb8 46%,#fff0 52%,#fff0 64%,#ffffffc8 70%,#fff0 77%);-webkit-mask-image:linear-gradient(#000,#000 10%,#0000 42%);mask-image:linear-gradient(#000,#000 10%,#0000 42%)}
+@keyframes fall-a{to{background-position:1px 74px,7px 134px}}
+@keyframes fall-b{to{background-position:4px 102px,2px 52px}}
+/* brume légère là où l'eau se perd dans le vide, et gouttelettes */
+#world .mistf{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(#ffffffcc,#ffffff00 68%);filter:blur(5px);animation:mistf 3.2s ease-in-out infinite}
+@keyframes mistf{0%,100%{transform:translateY(0) scale(.9);opacity:.5}50%{transform:translateY(-10px) scale(1.2);opacity:.22}}
+#world .dropf{position:absolute;pointer-events:none;width:3px;height:6px;border-radius:50%;background:#e9fbff;opacity:0;animation:dropf 1.6s ease-in infinite}
+@keyframes dropf{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--dx,0px),46px);opacity:0}}
+/* écume au bord de la falaise */
+#world .lip3{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,#fffffff2 0,#f1fbffb0 38%,#bfeaff00 72%);animation:lipf 1.4s ease-in-out infinite}
+@keyframes lipf{50%{transform:scaleX(1.12) scaleY(.88);opacity:.82}}
+#world .mist3{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(#ffffffdd,#ffffff00 68%);filter:blur(4px);animation:mist3 2.4s ease-in-out infinite}
+@keyframes mist3{0%,100%{transform:translateY(0) scale(1);opacity:.75}50%{transform:translateY(-8px) scale(1.25);opacity:.4}}
+#world .rv-shine2{animation:rvflow2 .8s linear infinite}
+@keyframes rvflow2{to{stroke-dashoffset:-17}}
+#world .rv-ripple{transform-box:fill-box;transform-origin:center;animation:ripple 3s ease-out infinite}
+#world .rv-ripple.r2{animation-delay:1.5s}
+@keyframes ripple{from{transform:scale(.3);opacity:.8}to{transform:scale(1.6);opacity:0}}
+/* rivière : reflets qui coulent */
+#world .rv-shine{animation:rvflow 1.1s linear infinite}
+@keyframes rvflow{to{stroke-dashoffset:-44}}
+#world .rv-glint{animation:mist 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+/* cascades dessinées sur le bord de l'île */
+#world .fall2{position:absolute;pointer-events:none;border-radius:40% 40% 50% 50%/6% 6% 10% 10%;
+  background-image:radial-gradient(ellipse 1.5px 10px at 50% 50%,#fff 0,#fff0 100%),radial-gradient(ellipse 1.2px 16px at 50% 50%,#effcff 0,#fff0 100%),linear-gradient(90deg,#8fd3f466,#cdeffc 25%,#9bdaf6 50%,#d8f4ff 75%,#8fd3f466);
+  background-size:8px 28px,12px 44px,100% 100%;animation:flow2 .7s linear infinite;
+  -webkit-mask-image:linear-gradient(#000,#000 55%,#0000);mask-image:linear-gradient(#000,#000 55%,#0000)}
+@keyframes flow2{to{background-position:0 28px,0 44px,0 0}}
+#world .lip{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(#ffffffdd,#bfeaff88 55%,#fff0 72%)}
+/* cascades animées */
+.fall{position:absolute;z-index:3;pointer-events:none;overflow:hidden;mix-blend-mode:screen;opacity:.7;border-radius:30% 30% 45% 45%/8% 8% 14% 14%;
+  background-image:radial-gradient(ellipse 1.2px 9px at 50% 50%,#fff 0,#fff0 100%),radial-gradient(ellipse 1px 14px at 50% 50%,#e8fbff 0,#fff0 100%),radial-gradient(ellipse 1.6px 6px at 50% 50%,#fff 0,#fff0 100%);
+  background-size:7px 26px,11px 40px,9px 18px;background-position:0 0,3px 9px,5px 4px;animation:flow .7s linear infinite;
+  -webkit-mask-image:linear-gradient(#0000,#000 8%,#000 78%,#0000);mask-image:linear-gradient(#0000,#000 8%,#000 78%,#0000)}
+@keyframes flow{to{background-position:0 26px,3px 49px,5px 22px}}
+.mist{position:absolute;z-index:3;pointer-events:none;border-radius:50%;background:radial-gradient(#fffc,#fff0 70%);filter:blur(3px);animation:mist 2.2s ease-in-out infinite}
+@keyframes mist{50%{transform:scale(1.25);opacity:.6}}
+#wx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.zoomctl{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:7}
+.zoomctl button{width:34px;height:34px;border-radius:50%;background:#fffe;font-size:20px;font-weight:800;box-shadow:0 2px 6px #0003}
+.wxcredit{position:absolute;left:8px;bottom:6px;font-size:9px;color:#fffc;text-shadow:0 1px 2px #0008;z-index:7;pointer-events:none}
+.night{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(circle at 70% 12%,#fff8 0 2%,transparent 3%),linear-gradient(#0b1440aa,#1a2a6044)}
+.wrap.sleep .night{opacity:1}
+.mob,.label,.bld,.float,.ring,.visitor{z-index:5}
+.wrap{position:relative}
+.zzz{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:34px;opacity:0;transition:opacity 1s;pointer-events:none;animation:zz 2.4s infinite}
+.wrap.sleep .zzz{opacity:1}
+@keyframes zz{50%{transform:translate(-50%,-10px)}}
+.wake-msg{position:absolute;left:12px;right:12px;bottom:12px;background:#000a;color:#fff;border-radius:14px;padding:10px 12px;font-size:14px;text-align:center;display:none}
+.wrap.sleep .wake-msg{display:block}
+.mob{position:absolute;font-size:26px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px #0005);animation:hop 3s infinite ease-in-out;pointer-events:none}
+@keyframes hop{50%{transform:translate(-50%,-62%)}}
+.float{position:absolute;font-weight:800;color:#fff;text-shadow:0 2px 4px #0008;font-size:20px;pointer-events:none;animation:up 1.2s forwards;transform:translate(-50%,-50%)}
+@keyframes up{to{transform:translate(-50%,-160%);opacity:0}}
+.ring{position:absolute;border:4px solid #fff;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:ring .9s forwards}
+@keyframes ring{from{width:10px;height:10px;opacity:1}to{width:180px;height:180px;opacity:0}}
+.visitor{position:absolute;top:10%;font-size:40px;pointer-events:none;animation:fly 5s linear forwards}
+@keyframes fly{from{left:-15%}to{left:110%}}
+.bld{position:absolute;transform:translate(-50%,-70%);filter:drop-shadow(0 3px 3px #0006);pointer-events:none;transition:font-size .8s}
+.found{font-size:13px;margin-top:8px;color:var(--soft)}
+.found b{color:var(--ink)}
+.label{position:absolute;transform:translate(-50%,-50%);background:#fffd;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:700;pointer-events:none;white-space:nowrap}
+
+/* Liste */
+.section{padding:6px 14px}
+.section h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:12px 2px 6px}
+.habit{background:var(--card);border-radius:16px;padding:11px 12px;display:flex;align-items:center;gap:11px;margin-bottom:8px;box-shadow:0 2px 8px #0000000d}
+.habit .ic{font-size:26px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#f6efe4}
+.habit .tx{flex:1;min-width:0}
+.habit .nm{font-weight:700;font-size:15px}
+.habit .sub{font-size:12px;color:var(--soft);margin-top:2px}
+.habit .mini{font-size:12px;color:var(--blue);text-decoration:underline;margin-top:3px;display:inline-block}
+.habit.done{opacity:.75}
+.habit.done .nm{text-decoration:line-through}
+.ck{width:42px;height:42px;border-radius:50%;border:3px solid #e4d8c6;display:grid;place-items:center;font-size:20px;font-weight:900;color:#fff;flex:none}
+.ck.on{background:var(--green);border-color:var(--green)}
+.qty{display:flex;align-items:center;gap:6px;font-weight:800}
+.qty button{width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;font-size:22px}
+.timer{background:var(--accent);color:#fff;border-radius:20px;padding:9px 12px;font-weight:800;font-size:13px;flex:none}
+.empty{text-align:center;color:var(--soft);padding:20px}
+.slots{font-size:12px;color:var(--soft);text-align:center;margin-top:4px}
+
+/* Bouton ajouter */
+.add{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-weight:800;font-size:16px;padding:14px 26px;border-radius:30px;box-shadow:0 6px 16px #f39a3d66;z-index:5;white-space:nowrap}
+
+/* Fenêtres */
+.modal{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.show{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:430px;border-radius:24px 24px 0 0;padding:20px 18px 26px;max-height:92vh;overflow:auto}
+.sheet h2{font-size:20px;margin-bottom:12px}
+.sheet label{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 6px}
+.sheet input{width:100%;padding:12px;border-radius:12px;border:2px solid #e8dccb;font:inherit;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#fff;border:2px solid #e8dccb;border-radius:20px;padding:8px 12px;font-size:14px;font-weight:600}
+.chip.on{border-color:var(--accent);background:#fff1e1}
+.big{width:100%;background:var(--accent);color:#fff;font-weight:800;font-size:17px;padding:15px;border-radius:16px;margin-top:18px}
+.ghost{width:100%;padding:12px;color:var(--soft);font-weight:600;margin-top:6px}
+.note{font-size:13px;color:var(--soft);margin-top:10px;line-height:1.4}
+.warn{background:#fff3d6;border-radius:12px;padding:10px;font-size:13px;margin-top:12px;display:none}
+
+/* Accueil */
+#onb{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;justify-content:center;overflow:auto}
+#onb.show{display:flex}
+#onb .in{width:100%;max-width:430px;padding:26px 20px;display:flex;flex-direction:column}
+#onb img{width:100%;border-radius:20px;margin:6px 0 14px}
+#onb h1{font-size:26px;line-height:1.2}
+#onb p{color:var(--soft);margin-top:8px;line-height:1.45}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#e2d5c3}
+.dots i.on{background:var(--accent);width:22px;border-radius:4px}
+.sug{background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;margin-bottom:8px;font-weight:600}
+.sug.on{border-color:var(--green);background:#effaf1}
+.sug small{display:block;font-weight:500;color:var(--soft)}
+.tag{background:#dff3e3;color:#2f8a47;font-size:11px;padding:2px 7px;border-radius:8px;margin-left:4px}
+
+/* Bandeau message */
+#toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-150%);background:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 8px 24px #0003;font-weight:700;z-index:40;transition:transform .35s;max-width:92%;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:41;pointer-events:none;animation:fall 1.8s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="pill"><img class="pi" src="assets/icones/11.png" alt="Coquillages"> <span id="shells">0</span></div>
+    <div class="pill"><img class="pi" src="assets/icones/12.png" alt="Série"> <span id="streak">0</span></div>
+    <div class="pill"><img class="pi" src="assets/icones/13.png" alt="Jour"> J<span id="day">1</span></div>
+    <div class="sp"></div>
+    <button class="pill" id="wxPill" title="Météo">📍 Météo</button>
+    <button class="demo-btn" id="demoOpen" title="Mode démo">🧪</button>
+  </div>
+  <div class="wrap" id="wrap">
+    <div class="vp" id="vp">
+      <div class="island" id="island">
+        <div id="world"></div>
+      </div>
+      <canvas id="wx"></canvas>
+      <div class="zoomctl"><button id="zIn" title="Zoomer">＋</button><button id="zOut" title="Dézoomer">－</button></div>
+      <div class="wxcredit" id="wxCredit"></div>
+    </div>
+    <div class="night"></div>
+    <div class="zzz">💤</div>
+    <div class="wake-msg">Ton île s'est endormie… Coche une habitude pour la réveiller 🌅</div>
+  </div>
+  <div class="slots" id="slots"></div>
+  <div id="list"></div>
+  <button class="add" id="addBtn">＋ Nouvelle habitude</button>
+</div>
+
+<!-- filtre du vent -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="windf" x="-3%" y="-3%" width="106%" height="106%">
+  <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="4" result="n"/>
+  <feDisplacementMap id="disp" in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+</filter></svg>
+
+<!-- Météo -->
+<div class="modal" id="mWx"><div class="sheet">
+  <h2>🌦️ La météo de ton île</h2>
+  <p class="note" id="wxStatus"></p>
+  <button class="big" id="wxLocate">📍 Utiliser ma position</button>
+  <p class="note">Ta position est arrondie à environ 10 km avant d'être envoyée au service météo (MET Norway, l'institut météo norvégien) et n'est gardée que sur ton téléphone.</p>
+  <label>Tester une météo (démo)</label>
+  <div class="chips" id="wxForce"></div>
+  <button class="ghost" data-close>Fermer</button>
+</div></div>
+
+<!-- Ajouter une habitude -->
+<div class="modal" id="mAdd"><div class="sheet">
+  <h2>Nouvelle habitude</h2>
+  <label>Nom</label><input id="fName" placeholder="Ex. Jouer de la guitare, Appeler maman…" maxlength="40">
+  <div class="found" id="fFound"></div>
+  <label>Catégorie (choisit le bâtiment)</label><div class="chips" id="fCat"></div>
+  <label>Modèles tout prêts de cette catégorie</label><div class="chips" id="fTpl"></div>
+  <label>Type</label><div class="chips" id="fType"></div>
+  <div id="fTargetBox"><label id="fTargetLbl">Objectif</label><input id="fTarget" type="number" min="1" max="120" value="8"></div>
+  <label>Moment</label><div class="chips" id="fMoment"></div>
+  <div class="warn" id="fWarn"></div>
+  <button class="big" id="fSave">Ajouter à mon île</button>
+  <button class="ghost" data-close>Annuler</button>
+</div></div>
+
+<!-- Démo -->
+<div class="modal" id="mDemo"><div class="sheet">
+  <h2>🧪 Mode démo</h2>
+  <p class="note">Pour voir l'île évoluer sans attendre des semaines. N'existera pas dans la vraie appli.</p>
+  <button class="big" id="dNext">☀️ Passer au jour suivant</button>
+  <button class="big" id="dWeek" style="background:var(--green)">⏩ Simuler 7 jours parfaits</button>
+  <button class="big" id="dMonth" style="background:#7a62d6">🚀 Simuler 30 jours parfaits</button>
+  <button class="big" id="dForget" style="background:#5b6b8c">😴 Oublier 3 jours</button>
+  <button class="big" id="dTheme" style="background:#3aa7c9">🏝️ Île bonus Premium : <span id="dThemeName">Tropicale</span></button>
+  <button class="big" id="dPlan" style="background:#5a9e4b">🗺️ Voir la forme suivante (<span id="dPlanName">1/11</span>) · île complète</button>
+  <button class="big" id="dFull" style="background:#8a6cc9">🏝️ Voir l'île complète (10 emplacements)</button>
+  <button class="big" id="dShape" style="background:#e8833a">🎲 Autre forme d'île (au hasard)</button>
+  <button class="ghost" id="dReset">Tout recommencer (retour à l'accueil)</button>
+  <button class="ghost" data-close>Fermer</button>
+</div></div>
+
+<!-- Fenêtre message (paliers, bilan) -->
+<div class="modal" id="mInfo"><div class="sheet" style="text-align:center">
+  <div id="iBody"></div>
+  <button class="big" data-close>Super !</button>
+</div></div>
+
+<!-- Accueil -->
+<div id="onb"><div class="in" id="onbIn"></div></div>
+<div id="toast"></div>
+
+<script src="plans.js"></script>
+<script src="assets/fiches.js"></script>
+<script src="mesure.js"></script>
+<script>
+// ---------- Données ----------
+// Zones : là où chaque bâtiment apparaît sur l'île (en % de l'image). Les deux images Meshy ont le même plan.
+// zone:true = le bâtiment existe sur l'image Meshy (révélé en rond). Les autres sont provisoirement des émojis.
+const CATS={
+  sport:{nom:'Sport',bat:'Stade',ic:'⚽',x:75,y:49,r:19,zone:true},
+  lecture:{nom:'Lecture et apprentissage',bat:'Bibliothèque',ic:'📚',x:28,y:40,r:21,zone:true},
+  sante:{nom:'Santé',bat:'Puits',ic:'💧',x:51,y:60,r:10,zone:true},
+  alimentation:{nom:'Alimentation',bat:'Potager',ic:'🥕',x:57,y:31,r:18,zone:true},
+  sommeil:{nom:'Sommeil',bat:'Cabane-chambre',ic:'😴',em:'🛖',x:17,y:53},
+  calme:{nom:'Calme et mental',bat:'Fontaine zen',ic:'🧘',x:53,y:68,r:13,zone:true},
+  travail:{nom:'Travail et organisation',bat:'Atelier',ic:'💼',em:'🛠️',x:37,y:67},
+  argent:{nom:'Argent',bat:'Coffre au trésor',ic:'💰',em:'💰',x:85,y:61},
+  relations:{nom:'Relations',bat:'Café du village',ic:'❤️',em:'☕',x:67,y:73},
+  creativite:{nom:'Créativité',bat:'Kiosque à musique',ic:'🎨',em:'🎪',x:80,y:33}
+};
+// Classement automatique : mots-clés (sans accents). Mots courts (≤ 4 lettres) = mot exact ou pluriel, sinon début de mot. « ~ » = mot général (compte 0,5).
+// En cas d'égalité, la catégorie la plus haute dans la liste gagne.
+const MOTS={
+  sport:'sport courir course jogging footing marche marcher velo natation nager piscine pompe abdo squat gainage yoga pilates muscu musculation ~salle fitness etirement etirer danse danser foot football basket tennis randonnee rando boxe cardio entrain gym stretching escalier km kilometre',
+  lecture:'lire lecture livre page chapitre roman bd manga ~apprendre etudier reviser revision cours langue anglais espagnol allemand italien japonais chinois vocabulaire duolingo podcast documentaire formation devoir ecole lecon article',
+  sante:'eau boire verre litre hydrat vitamine medicament cachet pilule dent brosser dentaire douche soin peau creme sante docteur medecin tension peser posture',
+  alimentation:'manger repas fruit legume salade cuisiner cuisine recette soda sucre sucrerie bonbon chocolat grignot snack dejeuner diner proteine viande vegetarien vegan alcool biere vin gateau chips',
+  sommeil:'dormir sommeil coucher couche lever reveil sieste lit nuit minuit 22h 23h',
+  calme:'mediter meditation respirer respiration journal gratitude calme relax detente detendre priere prier stress ecran reseau instagram tiktok telephone',
+  travail:'travail travailler bureau projet planifier planning agenda organiser ranger rangement menage linge vaisselle email mail tache todo focus concentr pomodoro ~objectif prioriser emploi',
+  argent:'argent euro depense economie economiser epargne epargner budget cote banque achat acheter investir facture compte',
+  relations:'appeler appel maman papa mere pere parent famille ami amie copain copine enfant femme mari frere soeur grand message sms compliment gentil ~voir ~sortir benevolat ~aider',
+  creativite:'dessiner dessin peindre peinture guitare piano musique instrument chanter chant ~ecrire poeme photo photographie tricot tricoter couture coudre bricolage bricoler creer creatif ukulele batterie violon sculpture poterie montage video blog'
+};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function classify(name){
+  const toks=norm(name).split(' ').filter(Boolean);let best=null,bs=0;
+  for(const k in MOTS){let sc=0;
+    // « ~mot » = mot trop général (apprendre, écrire…) : il compte moitié moins qu'un mot précis (piano, guitare…)
+    for(let m of MOTS[k].split(' ')){const w=m[0]==='~'?.5:1;if(w<1)m=m.slice(1);
+      for(const t of toks)if(m.length<=4?(t===m||t===m+'s'||t===m+'x'):t.startsWith(m)){sc+=w;break}}
+    if(sc>bs){bs=sc;best=k}}
+  return best;
+}
+const TYPES={oui:'Oui / non',qte:'Quantité',duree:'Durée',stop:'À arrêter'};
+const MOMENTS={matin:'🌅 Matin',aprem:'☀️ Après-midi',soir:'🌙 Soir',libre:'⏰ N\'importe quand'};
+const OBJECTIFS=[
+  {id:'lecture',t:'📚 Lire plus',s:[{name:'Lire 1 page',cat:'lecture',type:'oui',moment:'soir',easy:1},{name:'Lire 10 minutes',cat:'lecture',type:'duree',target:10,moment:'soir'}]},
+  {id:'sport',t:'⚽ Bouger',s:[{name:'Faire 10 pompes',cat:'sport',type:'oui',moment:'matin',easy:1},{name:'Sport 15 minutes',cat:'sport',type:'duree',target:15,moment:'aprem'}]},
+  {id:'sante',t:'💧 Être en forme',s:[{name:'Un verre d\'eau au réveil',cat:'sante',type:'oui',moment:'matin',easy:1},{name:'Boire 8 verres d\'eau',cat:'sante',type:'qte',target:8,moment:'libre'}]},
+  {id:'alimentation',t:'🥕 Mieux manger',s:[{name:'Manger un fruit',cat:'alimentation',type:'oui',moment:'aprem',easy:1},{name:'Pas de soda',cat:'alimentation',type:'stop',moment:'libre'}]},
+  {id:'sommeil',t:'😴 Mieux dormir',s:[{name:'Poser le téléphone à 23 h',cat:'sommeil',type:'oui',moment:'soir',easy:1},{name:'Pas d\'écran au lit',cat:'sommeil',type:'stop',moment:'soir'}]},
+  {id:'calme',t:'🧘 Me sentir bien',s:[{name:'Respirer 1 minute',cat:'calme',type:'oui',moment:'soir',easy:1},{name:'Méditer 5 minutes',cat:'calme',type:'duree',target:5,moment:'matin'}]},
+  {id:'travail',t:'💼 Être organisé',s:[{name:'Écrire 3 tâches du jour',cat:'travail',type:'oui',moment:'matin',easy:1},{name:'Se concentrer 25 minutes',cat:'travail',type:'duree',target:25,moment:'aprem'}]},
+  {id:'argent',t:'💰 Gérer mon argent',s:[{name:'Noter mes dépenses',cat:'argent',type:'oui',moment:'soir',easy:1},{name:'Pas d\'achat impulsif',cat:'argent',type:'stop',moment:'libre'}]},
+  {id:'relations',t:'❤️ Voir mes proches',s:[{name:'Envoyer un message gentil',cat:'relations',type:'oui',moment:'libre',easy:1},{name:'Appeler un proche',cat:'relations',type:'oui',moment:'soir'}]},
+  {id:'creativite',t:'🎨 Être créatif',s:[{name:'Gribouiller 2 minutes',cat:'creativite',type:'oui',moment:'soir',easy:1},{name:'Jouer de la musique 15 minutes',cat:'creativite',type:'duree',target:15,moment:'soir'}]}
+];
+const HABITANTS=['🐢','🦜','🦀','🐈','🐇','🦊','🦔','🐸','🐧','🦦','🦫','🐼','🐔','🐐','🐨','🦎'];
+const habImg=e=>{const i=HABITANTS.indexOf(e);return i<0?null:`assets/habitants${i<8?1:2}/0${i%8+1}.png`};
+const catIcon=k=>`assets/icones/${String(Object.keys(CATS).indexOf(k)+1).padStart(2,'0')}.png`;
+const SPOTS=[[41,52],[66,62],[34,60],[46,46],[69,40],[60,54],[24,55],[80,60]];
+const VISITEURS=[['🐋','Une baleine est passée et t\'offre 15 🐚 !'],['⛵','Un bateau marchand t\'a laissé 15 🐚 !'],['🦅','Un oiseau doré t\'apporte 15 🐚 !']];
+const PALIERS=[7,30,100];
+
+const KEY='ile-habitudes-maquette2';
+let S=load();
+function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{}}}
+function load(){try{return Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)))}catch(e){return blank()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const $=id=>document.getElementById(id);
+
+// ---------- Règles ----------
+function val(h,d=S.day){return h.done[d]||0}
+function isDone(h,d=S.day){const v=val(h,d);return h.type==='qte'?v>=h.target:v>0}
+function sleeping(){return S.missed>=2}
+// Taille visible du bâtiment selon les jours réussis (version mini = 0,5 jour)
+function growth(n){if(n<=0)return 0;if(n>=100)return 1;if(n>=30)return .9+.1*(n-30)/70;if(n>=7)return .7+.2*(n-7)/23;return .28+.42*(n-1)/6}
+function catTotal(cat){return S.habits.filter(h=>h.cat===cat).reduce((a,h)=>a+h.count,0)}
+function level(n){return n>=100?4:n>=30?3:n>=7?2:1}
+
+function complete(h,mini){
+  const wasSleep=sleeping();track('habit_check',{cat:h.cat,type:h.type,mini:mini?1:0});
+  const before=catTotal(h.cat);
+  h.count+=mini?.5:1;
+  const after=catTotal(h.cat);
+  if(mini)h.mini[S.day]=1;
+  let gain=mini?3:5;
+  S.shells+=gain;
+  const c=CATS[h.cat];
+  pop(c,'+'+gain+' 🐚');
+  if(wasSleep){S.missed=0;S.shells+=20;setTimeout(()=>{toast('🌅 Ton île se réveille ! Bonus de retour +20 🐚');confetti(40)},400)}
+  for(const p of PALIERS)if(before<p&&after>=p){
+    S.shells+=30;
+    setTimeout(()=>{info(`<div style="font-size:60px">${c.ic}</div><h2>${c.bat} niveau ${level(after)} !</h2><p class="note">${p} jours réussis en ${c.nom}. Ton bâtiment a grandi. +30 🐚</p>`);confetti(80)},700);
+  }
+  if(Math.random()<.12){const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
+  save();render();
+}
+function uncomplete(h){
+  h.count=Math.max(0,h.count-(h.mini[S.day]?.5:1));delete h.mini[S.day];S.shells=Math.max(0,S.shells-5);
+}
+// Passage au jour suivant : série souple, jour de repos, île qui s'endort, habitants, terre nouvelle, bilan
+function nextDay(silent){
+  const any=S.habits.some(h=>isDone(h));
+  const week=Math.floor((S.day-1)/7);
+  let msg='';
+  if(any){S.streak++;S.active++;S.missed=0}
+  else if(S.habits.length&&S.restWeek!==week){S.restWeek=week;msg='😌 Jour de repos utilisé : ta série est protégée.'}
+  else if(S.habits.length){S.missed++;S.streak=0;if(S.missed===2)msg='💤 Ton île s\'est endormie… rien n\'est perdu.'}
+  if(any&&S.active%7===0&&S.habitants.length<HABITANTS.length){
+    S.habitants.push(HABITANTS[S.habitants.length]);
+    msg='🎉 Une semaine active ! '+HABITANTS[S.habitants.length-1]+' vient vivre sur ton île.';
+  }
+  if(any&&S.active-S.lastSlotAt>=7&&S.slots<10){S.slots++;S.lastSlotAt=S.active;msg+=(msg?'<br>':'')+'🏝️ Un nouveau morceau de terre est sorti de la mer : tu peux ajouter une habitude.'}
+  S.day++;
+  if(!silent){
+    if(S.day%7===1&&S.habits.length)weekly();
+    else if(msg)toast(msg);
+  }
+  save();render();
+}
+function weekly(){
+  const from=S.day-7;let lines='',worst=null,wr=1;
+  for(const h of S.habits){let n=0;for(let d=from;d<S.day;d++)if(isDone(h,d))n++;lines+=`<p class="note">${CATS[h.cat].ic} ${esc(h.name)} : <b>${n}/7</b></p>`;if(n/7<wr){wr=n/7;worst=h}}
+  let tip=worst&&wr<.5?`<div class="warn" style="display:block">💡 « ${esc(worst.name)} » a été difficile cette semaine. Dans la vraie appli, on te proposerait de l'alléger (ex. 3 fois par semaine ou version mini).</div>`:'<p class="note">Belle semaine, continue comme ça 🌴</p>';
+  info(`<div style="font-size:50px">📊</div><h2>Bilan de la semaine</h2>${lines}${tip}`);
+}
+
+// ---------- Affichage ----------
+function render(){
+  $('shells').textContent=S.shells;$('streak').textContent=S.streak;$('day').textContent=S.day;
+  const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
+  drawWorld();
+  wrap.classList.toggle('sleep',sleeping());applyLook();
+  $('slots').textContent=`🏝️ ${S.habits.length}/${S.slots} emplacements utilisés · une semaine active = un nouveau morceau de terre`;
+  // liste
+  const list=$('list');list.innerHTML='';
+  if(!S.habits.length){list.innerHTML='<div class="empty">Ajoute ta première habitude pour lancer un chantier 🚧</div>';return}
+  for(const m in MOMENTS){
+    const hs=S.habits.filter(h=>h.moment===m);if(!hs.length)continue;
+    const sec=document.createElement('div');sec.className='section';sec.innerHTML=`<h3>${MOMENTS[m]}</h3>`;
+    for(const h of hs)sec.appendChild(row(h));
+    list.appendChild(sec);
+  }
+}
+// ---------- Île en pièces de puzzle ----------
+// Chaque joueur a une île unique : un des plans dessinés de plans.js (choisi par S.seed, parfois en miroir).
+// Les morceaux arrivent dans l'ordre du plan (1 par semaine active). Les bâtiments vont sur n'importe quel emplacement libre.
+// Sprites : assets/terres (morceaux de terre) et assets/bat/<bâtiment>/01..04.png (chantier → magnifique).
+const BAT_DIR={sport:'stade',lecture:'bibliotheque',sante:'puits',alimentation:'potager',sommeil:'cabane',calme:'temple',travail:'atelier',argent:'coffre',relations:'cafe',creativite:'kiosque'};
+// w,h = taille du sprite ; sx,sy = position de l'emplacement sur le dessus d'herbe (fraction du sprite)
+const TERRES=[{f:'terres/01',w:217,h:202,sx:.5,sy:.32},{f:'terres/02',w:404,h:290,sx:.5,sy:.3},{f:'terres/03',w:399,h:284,sx:.55,sy:.38},{f:'terres/04',w:452,h:291,sx:.28,sy:.32},{f:'terres/05',w:404,h:267,sx:.5,sy:.32}];
+const STARTS=[{f:'depart/01',w:447,h:466,cx:.49,cy:.4,slots:[[.38,.215],[.656,.32],[.485,.645]]},{f:'depart/02',w:400,h:481,cx:.5,cy:.4,slots:[[.29,.36],[.64,.55],[.47,.68]]},{f:'depart/03',w:435,h:454,cx:.52,cy:.38,slots:[[.21,.31],[.52,.33],[.73,.49]]}];
+// Îles bonus Premium : même système, autres pièces (T[0] = petit rond qui sert d'îlot)
+const THEMES={
+  tropical:{nom:'Tropicale',starts:null,T:null},
+  hiver:{nom:'Hiver',ring:.8,pc:[.5,.5],ilot:{f:'hiver/03',w:205,h:195,sx:.5,sy:.34},starts:[{f:'hiver/01',w:634,h:532,slots:[[.56,.132],[.237,.367],[.812,.376]]}],T:[{f:'hiver/03',w:205,h:195,sx:.5,sy:.32},{f:'hiver/02',w:384,h:276,sx:.55,sy:.38},{f:'hiver/04',w:398,h:284,sx:.28,sy:.32}]},
+  zen:{nom:'Zen',pc:[.4,.64],ilot:{f:'zen/03',w:252,h:328,sx:.55,sy:.56},starts:[{f:'zen/01',w:736,h:683,slots:[[.333,.44],[.584,.307],[.774,.469]]}],T:[{f:'zen/05',w:217,h:305,sx:.5,sy:.5},{f:'zen/02',w:323,h:325,sx:.5,sy:.48,slot:[.46,.55]},{f:'zen/03',w:252,h:328,sx:.5,sy:.5,slot:[.62,.54]},{f:'zen/04',w:302,h:331,sx:.5,sy:.5}]},
+  espace:{nom:'Espace',ring:.8,pc:[.5,.5],ilot:{f:'espace/03',w:195,h:217,sx:.5,sy:.37},starts:[{f:'espace/01',w:579,h:543,slots:[[.527,.212],[.25,.442],[.76,.433]]}],T:[{f:'espace/03',w:195,h:217,sx:.5,sy:.35},{f:'espace/02',w:379,h:270,sx:.55,sy:.38},{f:'espace/04',w:347,h:282,sx:.28,sy:.32}]}
+};
+THEMES.tropical.starts=STARTS;THEMES.tropical.T=TERRES;
+const densify=pts=>{const o=[];for(let k=0;k<pts.length-1;k++)for(let t=0;t<1;t+=.1)o.push([pts[k][0]+(pts[k+1][0]-pts[k][0])*t,pts[k][1]+(pts[k+1][1]-pts[k][1])*t]);if(pts.length)o.push(pts[pts.length-1]);return o};
+// petite île flottante du Calme / méditation (sx,sy = emplacement du bâtiment sur le dessus)
+const ILOT_TROP={f:'terres/01',w:217,h:202,sx:.5,sy:.34};
+const DECO_ILOTS=[{f:'ilots/01',w:228,h:369},{f:'ilots/02',w:244,h:298},{f:'ilots/03',w:233,h:234}];
+const BW=185; // largeur d'un bâtiment en unités monde (tous ont le même socle)
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function layout(seed){
+  // Plan dessiné à la main (plans.js) choisi par la graine, parfois en miroir : l'île reste ronde et soudée à chaque étape.
+  const R=rng(seed*9301+49297),TH=THEMES[S.theme]||THEMES.tropical,PD=window.PLANS_DATA;
+  // tout le monde commence avec la même île de départ (demande utilisateur 30/11/2026)
+  const st=TH.starts[0],s0=700/st.w,pr=Math.floor(R()*PD.PLANS.length),pm=R()<.5,F=S.forme,plan=PD.PLANS[F?F.i:pr],mir=F?F.mir:pm; // S.forme = choix forcé par la démo
+  const P=[{t:st,k:s0,w:st.w*s0,h:st.h*s0,bx:-(st.cx||.5)*st.w*s0,by:-(st.cy||.4)*st.h*s0,z:PD.START_Z,flip:false}];
+  const rf=TH.ring||1; // anneau resserré pour les thèmes aux pièces plus fines
+  for(let[id,x0,y,f0]of arrivalOrder(plan.p,R)){x0*=rf;y=PD.H+(y-PD.H)*rf;
+    // pièce tropicale de la même forme, ou pièce du thème mise à la même taille
+    const g=PD.SPR[id],tt=TH===THEMES.tropical?TERRES.find(t=>t.f==='terres/'+id):TH.T[id==='05'&&TH.T.length>2?2:1];
+    const k=TH===THEMES.tropical?1:g.w/tt.w,w=tt.w*k,h=tt.h*k,cx=TH===THEMES.tropical?g.cx:.5,cy=TH===THEMES.tropical?g.cy:(tt.sy||.32);
+    const x=mir?-x0:x0,flip=mir?!f0:!!f0;
+    P.push({t:tt,k,w,h,bx:x-(flip?1-cx:cx)*w,by:y-cy*h,z:y,flip,sx:x,sy:y});
+  }
+  // emplacements : 3 sur l'île de départ, puis 1 au centre du dessus de chaque morceau
+  const slots0=st.slots.map(s=>({x:P[0].bx+s[0]*P[0].w,y:P[0].by+s[1]*P[0].h,p:0}));
+  // Rivière : un plan d'eau sur le 1er morceau posé devant la colline, puis elle file vers le bord et tombe en cascade.
+  // Si un morceau arrive plus loin, collé au bout de la rivière, elle le traverse et la cascade passe à son bord.
+  // On travaille « au sol » (vue de dessus) : g = (x, (y-H)/GY), puis on écrase en y pour la vue isométrique.
+  const GY=.54,toG=p=>[p.sx,(p.sy-PD.H)/GY];let RL=120*rf; // RL = écart entre la rivière et le centre du morceau (là où va le bâtiment)
+  const seg=(i,prev,sg)=>{const g=toG(P[i]),l=Math.hypot(...g)||1,dir=[g[0]/l,g[1]/l];let pp=[-dir[1]*sg,dir[0]*sg];
+    // sur un morceau suivant, la rivière reste du côté le plus proche de l'endroit d'où elle arrive (elle ne coupe pas le morceau)
+    if(prev){const w1=[g[0]+pp[0]*RL,g[1]+pp[1]*RL],w2=[g[0]-pp[0]*RL,g[1]-pp[1]*RL];if(Math.hypot(w2[0]-prev.ex[0],w2[1]-prev.ex[1])<Math.hypot(w1[0]-prev.ex[0],w1[1]-prev.ex[1]))pp=[-pp[0],-pp[1]]}const e=riverEnd(g,pp,dir,RL,P[i].w*.41);return{i,g,dir,pp,ex:e[1]}};
+  // la rivière longe un côté des morceaux : on essaie les 2 côtés (sg) ; elle ne continue que sur un morceau qui apparaît là où tombe la cascade
+  const build=sg=>{const rv=[];let bad=0,cov=0,back=0;
+    for(let i=1;i<P.length;i++){const g=toG(P[i]),end=rv[rv.length-1];
+      if(!end){if(P[i].sy>=PD.H-1)rv.push(seg(i,null,sg));else continue}
+      else if(Math.hypot(g[0]-end.ex[0],g[1]-end.ex[1])<215*rf)rv.push(seg(i,end,sg));
+      else continue;
+      // si un morceau déjà posé se trouve là où tombe la cascade, la rivière le traverse aussi
+      for(let more=true;more;){more=false;const e=rv[rv.length-1];
+        for(let k=1;k<i;k++){if(rv.some(q=>q.i===k))continue;const o=toG(P[k]);if(Math.hypot(o[0]-e.ex[0],o[1]-e.ex[1])<215*rf){rv.push(seg(k,e,sg));more=true;break}}}
+    }
+    // note : cascade libre (loin des autres morceaux posés avant elle) et tournée vers nous
+    rv.forEach((r,n)=>{const before=P.slice(1).map((p,k)=>k+1).filter(k=>!rv.some(q=>q.i===k)&&(n+1<rv.length?k<rv[n+1].i:true));
+      const m=Math.min(1e4,...before.map(k=>{const o=toG(P[k]);return Math.hypot(o[0]-r.ex[0],o[1]-r.ex[1])}));if(n===rv.length-1){if(m<230*rf)cov++;if(r.ex[1]<r.g[1])back++}bad+=(m<230*rf?600:0)+(r.ex[1]<r.g[1]?300:0)-rv.length*50});
+    return{rv,bad,cov,back}};
+  // troncs des arbres dessinés (fiches) : la rivière et le plan d'eau ne doivent pas passer dessus
+  const trunks=[];P.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F)return;const k=p.w/F.w;for(const q of F.arbres||[])trunks.push([p.bx+(p.flip?F.w-q[0]:q[0])*k,p.by+q[1]*k,i])});
+  const hits=rv=>{if(!rv.length||!trunks.length)return 0;const pts=densify(riverPts(rv,RL,P[rv[0].i].w)).map(q=>[q[0],PD.H+q[1]*GY]);
+    return trunks.filter(t=>pts.some((q,k)=>Math.hypot(q[0]-t[0],(q[1]-t[1])*1.6)<(k===0?88:34))).length};
+  // on essaie les 2 côtés et 3 écarts ; à égalité, le tracé d'origine (écart 120) est gardé
+  // points de pose fixes (morceaux avec arbres) : la rivière doit aussi passer à côté
+  const fixed=[];P.forEach((p,i)=>{const sl=p.t.slot;if(i>0&&sl)fixed.push([p.bx+(p.flip?1-sl[0]:sl[0])*p.w,(p.by+sl[1]*p.h-PD.H)/GY])});
+  const near=rv=>{if(!rv.length||!fixed.length)return 0;const pts=densify(riverPts(rv,RL,P[rv[0].i].w));return fixed.filter(t=>pts.some((q,k)=>Math.hypot(q[0]-t[0],q[1]-t[1])<(k===0?185:140)*rf)).length};
+  // emplacements des bâtiments pour un tracé de rivière donné
+  const mkSlots=RV=>{const slots=slots0.map(q=>({...q}));
+  for(let i=1;i<P.length;i++){const rv=RV.find(r=>r.i===i);
+    // sur un morceau traversé par la rivière, le bâtiment se pousse de l'autre côté
+    const p=P[i],sl=p.t.slot,b=sl?[p.bx+(p.flip?1-sl[0]:sl[0])*p.w,p.by+sl[1]*p.h]:[p.sx,p.sy+10];
+    // un point de pose choisi à la main ne bouge pas (c'est la rivière qui l'évite) ; sinon le bâtiment se pousse à l'opposé de la rivière
+    if(rv&&!sl)slots.push({x:b[0]-rv.pp[0]*50*rf,y:b[1]-rv.pp[1]*50*rf*GY,p:i});else slots.push({x:b[0],y:b[1],p:i})}
+  // tout bâtiment trop près du tracé de la rivière (même sur un morceau voisin) s'en écarte un peu
+  if(RV.length){const rp=riverPts(RV,RL,P[RV[0].i].w),line=[];for(let k=0;k<rp.length-1;k++)for(let t=0;t<1;t+=.1)line.push([rp[k][0]+(rp[k+1][0]-rp[k][0])*t,rp[k][1]+(rp[k+1][1]-rp[k][1])*t]);
+    for(const sl of slots){if(!(sl.p>0)||P[sl.p].t.slot)continue;const gs=[sl.x,(sl.y-10-PD.H)/GY];let best=null,bd=1e9;for(const q of line){const d=Math.hypot(gs[0]-q[0],gs[1]-q[1]);if(d<bd){bd=d;best=q}}
+      const need=165*rf;if(bd<need){const k=Math.min(need-bd,80*rf)/(bd||1),nx=gs[0]+(gs[0]-best[0])*k,ny=gs[1]+(gs[1]-best[1])*k;sl.x=nx;sl.y=PD.H+ny*GY+10}}}
+    return slots};
+  // un bâtiment doit tenir sur le dessus de son morceau : on le vérifie sur la carte du sol de la fiche (centre + 3 points du socle sur 4)
+  const gAt=(i,x,y)=>{const p=P[i],F=FICHE(p.t.f),B=ficheBits(p.t.f);if(!B)return true;const k=p.w/F.w;let u=(x-p.bx)/k;const v=(y-p.by)/k;if(p.flip)u=F.w-u;
+    for(const[du,dv]of[[0,0],[F.mc,0],[-F.mc,0],[0,F.mc],[0,-F.mc]]){const cu=Math.floor((u+du)/F.mc),cv=Math.floor((v+dv)/F.mc);if(cu>=0&&cv>=0&&cu<F.gw&&cv<F.gh&&B.sol(cv*F.gw+cu))return true}return false};
+  // … et sur du sol VISIBLE : pas à un endroit recouvert par l'image d'un autre morceau dessiné par-dessus (la colline recouvre le bord des morceaux de l'arrière)
+  const lz=i=>i===0?2100:P[i].z<PD.START_Z?1000+Math.round(P[i].z):2101+Math.round(P[i].z-PD.START_Z);
+  const opqAt=(j,x,y)=>{const p=P[j],F=FICHE(p.t.f),B=ficheBits(p.t.f);if(!B)return false;const k=p.w/F.w;let u=(x-p.bx)/k;const v=(y-p.by)/k;if(p.flip)u=F.w-u;const cu=Math.floor(u/F.mc),cv=Math.floor(v/F.mc);return cu>=0&&cv>=0&&cu<F.gw&&cv<F.gh&&!!B.opq(cv*F.gw+cu)};
+  const visAt=(i,x,y)=>gAt(i,x,y)&&!P.some((p,j)=>j!==i&&lz(j)>lz(i)&&opqAt(j,x,y));
+  const seated=(i,x,y)=>visAt(i,x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(q=>visAt(i,x+q[0]*BW,y+q[1]*BW)).length>=3;
+  // on essaie les 2 côtés et plusieurs écarts ; on garde le tracé qui évite les troncs et laisse les bâtiments bien posés.
+  // À égalité, le tracé d'origine (écart 120) est gardé.
+  // 1) le tracé d'origine (écart 120, meilleur des 2 côtés) : gardé tel quel s'il ne passe ni sur un tronc ni sur un point de pose et si sa cascade est dégagée
+  //    (c'est toujours le cas sur les îles sans arbres dessinés : leur rivière ne change pas)
+  RL=120*rf;const A0=build(1),B0=build(-1);let bestC=A0.bad<=B0.bad?A0:B0;bestC.L=RL;
+  if(hits(bestC.rv)||near(bestC.rv)||bestC.cov||bestC.back){bestC=null;
+    // 2) sinon on essaie d'autres écarts ; priorités : cascade dégagée et tournée vers nous > troncs > place des bâtiments > écart d'origine
+    for(const L of[120,100,140,80,160,60,180,200])for(const sg of[1,-1]){RL=L*rf;const c=build(sg);c.L=RL;
+      c.bad+=(c.cov+c.back)*2000+hits(c.rv)*260+near(c.rv)*200+Math.abs(L-120);if(!bestC||c.bad<bestC.bad)bestC=c}}
+  RL=bestC.L;bestC.slots=mkSlots(bestC.rv);
+  RL=bestC.L;const RV=bestC.rv,slots=bestC.slots;
+  // S'il reste un bâtiment mal posé, on prend le point valide le plus proche : bien posé sur du sol visible, hors de la rivière,
+  // sans tronc sous le socle ni juste devant, et à distance des autres bâtiments. D'abord sur son propre morceau ; si ce morceau
+  // est caché (derrière la colline), sur le sol visible le plus proche, quel que soit le morceau (o = morceau qui porte le bâtiment).
+  {const rw=RV.length?densify(riverPts(RV,RL,P[RV[0].i].w)).map(q=>[q[0],PD.H+q[1]*GY]):[];
+    const dry=(x,y)=>rw.every((q,k)=>Math.hypot(q[0]-x,(q[1]-y)*1.6)>(k===0?150:105)*rf);
+    // seuls comptent les troncs du morceau qui porte le bâtiment (un arbre d'un autre morceau est simplement devant ou derrière)
+    const clear=(x,y,c)=>trunks.every(t=>{if(t[2]!==c)return true;const dx=Math.abs(t[0]-x),dy=t[1]-(y+BW*.08);return!(dx/(BW*.5)+Math.abs(dy)/(BW*.27)<1)&&!(dy>0&&dy<BW*.72&&dx<BW*.4)});
+    const apart=(q,x,y)=>slots.every(o=>o===q||Math.abs(o.x-x)>BW*.92||Math.abs(o.y-y)>BW*.5);
+    const topAt=(x,y)=>{let j=-1;for(let k=0;k<P.length;k++)if(opqAt(k,x,y)&&(j<0||lz(k)>lz(j)))j=k;return j};
+    // le sol doit appartenir à un morceau déjà arrivé quand ce bâtiment apparaît (lim = numéro de son morceau)
+    let lim=0;const anyAt=(x,y)=>{const j=topAt(x,y);return j>=0&&j<=lim&&gAt(j,x,y)};
+    const seatedAny=(x,y)=>anyAt(x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(q=>anyAt(x+q[0]*BW,y+q[1]*BW)).length>=3;
+    for(const q of slots){if(!(q.p>0)||(seated(q.p,q.x,q.y)&&clear(q.x,q.y,q.p)&&apart(q,q.x,q.y)))continue;let best=null,bd=1e9;lim=q.p;
+      const own=(x,y)=>gAt(q.p,x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(c=>gAt(q.p,x+c[0]*BW,y+c[1]*BW)).length>=3;
+      // 0 : son morceau, au sec ; 1 : son morceau ; 2 : n'importe quel sol visible, au sec ; 3 : n'importe quel sol visible ;
+      // 4 : dernier recours, son morceau même caché par la colline (le bâtiment dépasse alors de derrière elle : q.h)
+      for(const mode of[0,1,2,3,4]){
+        for(let dy=-364;dy<=364;dy+=13)for(let dx=-560;dx<=560;dx+=16){const x=q.x+dx,y=q.y+dy,d=Math.hypot(dx,dy*1.6);if(d>=bd)continue;
+          if(apart(q,x,y)&&clear(x,y,mode===2||mode===3?topAt(x,y):q.p)&&(mode%2||mode===4||dry(x,y))&&(mode<2?seated(q.p,x,y):mode<4?seatedAny(x,y):own(x,y))){bd=d;best=[x,y];if(mode===4)q.h=1}}
+        if(best)break}
+      if(best){q.x=best[0];q.y=best[1];const o=topAt(q.x,q.y);if(o>=0&&o!==q.p)q.o=o}}}
+  // palmiers posés sur les morceaux de l'île tropicale (les arbres dessinés dans les images viennent des fiches)
+  const trees=[]; // palmiers posés par l'appli (les arbres dessinés dans les images viennent des fiches)
+  const palms=[];if(TH===THEMES.tropical){const rl=RV.length?densify(riverPts(RV,RL,P[RV[0].i].w)):[],sg=slots.filter(q=>q.p>0).map(q=>[q.x,(q.y-10-PD.H)/GY]);
+    for(let i=1;i<P.length&&palms.length<7;i++){if(R()>.88)continue; // jusqu'à 7 palmiers (demande utilisateur 30/11/2026)
+     const g=toG(P[i]),l=Math.hypot(...g)||1,dir=[g[0]/l,g[1]/l],pp=[-dir[1],dir[0]];
+      const c=[[85,-1],[85,1],[85,-.6],[85,.6],[20,-1.25],[20,1.25],[-55,-1],[-55,1]].map(([d,k])=>[g[0]+dir[0]*d+pp[0]*105*k,g[1]+dir[1]*d+pp[1]*105*k])
+        .filter(q=>visAt(i,q[0],PD.H+q[1]*GY)&&visAt(i,q[0],PD.H+q[1]*GY+10)&&sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>122)&&rl.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>95)&&palms.every(o=>Math.abs(o.x-q[0])>150||Math.abs(o.y-(PD.H+q[1]*GY))>200));
+      if(!c.length)continue;const q=c[Math.floor(R()*c.length)],k=.72,w=187*k,h=296*k,x=q[0],y=PD.H+q[1]*GY;
+      palms.push({g:q,x,y,w,h,i,flip:R()<.5});trees.push({x:x-.03*w,y:y-.83*h,r:.28*w,bx:x,by:y,z:depthZ(y,P[i].z<PD.START_Z),i,palm:true})}}
+  // petite île flottante réservée au Calme / méditation : à côté de l'île complète, du côté choisi par la graine
+  const IL=TH.ilot||ILOT_TROP,ik=320/IL.w,maxX=Math.max(...P.slice(1).map(p=>Math.abs(p.sx)+p.w/2)),side=R()<.5?-1:1;
+  const ix=side*(maxX+230),iy=PD.H-150;
+  const islet={t:IL,k:ik,w:IL.w*ik,h:IL.h*ik,bx:ix-IL.sx*IL.w*ik,by:iy-IL.sy*IL.h*ik,z:iy};
+  slots.push({x:ix,y:iy,p:'ilot'});
+  // jonctions entre morceaux voisins (pour les adoucir) : milieu des deux dessus, un peu vers le centre
+  const J=[];for(let i=1;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.sx-b.sx,(a.sy-b.sy)*1.8);
+    if(d<460*rf)J.push({i,j,x:(a.sx+b.sx)/2*.94,y:PD.H+((a.sy+b.sy)/2-PD.H)*.94})}
+  return{P,slots,deco:[],islet,J,river:RV,RL,GY,trees,palms,rinfo:{cov:bestC.cov,back:bestC.back}};
+}
+// Ordre d'arrivée des morceaux : au hasard (graine), mais la forme finale reste celle du plan choisi.
+// Les morceaux vont par paires symétriques (gauche/droite) et chacun doit toucher un morceau déjà posé
+// (anneau 1 = touche la colline ; anneau 2 ou 3 = touche un morceau posé).
+function arrivalOrder(p,R){
+  const PD=window.PLANS_DATA,mirD=d=>(12-d)%8,units=[],seen=new Set();
+  p.forEach((q,i)=>{if(seen.has(i))return;seen.add(i);const j=p.findIndex((o,k)=>!seen.has(k)&&o[4]===q[4]&&o[5]===mirD(q[5])&&mirD(q[5])!==q[5]);
+    if(j>=0){seen.add(j);units.push(R()<.5?[q,p[j]]:[p[j],q])}else units.push([q])});
+  const near=(a,b)=>Math.hypot(a[1]-b[1],(a[2]-b[2])*1.8)<400;
+  const out=[];while(units.length){
+    const ok=units.filter(u=>u.every(q=>q[4]===1||out.some(o=>near(o,q))));
+    const pick=(ok.length?ok:units)[Math.floor(R()*(ok.length||units.length))];units.splice(units.indexOf(pick),1);out.push(...pick)}
+  return out}
+// pièce : coin haut-gauche du sprite
+const pieceBox=p=>({x:p.bx,y:p.by});
+function batSprite(n){return n<=0?1:n<7?2:n<30?3:4}
+// Terrains préparés sur le PC par outils/fiches.js : l'appli ne lit plus aucun pixel, elle lit les fiches (assets/fiches.js).
+//   objs  : objets debout [x, y, largeur, hauteur, xAtlas, yAtlas, pied, vent] en pixels de l'image
+//   perch : perchoirs des oiseaux [x, y, rayon, pied]
+//   sol_b / opq_b / obs_b : carte de marche (1 case = mc px) : sol, opaque, obstacle
+//   rim / bot : bord de devant (dernière ligne de sol / de falaise), une valeur tous les mc px
+const FICHE=f=>(window.FICHES||{})[f]||null,prep=(f,kind)=>'assets/prep/'+f.replace('/','-')+'.'+kind+'.png';
+let LAY=null,LAYSEED=null,shownPieces=-1;
+function drawWorld(){
+  if(LAYSEED!==S.seed+'/'+S.theme+'/'+JSON.stringify(S.forme||0)){LAY=layout(S.seed);LAYSEED=S.seed+'/'+S.theme+'/'+JSON.stringify(S.forme||0);shownPieces=-1;WSTATE.length=0}
+  const world=$('world'),W=$('vp').offsetWidth||360,Hh=$('vp').offsetHeight||W*1.25,TH=THEMES[S.theme]||THEMES.tropical,PD=window.PLANS_DATA,rf=TH.ring||1; // zone de l'île plus haute que large (mobile)
+  const cats=[...new Set(S.habits.map(h=>h.cat))],calme=cats.includes('calme');
+  // nombre de morceaux de terre visibles : 1 par semaine active, ou plus si la personne a déjà plus de catégories (le Calme a sa petite île à part)
+  const u=Math.min(7,Math.max(S.slots,cats.length-(calme?1:0))-3);
+  const isl=LAY.slots.findIndex(s=>s.p==='ilot'),free=LAY.slots.map((s,i)=>i).filter(i=>typeof LAY.slots[i].p==='number'&&LAY.slots[i].p<=u);
+  for(const k in S.place)if(!cats.includes(k)||(k==='calme')!==(S.place[k]===isl)||!LAY.slots[S.place[k]]||LAY.slots[S.place[k]].p>u)delete S.place[k];
+  if(calme)S.place.calme=isl;
+  for(const k of cats)if(S.place[k]===undefined){const libres=free.filter(i=>!Object.values(S.place).includes(i));if(libres.length)S.place[k]=libres[Math.floor(Math.random()*libres.length)]}
+  world.innerHTML='';
+  // une image de terre + sa copie « végétation » qui ondule au vent
+  const addLand=(p,z,cls,isNew)=>{const b=pieceBox(p),F=FICHE(p.t.f)||{};
+    for(const wind of[false,true]){if(wind&&!F.vent)continue;const im=document.createElement('img');im.className='land'+(wind?' wind':'')+(cls?' '+cls:'')+(isNew?' new':'');
+      im.style.cssText=`left:${b.x}px;top:${b.y}px;width:${p.w}px;height:${p.h}px;z-index:${z}${p.flip?";--fx:-1":""}`;
+      im.src=wind?prep(p.t.f,'vent'):F.sol?prep(p.t.f,'sol'):'assets/'+p.t.f+'.png';
+      world.appendChild(im);if(isNew)requestAnimationFrame(()=>requestAnimationFrame(()=>im.classList.remove('new')))}};
+  const vis=LAY.P.slice(0,u+1);
+  vis.forEach((p,i)=>addLand(p,landZ(p),'',i>shownPieces&&shownPieces>=0));
+  shownPieces=u;
+  // jonctions adoucies : une tache d'herbe aux bords flous posée à cheval sur deux morceaux voisins
+  const tok=++DRAW_TOK,vtrees=LAY.trees.filter(t=>t.i<=u);
+  {const t=TH.T[1],pc=TH.pc||[.5,.3],cw=t.w*.46,ch=cw*.44,w=250*rf,h=110*rf,kx=w/cw,ky=h/ch;
+    for(const j of LAY.J){if(j.i>u||j.j>u)continue;const el=document.createElement('div');el.className='patch';
+      el.style.cssText=`left:${j.x-w/2}px;top:${j.y-h/2}px;width:${w}px;height:${h}px;z-index:${Math.max(landZ(LAY.P[j.i]),landZ(LAY.P[j.j]))+1};background:url(assets/${t.f}.png) ${-(pc[0]*t.w-cw/2)*kx}px ${-(pc[1]*t.h-ch/2)*ky}px / ${t.w*kx}px ${t.h*ky}px no-repeat`;world.appendChild(el)}}
+  // petite île flottante du Calme
+  if(calme)addLand(LAY.islet,landZ(LAY.islet),'bob');
+  // plan d'eau + rivière + cascade au bord du dernier morceau traversé (avant le 1er morceau devant : la cascade dessinée de la colline)
+  const g=vis.slice(1),rv=[];for(const r of LAY.river){if(r.i>u)break;rv.push(r)}
+  if(rv.length)drawRiver(world,rv,PD.H,tok);
+  // objets debout des fiches (arbres, murets, lanternes…) : chacun à la profondeur de son pied
+  addObjects(world,vis,new Set(Object.values(S.place)));
+  // palmiers décoratifs (île tropicale) : ils bougent au vent et servent de perchoirs
+  const palms=LAY.palms.filter(q=>q.i<=u);
+  for(const q of palms)for(const wind of[false,true]){const im=document.createElement('img'),src='assets/deco1/01.png',h0=Math.abs(Math.round(q.x*3+q.y*7));im.className='land sway'+(wind?' wind':'');
+    im.style.cssText=`left:${q.x-.5*q.w}px;top:${q.y-.97*q.h}px;width:${q.w}px;height:${q.h}px;z-index:${depthZ(q.y,isBack(q.i))};--ox:50%;--oy:97%;--sd:${(8+h0%28/10).toFixed(1)}s;--sl:${(-(h0%80)/10).toFixed(1)}s${q.flip?';--fx:-1':''}`;
+    im.src=wind?prep('deco1/01','vent'):src;world.appendChild(im)}
+  // bâtiments (le plus bas à l'écran passe devant)
+  const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
+  for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=best[k]||0,lv=batSprite(n),im=document.createElement('img');
+    im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/bat/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
+    im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}`;world.appendChild(im)}
+  // habitants : sur une carte du sol mesurée sur les images (2 niveaux séparés, sans se marcher dessus) ; les oiseaux vivent dans les arbres
+  const block=[];for(const k of cats){const sl=LAY.slots[S.place[k]];if(sl&&sl.p!=='ilot')block.push({x:sl.x,y:sl.y-6,rx:BW*.56,ry:BW*.3})}
+  for(const q of palms)block.push({x:q.x,y:q.y,rx:30,ry:16});
+  // un emplacement encore vide reste libre : les animaux n'y entrent pas non plus
+  LAY.slots.forEach((sl,k)=>{if(typeof sl.p==='number'&&sl.p<=u&&!Object.values(S.place).includes(k))block.push({x:sl.x,y:sl.y+4,rx:BW*.62,ry:BW*.36})});
+  WALK.G=null;setupAnimals(world,vis,block,rv,vtrees,cats,tok);
+  // caméra : cadre tout ce qui est visible (bâtiments compris), sans trop zoomer sur la petite île du départ
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of[...vis,...(calme?[LAY.islet]:[])]){const b=pieceBox(p);x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+p.w);y0=Math.min(y0,b.y-BW*.7);y1=Math.max(y1,b.y+p.h)}
+  const sc=Math.min(W*.92/(x1-x0),Hh*.95/(y1-y0),W*.78/LAY.P[0].w);WSC=sc;
+  const tx=W/2-(x0+x1)/2*sc,ty=Hh/2-(y0+y1)/2*sc;
+  world.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;
+  // position écran (en %) de chaque bâtiment, pour les « +5 🐚 » et les anneaux
+  for(const k in CATS){const s=LAY.slots[S.place[k]]||{x:0,y:0};CATS[k].x=(tx+s.x*sc)/W*100;CATS[k].y=(ty+(s.y-BW*.35)*sc)/Hh*100}
+}
+// ---------- Rivière ----------
+// points du tracé (au sol) : plan d'eau, puis le long de chaque morceau, puis le bord où tombe la cascade
+function riverPts(rv,L,w){const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k],r0=rv[0],last=rv[rv.length-1];
+  const pts=[add(add(r0.g,r0.dir,-40),r0.pp,L*.95),add(add(r0.g,r0.pp,L),r0.dir,25)];
+  for(const r of rv.slice(1))pts.push(add(r.g,r.pp,L));
+  const e=riverEnd(last.g,last.pp,last.dir,L,w*.41);pts.push(e[0],e[1]);return pts}
+// fin de rivière (au sol) : un point encore sur le dessus, puis le bord de devant juste en dessous (là où l'eau tombe)
+function riverEnd(g,pp,dir,L,Rt){const s=Math.sqrt(Math.max(400,Rt*Rt-L*L))-34,ix=g[0]+pp[0]*L+dir[0]*s,iy=g[1]+pp[1]*L+dir[1]*s,dx=ix-g[0],ry=Rt*.87,
+  t=ry*Math.sqrt(Math.max(0,1-dx*dx/(Rt*Rt)))-(iy-g[1]);return[[ix,iy],[ix,iy+Math.max(8,t)]]}
+// ---------- Images (taille d'un bâtiment, pour percher les oiseaux sur les toits) ----------
+const IMGC={};let DRAW_TOK=0;
+function sprImg(f){return IMGC[f]||(IMGC[f]=new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='assets/'+f+'.png'}))}
+// ---------- Carte du sol marchable ----------
+// Assemblée à partir des fiches (aucun pixel lu) : 1 case = 8 unités. Pour chaque morceau visible, du fond vers l'avant,
+// on recopie sa carte (sol / obstacle) là où son image est opaque. On bouche les coutures entre morceaux, on garde une marge
+// au bord, puis on retire les obstacles (pied des objets), les bâtiments, les emplacements, les palmiers et la rivière.
+// Les zones séparées par une falaise sont des « niveaux » : un animal ne passe jamais de l'un à l'autre.
+const morph=(m,W,H,dil)=>{const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=dil?0:1;
+  for(let j=-1;j<=1&&(dil?!v:v);j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j,c=X<0||Y<0||X>=W||Y>=H?0:m[Y*W+X];if(dil&&c){v=1;break}if(!dil&&!c){v=0;break}}o[y*W+x]=v}return o};
+function label(m,W,H){const lab=new Int32Array(W*H),cnt=[0];let id=0;const q=new Int32Array(W*H);
+  for(let s=0;s<W*H;s++){if(!m[s]||lab[s])continue;id++;cnt[id]=0;let h=0,t=0;q[t++]=s;lab[s]=id;
+    while(h<t){const c=q[h++];cnt[id]++;const x=c%W,y=(c/W)|0;for(const[n,ok]of[[c-1,x>0],[c+1,x<W-1],[c-W,y>0],[c+W,y<H-1]])if(ok&&m[n]&&!lab[n]){lab[n]=id;q[t++]=n}}}
+  return{lab,cnt}}
+const FBITS={};
+function ficheBits(f){if(f in FBITS)return FBITS[f];const F=FICHE(f);if(!F||!F.sol_b)return FBITS[f]=null;
+  const dec=b=>{const t=atob(b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return i=>a[i>>3]>>(i&7)&1};
+  return FBITS[f]={sol:dec(F.sol_b),opq:dec(F.opq_b),obs:dec(F.obs_b),haut:F.haut_b?dec(F.haut_b):null}}
+function buildWalk(vis,block){
+  const C=8;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of vis){x0=Math.min(x0,p.bx);y0=Math.min(y0,p.by);x1=Math.max(x1,p.bx+p.w);y1=Math.max(y1,p.by+p.h)}
+  const W=Math.ceil((x1-x0)/C),H=Math.ceil((y1-y0)/C);let m=new Uint8Array(W*H);const obs=new Uint8Array(W*H),own=new Int8Array(W*H).fill(-1),hi=new Uint8Array(W*H);
+  vis.map((p,i)=>i).sort((a,b)=>landZ(vis[a])-landZ(vis[b])).forEach(i=>{const p=vis[i],F=FICHE(p.t.f),B=ficheBits(p.t.f);if(!B)return;const k=p.w/F.w;
+    const gx0=Math.max(0,Math.floor((p.bx-x0)/C)),gx1=Math.min(W-1,Math.ceil((p.bx+p.w-x0)/C)),gy0=Math.max(0,Math.floor((p.by-y0)/C)),gy1=Math.min(H-1,Math.ceil((p.by+p.h-y0)/C));
+    for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){let u=(x0+(gx+.5)*C-p.bx)/k;const v=(y0+(gy+.5)*C-p.by)/k;if(p.flip)u=F.w-u;
+      const cu=Math.floor(u/F.mc),cv=Math.floor(v/F.mc);if(cu<0||cv<0||cu>=F.gw||cv>=F.gh)continue;const n=cv*F.gw+cu,c=gy*W+gx;if(B.obs(n))obs[c]=1;if(!B.opq(n))continue;
+      m[c]=B.sol(n);own[c]=i;hi[c]=B.haut&&B.haut(n)?1:0}});
+  m=morph(morph(m,W,H,true),W,H,false);m=morph(m,W,H,false); // coutures bouchées, puis marge d'une case au bord
+  // le sommet de la colline ne communique avec aucun autre morceau : on retire ses cases qui touchent le sol d'un voisin
+  {const cutc=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(!m[c]||!hi[c])continue;let t=false;for(let j=-2;j<=2&&!t;j++)for(let i=-2;i<=2;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(m[n]&&!hi[n]){t=true;break}}if(t)cutc.push(c)}for(const c of cutc)m[c]=0}
+  const L0=label(m,W,H),sol0=m.slice(); // sol0 = le sol nu, avant de retirer les obstacles
+  for(let i=0;i<W*H;i++)if(obs[i])m[i]=0;
+  for(const b of block){const cx=(b.x-x0)/C,cy=(b.y-y0)/C,rx=b.rx/C,ry=b.ry/C;
+    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,Math.ceil(cy+ry));y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(W-1,Math.ceil(cx+rx));x++)
+      if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)m[y*W+x]=0}
+  // les petites poches isolées (coin d'un emplacement, bout d'herbe coincé) ne servent pas : personne n'y apparaît
+  {const L1=label(m,W,H);for(let i=0;i<W*H;i++)if(m[i]&&L1.cnt[L1.lab[i]]<40)m[i]=0}
+  const G={C,x0,y0,W,H,m,own,sol0,lab0:L0.lab,cnt:new Array(L0.cnt.length).fill(0)};for(let i=0;i<W*H;i++)if(m[i])G.cnt[G.lab0[i]]++;
+  G.cell=(x,y)=>{const X=Math.floor((x-x0)/C),Y=Math.floor((y-y0)/C);return X<0||Y<0||X>=W||Y>=H?-1:Y*W+X};
+  G.pos=c=>[x0+(c%W+.5)*C,y0+(((c/W)|0)+.5)*C];
+  G.near=(x,y,ok)=>{const c=G.cell(x,y);if(c<0)return-1;const X=c%W,Y=(c/W)|0;for(let r=0;r<6;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const XX=X+i,YY=Y+j;if(XX<0||YY<0||XX>=W||YY>=H)continue;const n=YY*W+XX;if(ok(n))return n}return-1};
+  return G}
+// chemin le plus court entre deux cases d'un même niveau (8 directions), puis raccourci en lignes droites
+function findPath(G,a,b,ok){const W=G.W,prev=new Int32Array(W*G.H).fill(-1),q=[a];prev[a]=a;
+  for(let h=0;h<q.length;h++){const c=q[h];if(c===b)break;const x=c%W,y=(c/W)|0;
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=G.H)continue;const n=Y*W+X;
+      if(prev[n]>=0||!ok(n))continue;if(i&&j&&(!ok(y*W+X)||!ok(Y*W+x)))continue;prev[n]=c;q.push(n)}}
+  if(prev[b]<0)return null;const cells=[];for(let c=b;c!==a;c=prev[c])cells.push(c);cells.reverse();
+  const seeLine=(p,q2)=>{const n=Math.ceil(Math.hypot(q2[0]-p[0],q2[1]-p[1])/4);for(let k=1;k<n;k++){const c=G.cell(p[0]+(q2[0]-p[0])*k/n,p[1]+(q2[1]-p[1])*k/n);if(c<0||!ok(c))return false}return true};
+  const pts=cells.map(G.pos),out=[];let cur=G.pos(a);for(let k=0;k<pts.length;){let far=k;for(let j=pts.length-1;j>k;j--)if(seeLine(cur,pts[j])){far=j;break}out.push(pts[far]);cur=pts[far];k=far+1}
+  return out}
+
+// ---------- Rivière ----------
+// Tracée au sol (vue de dessus) puis écrasée en hauteur (GY) : elle garde la bonne perspective.
+// Elle descend jusqu'au vrai bord de la falaise (mesuré sur l'image), puis la cascade tombe de là, devant la falaise, dans le vide.
+const RIVER_BANK={Tropicale:'#6f9a35',Zen:'#6f9a35',Hiver:'#b9cde2',Espace:'#6c4a90'};
+function drawRiver(world,rv,H,tok){
+  const L=LAY.RL,GY=LAY.GY,last=rv[rv.length-1],lp=LAY.P[last.i],pts=riverPts(rv,L,LAY.P[rv[0].i].w),pond=pts[0],TH=THEMES[S.theme]||THEMES.tropical,rf=TH.ring||1;
+  // bord exact de la falaise à l'endroit où l'eau tombe : lu dans la fiche du morceau
+  const inner=pts[pts.length-2],wx=inner[0],wy=H+inner[1]*GY,F=FICHE(lp.t.f);let rim=wy+20,bot=lp.by+lp.h;
+  if(F&&F.rim){const k=lp.w/F.w;let u=(wx-lp.bx)/k;if(lp.flip)u=F.w-u;const n=F.rim.length;let c=Math.max(0,Math.min(n-1,Math.round(u/F.mc)));
+    for(let dd=0;dd<n&&F.rim[c]<0;dd++){const a=c-dd,b=c+dd;if(a>=0&&F.rim[a]>=0){c=a;break}if(b<n&&F.rim[b]>=0){c=b;break}}
+    if(F.rim[c]>=0){rim=lp.by+F.rim[c]*k-3;bot=lp.by+(F.bot[c]>=0?F.bot[c]:F.h)*k}}
+  pts[pts.length-1]=[wx,(rim-12-H)/GY];
+  let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const a=pts[i-1]||pts[i],b=pts[i],c=pts[i+1],e=pts[i+2]||c;
+    d+=` C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  x0-=130;x1+=130;y0-=130;y1+=130;
+  const id='rv'+tok,bank=RIVER_BANK[TH.nom]||'#6f9a35',R=rng(LAY.river[0].i*97+S.seed),P0=pond;
+  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  sv.setAttribute('class','river');sv.setAttribute('viewBox',`${x0} ${H+y0*GY} ${x1-x0} ${(y1-y0)*GY}`);sv.setAttribute('preserveAspectRatio','none');
+  sv.style.cssText=`position:absolute;left:${x0}px;top:${H+y0*GY}px;width:${x1-x0}px;height:${(y1-y0)*GY}px;z-index:3000;overflow:visible;pointer-events:none`;
+  const P=(w,c,ex='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w*rf}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
+  const E=(rx,ry,f,ex='')=>`<ellipse cx="${P0[0]}" cy="${P0[1]}" rx="${rx*rf}" ry="${ry*rf}" fill="${f}" ${ex}/>`;
+  sv.innerHTML=`<defs>
+    <filter id="${id}w" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="${tok%50}"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="${id}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+    <radialGradient id="${id}g" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#c8f3fc"/><stop offset=".5" stop-color="#86d6f1"/><stop offset="1" stop-color="#4fb3de"/></radialGradient></defs>
+  <g transform="translate(0 ${H}) scale(1 ${GY})">
+    <g filter="url(#${id}b)" opacity=".28">${P(66,'#21451a')}${E(96,88,'#21451a')}</g>
+    <g filter="url(#${id}w)">${P(48,bank)}${E(84,76,bank)}${P(37,'#3790bd')}${E(74,66,'#3790bd')}${P(33,'#62c4e8')}${E(70,62,`url(#${id}g)`)}${P(21,'#93dbf2')}${P(8,'#dcf8fe','opacity=".8"')}
+      <path d="M${P0[0]-46*rf},${P0[1]-30*rf} Q${P0[0]-10*rf},${P0[1]-52*rf} ${P0[0]+34*rf},${P0[1]-38*rf}" stroke="#d9f6ff" stroke-width="${5*rf}" fill="none" stroke-linecap="round" opacity=".8"/></g>
+    ${P(3,'#ffffff','class="rv-shine" stroke-dasharray="5 39" opacity=".95"')}${P(2,'#ffffff','class="rv-shine2" stroke-dasharray="2 24" stroke-dashoffset="9" opacity=".6"')}
+    ${E(26,22,'none','class="rv-ripple" stroke="#ffffff" stroke-width="2.5"')}${E(26,22,'none','class="rv-ripple r2" stroke="#ffffff" stroke-width="2"')}</g>`;
+  world.appendChild(sv);
+  // cascade : part du bord, devant la falaise, s'élargit un peu et se perd dans le vide
+  const fw=44*rf,fh=bot-rim+170,fz=3002; // au-dessus de la rivière : le haut de la cascade recouvre la fin de la rivière
+  const f=document.createElement('div');f.className='fall3';f.style.cssText=`left:${wx-fw/2}px;top:${rim-16}px;width:${fw}px;height:${fh}px;z-index:${fz}`;f.innerHTML='<i class="sh"></i><i class="b"></i><i class="f2"></i><i class="f1"></i><i class="s"></i><i class="h"></i>';world.appendChild(f);
+  const lip=document.createElement('div');lip.className='lip3';lip.style.cssText=`left:${wx-fw*.6}px;top:${rim-20}px;width:${fw*1.2}px;height:13px;z-index:3003`;world.appendChild(lip);
+  // brume et gouttelettes dans la zone où la cascade s'efface
+  for(let k=0;k<3;k++){const m=document.createElement('div');m.className='mistf';const sz=fw*(1.5+k*.55);m.style.cssText=`left:${wx-sz/2+(k-1)*fw*.35}px;top:${rim+fh*(.6+k*.09)-sz*.35}px;width:${sz}px;height:${sz*.7}px;z-index:${fz};animation-delay:${-k*1.1}s`;world.appendChild(m)}
+  for(let k=0;k<6;k++){const dr=document.createElement('div');dr.className='dropf';dr.style.cssText=`left:${wx+(k-2.5)*fw*.22}px;top:${rim+fh*(.5+(k%3)*.08)}px;z-index:${fz};--dx:${(k-2.5)*5}px;animation-delay:${-k*.27}s`;world.appendChild(dr)}
+}
+
+// ---------- Profondeur : une seule règle pour tout ce qui est posé sur l'île ----------
+// Ordre d'affichage : terres de l'arrière < ce qui est posé sur ces terres < colline < terres de l'avant < rivière
+// < tout le reste (ce qui est posé sur la colline et sur les terres de l'avant).
+// Dans chaque groupe, on trie par la hauteur du PIED à l'écran : le plus bas passe devant.
+// « arrière » dépend du morceau de terre sur lequel la chose est posée (jamais deviné à partir de sa position).
+const isBack=i=>i>0&&!!LAY.P[i]&&LAY.P[i].z<window.PLANS_DATA.START_Z;
+function depthZ(y,back){y=Math.round(y);return back?1100+Math.max(0,Math.min(899,y+800)):5000+y}
+function landZ(p){const SZ=window.PLANS_DATA.START_Z;if(p===LAY.P[0])return 2100;return p.z<SZ?1000+Math.max(-799,Math.round(p.z)):2101+Math.round(p.z-SZ)}
+
+// ---------- Objets debout (arbres, murets, lanternes, rochers) ----------
+// Ils viennent de la fiche du morceau : chaque objet est un petit rectangle découpé dans l'image « objets » du morceau,
+// posé exactement à sa place, à la profondeur de son pied. Un arbre = un bloc qui bouge au vent ;
+// un muret = de fines tranches, chacune avec son pied (le mur du fond passe derrière un bâtiment, celui de devant passe devant).
+function addObjects(world,vis,occ){vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F||!F.objs||!F.objs.length)return;const k=p.w/F.w,src=prep(p.t.f,'obj'),back=isBack(i);
+  for(const[u0,v0,cw,ch,ax,ay,foot,wind,g]of F.objs){if(i===0&&g>=0&&occ&&occ.has(g))continue; // muret d'un petit emplacement occupé : le socle du bâtiment le remplace
+    const el=document.createElement('div'),x=p.flip?p.bx+(F.w-u0-cw)*k:p.bx+u0*k,bg=`background:url(${src}) ${-ax*k}px ${-ay*k}px / ${F.aw*k}px ${F.ah*k}px no-repeat${p.flip?';transform:scaleX(-1)':''}`;
+    let css=`left:${x}px;top:${p.by+v0*k}px;width:${cw*k}px;height:${ch*k}px;z-index:${depthZ(p.by+foot*k,back)}`;
+    if(wind){ // arbre ou buisson : il pivote autour du pied de son tronc
+      const t=(F.arbres||[]).find(a=>a[1]===foot&&a[0]>=u0-2&&a[0]<=u0+cw+2),ox=t?(t[0]-u0)/cw:.5,h0=u0*7+v0*13+i*29;
+      el.className='obj sway';el.style.cssText=css+`;--ox:${((p.flip?1-ox:ox)*100).toFixed(1)}%;--oy:${((foot-v0)/ch*100).toFixed(1)}%;--sd:${(7.5+h0%30/10).toFixed(1)}s;--sl:${(-(h0%80)/10).toFixed(1)}s`;
+      el.innerHTML=`<b class="wind" style="${bg}"></b>`}
+    else{el.className='obj';el.style.cssText=css+';'+bg}
+    world.appendChild(el)}})}
+
+// ---------- Habitants : marcheurs (au sol) et oiseaux (dans les arbres) ----------
+const ANIMAL_H=40,BIRD_H=30; // hauteurs en unités monde (un bâtiment fait 185 de large)
+const ANIMAL_FACE=[1,-1,0,0,-1,-1,-1,0]; // sens du dessin : 1 = regarde à droite, -1 = à gauche, 0 = de face
+const BIRDS=['🦜','🐔']; // les volatiles vivent dans les arbres (le pingouin ne vole pas : il marche)
+const WALK={G:null,ents:[],birds:[],lv:{}},WSTATE=[],LEVEL_PICK=[]; // LEVEL_PICK : tirage haut/bas, refait à chaque ouverture de l'applilet WSC=1;
+function animalEl(a,bird){const e=document.createElement('div');e.className='walker'+(bird?' bird':'');const hi=habImg(a),H0=bird?BIRD_H:ANIMAL_H;
+  e.innerHTML=`<div class="wk">${bird?'':'<b class="sh"></b>'}<div class="wd">${hi?`<img src="${hi}" alt="">`:`<span>${a}</span>`}</div></div>`;
+  if(hi){const im=e.querySelector('img'),fit=()=>{const r=im.naturalWidth/im.naturalHeight;if(r>1)im.style.width=H0*Math.min(1.3,r)+'px';else im.style.height=H0+'px';const sh=e.querySelector('.sh');if(sh){const w=Math.min(1.3,r)*H0*.75;sh.style.width=w+'px';sh.style.left=-w/2+'px'}};if(im.complete&&im.naturalWidth)fit();else im.onload=fit}
+  return e}
+async function setupAnimals(world,vis,block,rv,trees,cats,tok){
+  const PD=window.PLANS_DATA,GY=LAY.GY;
+  if(rv.length){const pts=densify(riverPts(rv,LAY.RL,LAY.P[rv[0].i].w));pts.forEach((q,k)=>block.push({x:q[0],y:PD.H+q[1]*GY,rx:k===0?92:34,ry:k===0?52:20}))}
+  const G=buildWalk(vis,block);
+  // niveaux : « haut » = la zone qui contient le plus haut emplacement de la colline ; « bas » = la plus grande des autres zones
+  const top=LAY.slots.filter(s=>s.p===0).reduce((a,b)=>b.y<a.y?b:a),hc=G.near(top.x,top.y,n=>G.lab0[n]>0),hautId=hc>=0?G.lab0[hc]:0,lv={};
+  if(hautId&&G.cnt[hautId]>25)lv.haut=hautId;let bid=0;G.cnt.forEach((n,id)=>{if(id&&id!==hautId&&n>25&&(!bid||n>G.cnt[bid]))bid=id});if(bid)lv.bas=bid;
+  WALK.G=G;WALK.lv=lv;WALK.ents=[];WALK.birds=[];const levels=Object.keys(lv);
+  // perchoirs : arbres visibles, sinon toits des bâtiments (îles sans arbres)
+  // perchoirs : arbres des fiches + palmiers posés par l'appli
+  let perches=trees.map(t=>({x:t.x,y:t.y,r:t.r,z:t.z+60}));
+  vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F)return;const k=p.w/F.w;for(const q of F.perch||[])perches.push({x:p.bx+(p.flip?F.w-q[0]:q[0])*k,y:p.by+q[1]*k,r:q[2]*k,z:depthZ(p.by+q[3]*k,isBack(i))+60})});
+  if(!perches.length)for(const k of cats){const s=LAY.slots[S.place[k]];if(!s||s.p==='ilot')continue;const n=(S.habits.filter(h=>h.cat===k).reduce((a,h)=>a+h.count,0)),im=await sprImg(`bat/${BAT_DIR[k]}/0${batSprite(n)}`);
+    const bh=im?BW*im.naturalHeight/im.naturalWidth:BW;perches.push({x:s.x,y:s.y+BW*.33-bh*.9,r:BW*.18,z:depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))+1})}
+  if(tok!==DRAW_TOK)return;
+  const used=new Set();
+  S.habitants.forEach((a,i)=>{const bird=BIRDS.includes(a)&&perches.length;let st=WSTATE[i];
+    const e=animalEl(a,bird);world.appendChild(e);
+    if(bird){// oiseau : garde son arbre tant que l'appli reste ouverte ; un autre au hasard à la prochaine ouverture
+      let pi=st&&st.bird&&perches.findIndex(p=>Math.abs(p.x-st.px)<2&&Math.abs(p.y-st.py)<2);
+      if(!(pi>=0)){const free=perches.map((p,k)=>k).filter(k=>!used.has(k));const pool=free.length?free:perches.map((p,k)=>k);pi=pool[Math.floor(Math.random()*pool.length)]}
+      used.add(pi);const p=perches[pi],q=birdSpot(p);
+      st=WSTATE[i]={bird:true,px:p.x,py:p.y,p,x:q[0],y:q[1],fx:q[0],fy:q[1],tx:q[0],ty:q[1],t:1,wait:1+Math.random()*3,face:ANIMAL_FACE[HABITANTS.indexOf(a)]||0,dir:1};
+      st.el=e;WALK.birds.push(st);placeBird(st);return}
+    // marcheur : garde son niveau (haut/bas) ; tiré au hasard à chaque ouverture de l'appli
+    if(!levels.length){e.remove();return}
+    const okLv=l=>n=>G.m[n]&&G.lab0[n]===lv[l];
+    let keep=st&&!st.bird&&lv[st.lv]&&(()=>{const c=G.cell(st.x,st.y);return c>=0&&okLv(st.lv)(c)})();
+    if(!keep){if(LEVEL_PICK[i]===undefined)LEVEL_PICK[i]=Math.random();const share=lv.haut&&lv.bas?Math.max(.2,G.cnt[lv.haut]/(G.cnt[lv.haut]+G.cnt[lv.bas])):(lv.haut?1:0);
+      const l=st&&!st.bird&&lv[st.lv]?st.lv:(LEVEL_PICK[i]<share?'haut':'bas'),cells=[];for(let n=0;n<G.W*G.H;n++)if(okLv(l)(n))cells.push(n);
+      let pos=null;for(let k=0;k<60&&!pos;k++){const c=G.pos(cells[Math.floor(Math.random()*cells.length)]);if(WALK.ents.every(o=>Math.hypot(o.x-c[0],(o.y-c[1])*1.6)>70)||k===59)pos=c}
+      st=WSTATE[i]={lv:l,x:pos[0],y:pos[1],path:null,goal:null,wait:Math.random()*2,face:ANIMAL_FACE[HABITANTS.indexOf(a)]||0,dir:1}}
+    st.ok=okLv(st.lv);st.el=e;WALK.ents.push(st);placeWalker(st)})}
+function birdSpot(p){return[p.x+(Math.random()-.5)*1.1*p.r,p.y+(Math.random()-.25)*.6*p.r]}
+function placeWalker(s){const e=s.el;e.style.left=s.x+'px';e.style.top=s.y+'px';{const G=WALK.G,c=G?G.cell(s.x,s.y):-1;e.style.zIndex=depthZ(s.y,c>=0&&isBack(G.own[c]))}
+  e.firstChild.style.transform=s.face&&s.dir!==s.face?'scaleX(-1)':'';e.querySelector('.wd').classList.toggle('mv',!(s.wait>0))}
+function placeBird(b){const k=Math.min(1,b.t),arc=Math.sin(k*Math.PI)*14;b.x=b.fx+(b.tx-b.fx)*k;b.y=b.fy+(b.ty-b.fy)*k;const e=b.el;
+  e.style.left=b.x+'px';e.style.top=(b.y-arc)+'px';e.style.zIndex=b.p.z;e.firstChild.style.transform=b.face&&b.dir!==b.face?'scaleX(-1)':'';e.querySelector('.wd').classList.toggle('fly',k<1)}
+// nouvelle balade : un point libre du même niveau, loin des autres animaux, atteignable sans quitter le sol
+function newTarget(s){const G=WALK.G,a=G.cell(s.x,s.y);if(a<0||!s.ok(a))return false;
+  for(let k=0;k<25;k++){const c=G.pos(Math.floor(Math.random()*G.W*G.H)),n=G.cell(c[0],c[1]),dd=Math.hypot(c[0]-s.x,c[1]-s.y);
+    if(n<0||!s.ok(n)||dd<40||dd>320)continue;
+    if(WALK.ents.some(o=>o!==s&&(Math.hypot(o.x-c[0],(o.y-c[1])*1.6)<60||(o.goal&&Math.hypot(o.goal[0]-c[0],(o.goal[1]-c[1])*1.6)<60))))continue;
+    const p=findPath(G,a,n,s.ok);if(p&&p.length){s.path=p;s.goal=c;return true}}return false}
+let walkT=0;
+function walkLoop(t){requestAnimationFrame(walkLoop);const dt=Math.min(.1,(t-(walkT||t))/1000);walkT=t;if(!WALK.G)return;
+  const sleep=document.querySelector('.wrap.sleep');
+  for(const s of WALK.ents){if(!s.el.isConnected)continue;
+    if(s.wait>0){s.wait-=dt;if(s.wait<=0){if(sleep||!newTarget(s))s.wait=.6+Math.random()*1.5}placeWalker(s);continue}
+    if(!s.path||!s.path.length){s.path=null;s.goal=null;s.wait=1+Math.random()*3.5;placeWalker(s);continue}
+    const q=s.path[0],dx=q[0]-s.x,dy=q[1]-s.y,d=Math.hypot(dx,dy),v=24*dt,k=Math.min(v,d)/(d||1),nx=s.x+dx*k,ny=s.y+dy*k;
+    // jamais l'un sur l'autre : si un voisin est trop près devant, on s'arrête et on choisira un autre chemin
+    if(WALK.ents.some(o=>o!==s&&o.el.isConnected&&Math.hypot(o.x-nx,(o.y-ny)*1.6)<34&&Math.hypot(o.x-nx,(o.y-ny)*1.6)<Math.hypot(o.x-s.x,(o.y-s.y)*1.6))){s.path=null;s.goal=null;s.wait=.5+Math.random();placeWalker(s);continue}
+    if(Math.abs(dx)>1.5)s.dir=Math.sign(dx);s.x=nx;s.y=ny;if(d<=v)s.path.shift();placeWalker(s)}
+  // oiseaux : petits sauts d'une branche à l'autre, toujours dans le même arbre
+  for(const b of WALK.birds){if(!b.el.isConnected)continue;
+    if(b.t<1){b.t+=dt/.5;placeBird(b);continue}
+    b.wait-=dt;if(b.wait<=0&&!sleep){const q=birdSpot(b.p);b.fx=b.x;b.fy=b.y;b.tx=q[0];b.ty=q[1];b.t=0;if(Math.abs(q[0]-b.x)>1)b.dir=Math.sign(q[0]-b.x);b.wait=1.5+Math.random()*4}placeBird(b)}}
+requestAnimationFrame(walkLoop);
+$('dTheme').onclick=()=>{const k=Object.keys(THEMES),n=k[(k.indexOf(S.theme||'tropical')+1)%k.length];S.theme=n;$('dThemeName').textContent=THEMES[n].nom;close();save();render();toast('🏝️ Île '+THEMES[n].nom)};
+// démo : passer en revue les 10 plans dessinés, puis leurs miroirs
+// Démo : passe à la forme suivante. Une forme ne se voit que sur une île complète (au début tout le monde a la même île de départ),
+// donc le bouton affiche l'île complète. On parcourt d'abord les 11 formes, puis leurs 11 versions « miroir ».
+$('dPlan').onclick=()=>{const PD=window.PLANS_DATA,N=PD.PLANS.length,F=S.forme,k=F?(F.i+(F.mir?N:0)+1)%(2*N):0;
+  S.forme={i:k%N,mir:k>=N};S.slots=10;S.place={};LAYSEED=null;close();save();render();
+  $('dPlanName').textContent=(S.forme.i+1)+'/'+N+(S.forme.mir?' miroir':'');toast('🗺️ Forme '+(S.forme.i+1)+'/'+N+' : '+PD.PLANS[S.forme.i].nom+(S.forme.mir?' (miroir)':'')+' · île complète')};
+$('dFull').onclick=()=>{S.slots=10;close();save();render();toast('🏝️ Île complète')};
+$('dShape').onclick=()=>{S.seed=1+Math.floor(Math.random()*99999);S.slots=10;S.place={};delete S.forme;close();save();render();toast('🎲 Nouvelle île au hasard · île complète')};
+function row(h){
+  const c=CATS[h.cat],d=isDone(h),el=document.createElement('div');
+  el.className='habit'+(d?' done':'');
+  const info=`${c.bat} niv. ${level(catTotal(h.cat))} · ${h.count} j${h.mini[S.day]?' · version mini ✓':''}`;
+  let ctrl='';
+  if(h.type==='qte')ctrl=`<div class="qty"><span>${val(h)}/${h.target}</span>${d?'<div class="ck on">✓</div>':'<button data-a="plus">＋</button>'}</div>`;
+  else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer">▶ ${h.target} min</button>`;
+  else ctrl=`<button class="ck${d?' on':''}" data-a="check">${d?'✓':''}</button>`;
+  const canMini=!d&&h.type!=='qte';
+  el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div>${canMini?'<button class="mini" data-a="mini">Journée difficile ? Version mini</button>':''}</div>${ctrl}`;
+  el.onclick=e=>{
+    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    if(a==='check'){if(d){uncomplete(h);h.done[S.day]=0;save();render()}else{h.done[S.day]=1;complete(h,false)}}
+    if(a==='mini'){h.done[S.day]=h.type==='qte'?h.target:1;complete(h,true)}
+    if(a==='plus'){h.done[S.day]=val(h)+1;if(isDone(h))complete(h,false);else{pop(c,'💧');save();render()}}
+    if(a==='timer'){runTimer(e.target,h)}
+  };
+  return el;
+}
+// minuteur accéléré (10 min jouées en 3 s pour la démo)
+function runTimer(btn,h){
+  if(btn.dataset.run)return;btn.dataset.run=1;let t=h.target*60;const step=t/30;
+  const it=setInterval(()=>{t-=step;btn.textContent='⏳ '+Math.max(0,Math.ceil(t/60))+' min';if(t<=0){clearInterval(it);h.done[S.day]=1;complete(h,false)}},100);
+}
+function pop(c,text){
+  const isl=$('island');
+  const f=document.createElement('div');f.className='float';f.textContent=text;f.style.left=c.x+'%';f.style.top=c.y+'%';isl.appendChild(f);
+  const r=document.createElement('div');r.className='ring';r.style.left=c.x+'%';r.style.top=c.y+'%';isl.appendChild(r);
+  setTimeout(()=>{f.remove();r.remove()},1300);
+}
+function visitor(ic){const v=document.createElement('div');v.className='visitor';const vi={'⛵':'01','🐋':'02','🦅':'03'}[ic];if(vi)v.innerHTML=`<img src="assets/visiteurs/${vi}.png" alt="">`;else v.textContent=ic;$('island').appendChild(v);setTimeout(()=>v.remove(),5100)}
+let tt;function toast(m){const t=$('toast');t.innerHTML=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
+function info(html){$('iBody').innerHTML=html;$('mInfo').classList.add('show')}
+function confetti(n){const cols=['#f39a3d','#52b26b','#4aa3df','#f25f7a','#ffd34d'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.6+'s';c.style.animationDuration=1.4+Math.random()+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3000)}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function newHabit(o){return{id:Date.now()+Math.random(),name:o.name,cat:o.cat,type:o.type,target:o.target||1,moment:o.moment,done:{},mini:{},count:0}}
+
+// ---------- Ajouter une habitude ----------
+let F={};
+function chips(box,obj,key){const b=$(box);b.innerHTML='';for(const k in obj){const e=document.createElement('button');e.className='chip'+(F[key]===k?' on':'');e.textContent=typeof obj[k]==='string'?obj[k]:obj[k].ic+' '+obj[k].nom;e.onclick=()=>{F[key]=k;if(key==='cat')F.manual=true;fillAdd()};b.appendChild(e)}}
+// Classement automatique pendant la frappe (sauf si le joueur a choisi la catégorie lui-même)
+function autoCat(){
+  const name=$('fName').value,k=classify(name),f=$('fFound');
+  if(!name.trim()){f.innerHTML='';return}
+  if(k){if(!F.manual)F.cat=k;f.innerHTML=F.manual&&F.cat!==k?`Mots reconnus : ${CATS[k].ic} ${CATS[k].nom} (tu as choisi autre chose, c'est toi qui décides)`:`✨ Catégorie trouvée : <b>${CATS[k].ic} ${CATS[k].nom}</b> · ${CATS[k].bat}. Tu peux la changer en dessous.`}
+  else f.innerHTML=F.manual?'':'🤔 Je ne reconnais pas ces mots : choisis la catégorie en dessous.';
+}
+function fillTpl(){
+  const b=$('fTpl');b.innerHTML='';const o=OBJECTIFS.find(o=>o.id===F.cat);if(!o)return;
+  for(const s of o.s){const e=document.createElement('button');e.className='chip';e.textContent=s.name;e.onclick=()=>{$('fName').value=s.name;F.type=s.type;F.moment=s.moment;$('fTarget').value=s.target||10;F.manual=true;autoCat();fillAdd()};b.appendChild(e)}
+}
+$('fName').oninput=()=>{autoCat();fillAdd()};
+function fillAdd(){
+  chips('fCat',CATS,'cat');chips('fType',TYPES,'type');chips('fMoment',MOMENTS,'moment');fillTpl();
+  $('fTargetBox').style.display=F.type==='qte'||F.type==='duree'?'block':'none';
+  $('fTargetLbl').textContent=F.type==='qte'?'Combien de fois par jour ?':'Combien de minutes ?';
+  const w=$('fWarn');const n=S.habits.length;
+  if(n>=S.slots){w.style.display='block';w.innerHTML=`🏝️ Ton île n'a que ${S.slots} emplacements pour l'instant. <b>Conseil : commencer petit marche mieux.</b> Tu peux quand même l'ajouter.${n>=4?'<br>⭐ Dans la vraie appli : 4 habitudes gratuites, illimité avec Premium.':''}`}
+  else w.style.display='none';
+}
+$('addBtn').onclick=()=>{F={cat:'lecture',type:'oui',moment:'matin',manual:false};$('fName').value='';$('fFound').innerHTML='';$('fTarget').value=10;fillAdd();$('mAdd').classList.add('show')};
+$('fSave').onclick=()=>{
+  // version gratuite : 4 habitudes. À la 5e, on propose Premium ; si la personne continue gratuitement, rien n'est ajouté.
+  if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes. Tu peux en remplacer une.')});return}
+  const name=$('fName').value.trim()||CATS[F.cat].nom;
+  const target=Math.max(1,Math.min(120,parseInt($('fTarget').value)||1));
+  S.habits.push(newHabit({name,cat:F.cat,type:F.type,target,moment:F.moment}));
+  track('habit_add',{cat:F.cat,type:F.type});
+  save();render();$('mAdd').classList.remove('show');toast('🚧 Nouveau chantier : '+CATS[F.cat].bat);
+};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('show'));
+
+// ---------- Démo ----------
+$('demoOpen').onclick=()=>$('mDemo').classList.add('show');
+const close=()=>$('mDemo').classList.remove('show');
+$('dNext').onclick=()=>{close();nextDay()};
+function perfect(n){for(let i=0;i<n;i++){for(const h of S.habits)if(!isDone(h)){h.done[S.day]=h.type==='qte'?h.target:1;h.count++;S.shells+=5}nextDay(true)}}
+$('dWeek').onclick=()=>{close();perfect(7);toast('⏩ 7 jours parfaits simulés');render();checkPaliers()};
+$('dMonth').onclick=()=>{close();perfect(30);toast('🚀 30 jours parfaits simulés');render();checkPaliers()};
+function checkPaliers(){const h=S.habits.reduce((a,b)=>b.count>(a?.count||0)?b:a,null);if(h&&h.count>=7){info(`<div style="font-size:60px">${CATS[h.cat].ic}</div><h2>${CATS[h.cat].bat} niveau ${level(catTotal(h.cat))} !</h2><p class="note">Habitants arrivés : ${S.habitants.join(' ')||'aucun'}<br>Emplacements : ${S.slots}</p>`);confetti(80)}}
+$('dForget').onclick=()=>{close();S.restWeek=Math.floor((S.day-1)/7);for(let i=0;i<3;i++){for(const h of S.habits){if(isDone(h)){h.count=Math.max(0,h.count-1)}h.done[S.day]=0}nextDay(true)}toast('💤 3 jours oubliés : ton île dort. Coche une habitude pour la réveiller.');render()};
+$('dReset').onclick=()=>{if(confirm('Tout effacer et revenir à l\'accueil ?')){localStorage.removeItem(KEY);S=blank();close();render();onboarding()}};
+
+// ---------- Accueil ----------
+// L'accueil avec Motu et l'offre Premium sont dans accueil.js ; O = les réponses en cours.
+let O={step:0,goals:[],picks:[]};
+// 3 suggestions : la version facile du 1er objectif + des habitudes des autres objectifs
+function suggestions(){
+  // 1 seule habitude « très facile », les autres sont les versions normales
+  const gs=O.goals.map(g=>OBJECTIFS.find(o=>o.id===g));const out=[gs[0].s[0]];
+  for(const g of gs.slice(1))if(out.length<3)out.push(g.s[1]);
+  if(out.length<3)out.push(gs[0].s[1]);
+  for(const o of OBJECTIFS)if(out.length<3&&!gs.includes(o))out.push(o.s[1]);
+  return out;
+}
+
+// ---------- Zoom (pincer, molette, double-tap, boutons) ----------
+const vp=$('vp');let Z={s:1,x:0,y:0};const ptr=new Map();let pinch=null,lastTap=0;
+function zApply(anim){const isl=$('island'),W=vp.offsetWidth,H=vp.offsetHeight;
+  Z.s=Math.min(3,Math.max(1,Z.s));Z.x=Math.min(0,Math.max(W*(1-Z.s),Z.x));Z.y=Math.min(0,Math.max(H*(1-Z.s),Z.y));
+  isl.classList.toggle('anim',!!anim);isl.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;vp.style.cursor=Z.s>1?'grab':'zoom-in'}
+function zoomAt(cx,cy,ns,anim){ns=Math.min(3,Math.max(1,ns));Z.x=cx-(cx-Z.x)*(ns/Z.s);Z.y=cy-(cy-Z.y)*(ns/Z.s);Z.s=ns;zApply(anim)}
+function rel(e){const r=vp.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+vp.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=rel(e);zoomAt(x,y,Z.s*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+vp.addEventListener('pointerdown',e=>{vp.setPointerCapture(e.pointerId);ptr.set(e.pointerId,rel(e));
+  if(ptr.size===2){const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:Z.s}}
+  if(ptr.size===1){const now=Date.now();if(now-lastTap<300){const[x,y]=rel(e);Z.s>1.2?(Z={s:1,x:0,y:0},zApply(true)):zoomAt(x,y,2.2,true)}lastTap=now}});
+vp.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=rel(e),old=ptr.get(e.pointerId);ptr.set(e.pointerId,p);
+  if(ptr.size===2&&pinch){const[a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pinch.s*d/pinch.d)}
+  else if(ptr.size===1&&Z.s>1){Z.x+=p[0]-old[0];Z.y+=p[1]-old[1];zApply()}});
+['pointerup','pointercancel'].forEach(t=>vp.addEventListener(t,e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null}));
+$('zIn').onclick=e=>{e.stopPropagation();const W=vp.offsetWidth;zoomAt(W/2,vp.offsetHeight/2,Z.s*1.5,true)};
+$('zOut').onclick=e=>{e.stopPropagation();const W=vp.offsetWidth;zoomAt(W/2,vp.offsetHeight/2,Z.s/1.5,true)};
+['zIn','zOut'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
+
+// ---------- Vent dans la végétation ----------
+// le vent souffle plus ou moins fort selon la météo
+let windT=0,lastWind=0;const turb=$('turb'),disp=$('disp');
+function windLoop(t){requestAnimationFrame(windLoop);if(t-lastWind<50)return;lastWind=t;windT+=.05;
+  const k=wxNow().wind,amp=1.2+Math.min(2.8,k/15),zs=Math.max(.08,WSC*(typeof Z!=='undefined'?Z.s:1));
+  turb.setAttribute('baseFrequency',`${(.007+.0012*Math.sin(windT)).toFixed(4)} ${(.016+.002*Math.sin(windT*.7)).toFixed(4)}`);
+  disp.setAttribute('scale',(amp/zs*(.75+.25*Math.sin(windT*1.3))).toFixed(2));
+  const wa=(1.1+Math.min(2.2,k/16)).toFixed(1)+'deg';if(wa!==windLoop.wa){windLoop.wa=wa;$('world').style.setProperty('--wa',wa)}}
+requestAnimationFrame(windLoop);
+
+// ---------- Météo réelle (MET Norway, api.met.no) ----------
+// Gratuit, y compris pour une appli commerciale, à condition de citer « MET Norway » et de respecter leur cache.
+// Dans la vraie appli (native), il faudra envoyer un User-Agent qui identifie l'appli (obligatoire chez MET).
+const WX_KEY='ile-meteo-met';let WX=JSON.parse(localStorage.getItem(WX_KEY)||'null');let FORCE=null;
+const KINDS={clear:['☀️','Soleil'],cloudy:['⛅','Nuageux'],rain:['🌧️','Pluie'],snow:['❄️','Neige'],storm:['⛈️','Orage'],fog:['🌫️','Brouillard'],wind:['💨','Vent fort']};
+// symbol_code de MET : clearsky_day, partlycloudy_night, lightrainshowers_day, heavysnow, rainandthunder, fog…
+function kindOf(sym){sym=sym||'';if(sym.includes('thunder'))return'storm';if(sym.includes('snow')||sym.includes('sleet'))return'snow';
+  if(sym.includes('rain')||sym.includes('drizzle'))return'rain';if(sym.startsWith('fog'))return'fog';if(sym.startsWith('clearsky')||sym.startsWith('fair'))return'clear';return'cloudy'}
+// jour ou nuit calculé avec la position du soleil (MET ne le donne pas pour chaque heure)
+function sunUp(lat,lon,t){const R=Math.PI/180,n=(t-946728000000)/864e5,L=(280.46+.9856474*n)%360,g=(357.528+.9856003*n)%360*R,
+  lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,eps=(23.439-4e-7*n)*R,dec=Math.asin(Math.sin(eps)*Math.sin(lam)),
+  ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam))/R,gmst=(18.697374558+24.06570982441908*n)%24*15,
+  H=(gmst+(+lon)-ra)*R,alt=Math.asin(Math.sin(lat*R)*Math.sin(dec)+Math.cos(lat*R)*Math.cos(dec)*Math.cos(H))/R;return alt>-.833}
+// heure en cours dans les prévisions gardées (24 h : l'île suit le temps heure par heure sans redemander)
+function wxCur(){if(!WX||!WX.series)return null;const now=Date.now();let c=WX.series[0];for(const e of WX.series)if(e.t<=now)c=e;return c}
+function wxNow(){
+  if(FORCE)return{kind:FORCE.kind,temp:FORCE.kind==='snow'?-2:FORCE.kind==='clear'?24:12,wind:FORCE.kind==='wind'||FORCE.kind==='storm'?45:12,day:FORCE.day,forced:1};
+  const c=wxCur();if(c){const k=kindOf(c.sym);return{kind:c.wind>40&&k!=='storm'?'wind':k,temp:c.temp,wind:c.wind,day:sunUp(+WX.lat,+WX.lon,Date.now())?1:0}}
+  return{kind:'clear',temp:null,wind:10,day:1};
+}
+// on ne redemande pas avant la date « Expires » donnée par MET, ni plus d'une fois toutes les 3 h
+function wxStale(){return!WX||Date.now()>Math.max(WX.expires||0,WX.at+3*36e5)||Date.now()>WX.series[WX.series.length-1].t}
+async function fetchMet(lat,lon){
+  const r=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),exp=Date.parse(r.headers.get('expires')||'')||0;
+  const series=j.properties.timeseries.slice(0,24).map(e=>({t:Date.parse(e.time),temp:Math.round(e.data.instant.details.air_temperature),
+    wind:Math.round(e.data.instant.details.wind_speed*3.6),sym:(e.data.next_1_hours||e.data.next_6_hours||{summary:{}}).summary.symbol_code}));
+  WX={lat,lon,at:Date.now(),expires:exp,series};localStorage.setItem(WX_KEY,JSON.stringify(WX));
+}
+async function locate(force){
+  const st=$('wxStatus');
+  if(!navigator.geolocation){st.textContent='Ton navigateur ne donne pas la position.';return}
+  st.textContent='📡 Recherche de ta position…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    // position arrondie (~10 km) : on n'envoie pas l'adresse exacte
+    const lat=pos.coords.latitude.toFixed(1),lon=pos.coords.longitude.toFixed(1);
+    const moved=!WX||WX.lat!==lat||WX.lon!==lon;
+    try{
+      if(moved||wxStale())await fetchMet(lat,lon);
+      FORCE=null;wxUI();const w=wxNow();if(force)toast(`${KINDS[w.kind][0]} Ton île a maintenant ta météo : ${KINDS[w.kind][1].toLowerCase()}, ${w.temp}°`);
+    }catch(e){st.textContent='Impossible de joindre le service météo (Internet ?).'}
+  },err=>{st.textContent=err.code===1?'Position refusée. Ton île garde un beau soleil ☀️ (tu peux changer d\'avis dans les réglages du navigateur).':'Position introuvable pour l\'instant.'},{enableHighAccuracy:false,timeout:10000,maximumAge:1800000});
+}
+function wxUI(){
+  const w=wxNow(),k=KINDS[w.kind];
+  $('wxPill').textContent=w.temp==null?'📍 Météo':`${w.day?k[0]:'🌙'} ${w.temp}°`;
+  $('wxStatus').innerHTML=w.forced?`Météo de test : <b>${k[1]}</b>${w.day?'':' (nuit)'}.`:WX?`Météo réelle près de chez toi : <b>${k[1]}, ${w.temp}°</b>, vent ${w.wind} km/h${w.day?'':', il fait nuit'}. Prévisions reçues à ${new Date(WX.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} : l'île suit l'heure en cours.`:'Ton île n\'a pas encore ta météo. Autorise ta position pour qu\'elle ait le même temps que toi.';
+  $('wxCredit').textContent=WX&&!w.forced?'Météo : MET Norway':'';
+  const box=$('wxForce');box.innerHTML='';
+  const add=(label,on,fn)=>{const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=label;b.onclick=fn;box.appendChild(b)};
+  add('📍 Ma vraie météo',!FORCE,()=>{FORCE=null;wxUI()});
+  for(const id in KINDS)add(KINDS[id][0]+' '+KINDS[id][1],FORCE&&FORCE.kind===id,()=>{FORCE={kind:id,day:FORCE?FORCE.day:1};wxUI()});
+  add(FORCE&&!FORCE.day?'☀️ Jour':'🌙 Nuit',false,()=>{FORCE={kind:FORCE?FORCE.kind:wxNow().kind,day:FORCE?(FORCE.day?0:1):0};wxUI()});
+  applyLook();
+}
+$('wxPill').onclick=()=>{wxUI();$('mWx').classList.add('show')};
+$('wxLocate').onclick=()=>locate(true);
+// couleur de l'île selon météo, nuit et sommeil
+function applyLook(){
+  const w=wxNow();let f='';
+  if(sleeping())f='brightness(.45) saturate(.6) hue-rotate(-15deg)';
+  else{
+    const m={clear:'saturate(1.08)',cloudy:'brightness(.92) saturate(.85)',rain:'brightness(.78) saturate(.75)',storm:'brightness(.62) saturate(.7)',snow:'brightness(1.04) saturate(.55)',fog:'brightness(.95) saturate(.6) contrast(.85)',wind:'saturate(.95)'};
+    f=m[w.kind];if(!w.day)f+=' brightness(.55) hue-rotate(-12deg) saturate(.8)';
+  }
+  $('island').style.filter=f;
+}
+// particules : pluie, neige, nuages, brouillard, éclairs, étoiles
+const cv=$('wx'),cx=cv.getContext('2d');let parts=[],clouds=[],flash=0,stars=[];
+function wxLoop(){
+  requestAnimationFrame(wxLoop);
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;stars=Array.from({length:40},()=>[Math.random()*W,Math.random()*H*.45,Math.random()])}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const w=wxNow(),wind=w.wind/10;
+  if(!w.day&&!sleeping()){for(const s of stars){cx.fillStyle=`rgba(255,255,240,${.4+.4*Math.sin(Date.now()/600+s[2]*9)})`;cx.fillRect(s[0],s[1],1.6,1.6)}}
+  if(w.kind==='clear'&&w.day){const g=cx.createRadialGradient(W*.85,H*.08,0,W*.85,H*.08,W*.45);g.addColorStop(0,'rgba(255,240,180,.55)');g.addColorStop(1,'rgba(255,240,180,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+  // nuages
+  const nC={cloudy:5,rain:6,storm:7,snow:4,fog:0,wind:4,clear:1}[w.kind];
+  while(clouds.length<nC)clouds.push({x:Math.random()*W,y:Math.random()*H*.35,r:40+Math.random()*60});
+  clouds.length=nC;
+  for(const c of clouds){c.x+=.15+wind*.12;if(c.x-c.r>W)c.x=-c.r*2;
+    const dark=w.kind==='storm'?'90,95,110':w.kind==='rain'?'150,160,175':'255,255,255';
+    for(const o of[[0,0,1],[c.r*.6,c.r*.15,.75],[-c.r*.6,c.r*.2,.7]]){const g=cx.createRadialGradient(c.x+o[0],c.y+o[1],0,c.x+o[0],c.y+o[1],c.r*o[2]);g.addColorStop(0,`rgba(${dark},.55)`);g.addColorStop(1,`rgba(${dark},0)`);cx.fillStyle=g;cx.fillRect(c.x+o[0]-c.r,c.y+o[1]-c.r,c.r*2,c.r*2)}}
+  // pluie / neige
+  const want={rain:140,storm:220,snow:110}[w.kind]||0;
+  while(parts.length<want)parts.push({x:Math.random()*W,y:Math.random()*H,v:Math.random()});
+  parts.length=want;
+  if(w.kind==='snow'){cx.fillStyle='rgba(255,255,255,.9)';for(const p of parts){p.y+=.6+p.v*.8;p.x+=Math.sin((p.y+p.v*100)/20)*.4+wind*.1;if(p.y>H){p.y=-4;p.x=Math.random()*W}cx.beginPath();cx.arc(p.x,p.y,1.2+p.v*1.6,0,7);cx.fill()}}
+  else if(want){cx.strokeStyle='rgba(210,225,255,.55)';cx.lineWidth=1.1;cx.beginPath();for(const p of parts){p.y+=9+p.v*6;p.x+=wind*.8;if(p.y>H){p.y=-12;p.x=Math.random()*W*1.2-W*.1}cx.moveTo(p.x,p.y);cx.lineTo(p.x-wind*1.2,p.y-10-p.v*6)}cx.stroke()}
+  if(w.kind==='fog'){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(240,244,248,.55)');g.addColorStop(.6,'rgba(240,244,248,.25)');g.addColorStop(1,'rgba(240,244,248,.6)');cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+  if(w.kind==='storm'){if(flash<=0&&Math.random()<.004)flash=1;if(flash>0){cx.fillStyle=`rgba(255,255,255,${flash*.7})`;cx.fillRect(0,0,W,H);flash-=.08}}
+}
+requestAnimationFrame(wxLoop);
+// mise à jour automatique si la position a déjà été autorisée (toutes les 30 min)
+if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')locate(false)}).catch(()=>{});
+
+window.addEventListener('resize',()=>{render();zApply()});
+wxUI();
+render();
+// l'accueil démarre depuis accueil.js (chargé juste après)
+</script>
+<script src="accueil.js"></script>
+</body>
+</html>

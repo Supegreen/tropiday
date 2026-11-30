@@ -1,0 +1,15 @@
+# Seule l'appli testable est publiee. Sources lourdes, outils, notes et sauvegardes restent sur le PC.
+/*
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/index.html
+!/accueil.js
+!/mesure.js
+!/plans.js
+!/assets/
+/assets/src/
+!/visuels/
+/visuels/*
+!/visuels/ile-02-tropicale.png
+!/visuels/ile-10-nuit.png

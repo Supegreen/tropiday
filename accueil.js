@@ -1,0 +1,225 @@
+// ACCUEIL (onboarding) avec Motu, l'esprit de l'île, + écran d'offre Premium.
+// Principe (voir ONBOARDING.md) : faire investir la personne, lui faire vivre la récompense, PUIS proposer l'essai.
+// Motu pose les questions. Chaque écran envoie ses événements à la mesure (mesure.js) : on voit où les gens partent.
+// Chargé après le script principal : il utilise S, save, render, toast, confetti, newHabit, OBJECTIFS, suggestions, CATS, BAT_DIR…
+
+// ---------- Motu ----------
+const MOTU = { salue: '01', curieux: '02', content: '03', fier: '04', surpris: '05', dort: '06' };
+const motu = (face, texte) => `<div class="motu"><img src="assets/esprit/${MOTU[face] || '01'}.png" alt="Motu"><div class="bulle">${texte}</div></div>`;
+
+// ---------- Réponses proposées ----------
+const FREINS = [
+  { id: 'trop', t: '🏋️ J\'en faisais trop d\'un coup', r: 'Ici, on démarre avec 3 habitudes, dont une minuscule. Et ton île ne s\'agrandit que quand tu es prêt·e : une semaine réussie, un nouveau morceau de terre.' },
+  { id: 'oubli', t: '🫥 J\'oubliais, tout simplement', r: 'Je te ferai un petit signe à l\'heure que tu choisis. Et tes habitudes s\'enchaînent : « après mon café, je… ».' },
+  { id: 'culpa', t: '😞 Un jour raté et je lâchais tout', r: 'Chez moi, un jour raté ne casse rien. Ton île s\'endort doucement… et se réveille dès que tu reviens. Tu as même un jour de repos par semaine.' },
+  { id: 'ennui', t: '🥱 Ça devenait ennuyeux', r: 'Chaque habitude construit un bâtiment, des animaux s\'installent, des visiteurs surprises passent. Il se passe toujours quelque chose sur l\'île !' },
+  { id: 'temps', t: '⏰ Je manquais de temps', r: 'Chaque habitude a une « version mini » de 2 minutes. Les jours chargés, elle compte quand même.' },
+  { id: 'premier', t: '🌱 C\'est ma première fois', r: 'Parfait, on part sur de bonnes bases : petit, simple, régulier. Je suis là pour ça.' },
+];
+const TEMPS = [{ id: '2', t: '2 minutes', s: 'Juste l\'essentiel' }, { id: '5', t: '5 minutes', s: 'Un bon début' }, { id: '10', t: '10 minutes ou plus', s: 'Je suis motivé·e' }];
+const MOMENTS_OB = [{ id: 'matin', t: '🌅 Le matin' }, { id: 'aprem', t: '☀️ L\'après-midi' }, { id: 'soir', t: '🌙 Le soir' }];
+const AMIS = ['🐢', '🦜', '🐈'], HEURES = { matin: ['7 h 00', '8 h 00', '9 h 00'], aprem: ['12 h 30', '14 h 00', '17 h 00'], soir: ['19 h 00', '20 h 30', '22 h 00'] };
+
+// habitudes proposées : la très facile en premier ; avec « 2 minutes », toutes sont en version facile
+function obSuggestions() {
+  let s = suggestions().map(x => ({ ...x }));
+  if (O.time === '2') s = s.map((x, k) => { if (k === 0) return x; const g = OBJECTIFS.find(o => o.s.some(q => q.name === x.name)); return g ? { ...g.s[0] } : x; });
+  s[0].moment = O.moment || s[0].moment;
+  return s;
+}
+
+// ---------- Les écrans ----------
+// id = nom stable pour la mesure ; face = expression de Motu ; say = ce qu'il dit ; body = le contenu ; bind = les réactions ;
+// ok = peut-on continuer ? (texte = message d'aide) ; rep = réponse résumée pour la mesure (une catégorie, jamais du texte libre)
+const ECRANS = [
+  { id: 'bonjour', face: 'salue', say: () => 'Salut ! Moi, c\'est <b>Motu</b>, l\'esprit de cette île. 🌴',
+    body: () => `<img class="ob-hero" src="visuels/ile-02-tropicale.png" alt=""><h1>Ton île grandit avec tes habitudes</h1><p>Chaque habitude construit un bâtiment. Je vais te poser quelques questions pour préparer <b>ton</b> île. Ça prend 2 minutes.</p>`, cta: 'Bonjour Motu !' },
+  { id: 'accord', face: 'curieux', say: () => 'Une petite question avant de commencer.',
+    body: () => `<h1>Tu m'aides à améliorer l'appli ?</h1><p>Je peux noter, <b>de façon anonyme</b>, les écrans que tu utilises. Jamais ton nom, jamais ce que tu écris. Tu peux changer d'avis à tout moment dans les réglages.</p>
+      <div class="ob-list"><button class="ob-opt${O.accord === 'oui' ? ' on' : ''}" data-v="oui">👍 D'accord</button><button class="ob-opt${O.accord === 'non' ? ' on' : ''}" data-v="non">Non merci</button></div>`,
+    bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); go(); }), cta: null, rep: () => O.accord },
+  { id: 'objectif', face: 'curieux', say: () => 'Dis-moi : qu\'est-ce que tu aimerais changer <b>en premier</b> ?',
+    body: () => `<h1>Ton objectif principal</h1><p>Un seul pour l'instant. On verra les autres juste après.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals[0] === o.id ? ' on' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
+    bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { O.goals = [b.dataset.g, ...O.goals.slice(1).filter(x => x !== b.dataset.g)]; redraw(); }),
+    ok: () => O.goals.length ? true : 'Choisis ton objectif principal', rep: () => O.goals[0] },
+  { id: 'domaines', face: 'content', say: () => 'Super choix ! Autre chose qui compte pour toi ?',
+    body: () => `<h1>Ajoute jusqu'à 2 domaines</h1><p>Facultatif. Chaque domaine aura son bâtiment sur l'île.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals.includes(o.id) ? ' on' : ''}${O.goals[0] === o.id ? ' lock' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
+    bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; if (g === O.goals[0]) return; O.goals = O.goals.includes(g) ? O.goals.filter(x => x !== g) : O.goals.length < 3 ? [...O.goals, g] : O.goals; redraw(); }),
+    rep: () => String(O.goals.length) },
+  { id: 'frein', face: 'curieux', say: () => 'Et les autres fois… qu\'est-ce qui t\'a fait arrêter ?',
+    body: () => `<h1>Qu'est-ce qui a coincé avant ?</h1><p>Sois honnête, je ne juge pas. Ça m'aide à préparer ton île.</p><div class="ob-list">${FREINS.map(f => `<button class="ob-opt${O.frein === f.id ? ' on' : ''}" data-v="${f.id}">${f.t}</button>`).join('')}</div>`,
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.frein = b.dataset.v; redraw(); }), ok: () => O.frein ? true : 'Choisis une réponse', rep: () => O.frein },
+  { id: 'rassure', face: 'content', say: () => 'Alors tu vas te plaire ici !',
+    body: () => `<div class="ob-card"><p>${(FREINS.find(f => f.id === O.frein) || FREINS[5]).r}</p></div><img class="ob-hero small" src="visuels/ile-10-nuit.png" alt=""><p style="text-align:center">Une île qui dort ne perd rien. Elle t'attend.</p>`, cta: 'Ça me rassure' },
+  { id: 'temps', face: 'curieux', say: () => 'Combien de temps tu peux m\'accorder par jour ?',
+    body: () => `<h1>Ton temps par jour</h1><p>Mieux vaut petit et tenu que grand et abandonné.</p><div class="ob-list">${TEMPS.map(t => `<button class="ob-opt${O.time === t.id ? ' on' : ''}" data-v="${t.id}"><b>${t.t}</b><small>${t.s}</small></button>`).join('')}</div>`,
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.time = b.dataset.v; redraw(); }), ok: () => O.time ? true : 'Choisis une durée', rep: () => O.time },
+  { id: 'moment', face: 'curieux', say: () => 'Et tu préfères quel moment de la journée ?',
+    body: () => `<h1>Ton meilleur moment</h1><p>C'est là que je placerai ta première habitude.</p><div class="ob-list">${MOMENTS_OB.map(t => `<button class="ob-opt${O.moment === t.id ? ' on' : ''}" data-v="${t.id}">${t.t}</button>`).join('')}</div>`,
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.moment = b.dataset.v; redraw(); }), ok: () => O.moment ? true : 'Choisis un moment', rep: () => O.moment },
+  { id: 'habitudes', face: 'fier', say: () => 'Voilà ce que je te propose pour démarrer.',
+    body: () => { const sug = obSuggestions(); return `<h1>On commence petit</h1><p>La première est volontairement <b>très facile</b> : c'est elle qui lance ta série. Décoche ce que tu ne veux pas.</p><div style="margin-top:14px">${sug.map((s, i) => `<div class="sug${O.picks.includes(i) ? ' on' : ''}" data-p="${i}"><span style="font-size:26px">${CATS[s.cat].ic}</span><div>${s.name}${i === 0 ? ' <span class="ob-tag">très facile</span>' : ''}<small>${CATS[s.cat].bat}</small></div></div>`).join('')}</div>`; },
+    bind: (box, go, redraw) => box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; if (i === 0) return toast('Celle-ci, on la garde : c\'est ton point de départ 😉'); O.picks = O.picks.includes(i) ? O.picks.filter(x => x !== i) : [...O.picks, i].sort(); redraw(); }),
+    cta: 'Ça me va', rep: () => String(O.picks.length) },
+  { id: 'premiere', face: () => O.checked ? 'content' : 'curieux', say: () => O.checked ? 'Bravo ! Ton premier chantier est lancé ! 🎉' : 'Et si tu faisais la première <b>maintenant</b> ?',
+    body: () => { const s = obSuggestions()[0], c = CATS[s.cat]; return `<h1>${O.checked ? 'C\'est parti !' : 'Ta toute première habitude'}</h1><p>${O.checked ? 'Tu viens de gagner tes 5 premiers coquillages. Refais-la demain et le bâtiment grandit.' : 'Fais-la tout de suite, ou coche-la si c\'est déjà fait aujourd\'hui.'}</p>
+      <div class="ob-first${O.checked ? ' done' : ''}"><div class="ob-stage">${O.checked ? `<img class="ob-bat" src="assets/bat/${BAT_DIR[s.cat]}/01.png" alt=""><span class="ob-plus">+5 🐚</span>` : `<span class="ob-empty">${c.ic}</span>`}</div>
+      <div class="ob-row"><div><b>${s.name}</b><small>${c.bat}</small></div><button class="ck${O.checked ? ' on' : ''}" id="obCheck">${O.checked ? '✓' : ''}</button></div></div>`; },
+    bind: (box, go, redraw) => { box.querySelector('#obCheck').onclick = () => { if (O.checked) return; O.checked = true; track('onb_first_check', {}); confetti(40); redraw(); }; },
+    ok: () => O.checked ? true : 'Coche ta première habitude 👆 (ou passe avec « Plus tard »)', skip: 'Plus tard', rep: () => O.checked ? 'fait' : 'passe' },
+  { id: 'habitant', face: 'content', say: () => 'Qui veux-tu comme premier habitant ?',
+    body: () => `<h1>Ton premier habitant</h1><p>Il va vivre sur ton île. D'autres arriveront à chaque semaine réussie.</p><div class="ob-amis">${AMIS.map(a => `<button class="ob-ami${O.ami === a ? ' on' : ''}" data-v="${a}"><img src="${habImg(a)}" alt=""></button>`).join('')}</div>`,
+    bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.ami = b.dataset.v; redraw(); }), ok: () => O.ami ? true : 'Choisis ton habitant', rep: () => String(AMIS.indexOf(O.ami)) },
+  { id: 'engagement', face: () => O.commit ? 'fier' : 'curieux', say: () => O.commit ? 'Je compte sur toi. Et toi, tu peux compter sur moi.' : 'On se fait une promesse, toi et moi ?',
+    body: () => `<h1>${O.commit ? 'Promesse tenue 🤝' : 'Je m\'engage pour 7 jours'}</h1><p>${O.commit ? 'Sept jours. Petit à petit. On y va ensemble.' : 'Sept jours, c\'est assez pour voir ton île changer. Garde le doigt appuyé pour sceller la promesse.'}</p>
+      <div class="ob-hold-wrap"><button class="ob-hold${O.commit ? ' done' : ''}" id="obHold"><i></i><span>${O.commit ? '✓' : '🤝'}</span></button><small>${O.commit ? 'Engagé·e' : 'Appuie longtemps'}</small></div>`,
+    bind: (box, go, redraw) => { const b = box.querySelector('#obHold'); if (O.commit) return; let t = null;
+      const stop = () => { clearTimeout(t); t = null; b.classList.remove('hold'); };
+      const start = e => { e.preventDefault(); if (t) return; b.classList.add('hold'); t = setTimeout(() => { O.commit = true; track('onb_commit', {}); confetti(60); redraw(); }, 1300); };
+      b.onpointerdown = start; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') start(e); }; b.onkeyup = stop; },
+    ok: () => O.commit ? true : 'Garde le doigt appuyé sur le bouton 🤝', skip: 'Passer', rep: () => O.commit ? 'engage' : 'passe' },
+  { id: 'rappels', face: 'curieux', say: () => 'À quelle heure je te fais signe ?',
+    body: () => `<h1>Un petit rappel par jour</h1><p>Un seul message, à l'heure que tu choisis. Ceux qui l'activent tiennent bien mieux leurs habitudes.</p><div class="chips" style="margin:16px 0 4px">${(HEURES[O.moment] || HEURES.soir).map(h => `<button class="chip${O.heure === h ? ' on' : ''}" data-h="${h}">${h}</button>`).join('')}</div>`,
+    bind: (box, go, redraw) => box.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { O.heure = b.dataset.h; redraw(); }),
+    cta: '🔔 Activer mon rappel', onCta: () => { O.heure = O.heure || (HEURES[O.moment] || HEURES.soir)[1]; O.notif = 'oui'; track('notif_prompt', {}); track('notif_result', { ok: 1 }); toast('🔔 Rappel prévu à ' + O.heure + ' (dans la vraie appli, le téléphone demande l\'autorisation ici)'); },
+    skip: 'Plus tard', onSkip: () => { O.notif = 'non'; track('notif_prompt', {}); track('notif_result', { ok: 0 }); }, rep: () => O.notif || 'non' },
+  { id: 'preparation', face: 'content', say: () => 'Je prépare ton île…',
+    body: () => `<h1>Ton île se prépare</h1><div class="ob-load"><i id="obBar"></i></div><div class="ob-steps"><p id="obL1">🌱 Je plante tes ${O.picks.length} premiers chantiers…</p><p id="obL2">🏝️ Je choisis la forme de ton île…</p><p id="obL3">${habImg(O.ami) ? `<img src="${habImg(O.ami)}" alt="">` : '🐾'} J'installe ton habitant…</p></div>`,
+    bind: (box, go) => { const bar = box.querySelector('#obBar'); requestAnimationFrame(() => bar.style.width = '100%'); [1, 2, 3].forEach(k => setTimeout(() => { const l = box.querySelector('#obL' + k); if (l) l.classList.add('on'); }, 250 + (k - 1) * 900)); O.loadT = setTimeout(go, 3300); }, cta: null },
+  { id: 'apercu', face: 'fier', say: () => 'Regarde ce qu\'on peut construire ensemble.',
+    body: () => { const sug = obSuggestions().filter((s, i) => O.picks.includes(i)); return `<h1>Ton île dans 30 jours</h1><img class="ob-hero" src="visuels/ile-02-tropicale.png" alt=""><div class="ob-card">${sug.map(s => `<div class="ob-line"><span>${CATS[s.cat].ic}</span><div><b>${s.name}</b><small>→ ${CATS[s.cat].bat} niveau 3</small></div></div>`).join('')}<div class="ob-line"><span>🐾</span><div><b>4 habitants</b><small>→ un nouvel animal par semaine réussie</small></div></div></div>`; }, cta: 'Je veux cette île' },
+];
+
+// ---------- Déroulé ----------
+function onboarding() {
+  // un passage précédent laissé en plan ? on note où il s'est arrêté (c'est le chiffre le plus utile de l'entonnoir)
+  const last = [...MES.ev].reverse().find(e => e.n === 'onb_start'); if (last) { const mine = MES.ev.filter(e => e.r === last.r); if (!mine.some(e => e.n === 'onb_done' || e.n === 'onb_quit')) { const v = mine.filter(e => e.n === 'onb_step_view').pop(); const keep = MES.run; MES.run = last.r; track('onb_quit', v ? { step: v.p.step, name: v.p.name } : {}); MES.run = keep; } }
+  MES.run = 'r' + Date.now().toString(36);
+  O = { step: 0, goals: [], picks: [0, 1, 2], t0: Date.now(), ts: Date.now(), accord: MES.consent() };
+  $('onb').classList.add('show'); track('onb_start', {}); obShow(true);
+}
+function obShow(isNew) {
+  const E = ECRANS[O.step], box = $('onbIn'), face = typeof E.face === 'function' ? E.face() : E.face;
+  if (isNew) { O.ts = Date.now(); track('onb_step_view', { step: O.step, name: E.id }); }
+  box.innerHTML = `<div class="ob-top"><button class="ob-back" id="obBack"${O.step ? '' : ' style="visibility:hidden"'} aria-label="Retour">‹</button><div class="ob-bar"><i style="width:${Math.round((O.step + 1) / (ECRANS.length + 1) * 100)}%"></i></div></div>
+    ${motu(face, E.say())}<div class="ob-body${isNew ? ' ob-new' : ''}">${E.body()}</div>
+    <div class="ob-foot">${E.cta === null ? '' : `<button class="big" id="oNext">${E.cta || 'Continuer'}</button>`}${E.skip && !(E.ok && E.ok() === true) ? `<button class="ghost" id="obSkip">${E.skip}</button>` : ''}</div>`;
+  const done = how => { track('onb_step_done', { step: O.step, name: E.id, ms: Date.now() - O.ts, rep: E.rep ? E.rep() : '', how }); clearTimeout(O.loadT); O.step++; if (O.step >= ECRANS.length) return obOffer(); obShow(true); };
+  if (E.bind) E.bind(box, () => done('auto'), () => obShow(false));
+  const n = $('oNext'); if (n) n.onclick = () => { const ok = E.ok ? E.ok() : true; if (ok !== true) return toast(ok); if (E.onCta) E.onCta(); done('suite'); };
+  const sk = $('obSkip'); if (sk) sk.onclick = () => { if (E.onSkip) E.onSkip(); done('passe'); };
+  $('obBack').onclick = () => { if (!O.step) return; clearTimeout(O.loadT); track('onb_back', { step: O.step, name: E.id }); O.step--; if (ECRANS[O.step].id === 'preparation') O.step--; obShow(true); };
+  $('onb').scrollTop = 0;
+}
+// fin de l'accueil : l'offre d'essai, puis l'arrivée sur l'île (qu'on prenne l'essai ou qu'on continue gratuitement)
+function obOffer() { paywall('accueil', obFinish); }
+function obFinish() {
+  // accueil rejoué depuis le menu démo : on repart d'une partie neuve (en gardant l'essai Premium s'il vient d'être pris)
+  if (S.onb) { const p = S.premium; S = blank(); if (p) S.premium = p; }
+  const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
+  if (O.checked && S.habits[0]) { S.habits[0].done[S.day] = 1; S.habits[0].count = 1; S.shells += 5; }
+  if (O.ami) S.habitants = [O.ami];
+  S.profil = { frein: O.frein, temps: O.time, moment: O.moment, rappel: O.notif === 'oui' ? O.heure : null, engage: !!O.commit };
+  S.onb = true; save(); track('onb_done', { ms: Date.now() - O.t0, habitudes: S.habits.length, premiere: O.checked ? 1 : 0, engage: O.commit ? 1 : 0, premium: S.premium ? 1 : 0 });
+  $('onb').classList.remove('show'); render();
+  setTimeout(() => toast(O.checked ? '🌴 Bienvenue sur ton île ! Ton premier chantier est lancé.' : '🌴 Bienvenue sur ton île ! Coche ta première habitude.'), 500);
+}
+
+// ---------- Offre Premium ----------
+// place = d'où vient l'offre (accueil, habitude_5, ile_bonus, demo) ; then = quoi faire après (essai pris ou non).
+// Règles (ONBOARDING.md) : essai mis en avant, frise de l'essai, « Continuer gratuitement » toujours visible, aucun faux compte à rebours.
+const OFFRES = [
+  { id: 'an', t: 'Annuel', prix: '29,99 € / an', sous: 'soit 2,50 € par mois', tag: '−50 %', essai: true, suite: 'Puis 29,99 € par an.' },
+  { id: 'mois', t: 'Mensuel', prix: '4,99 € / mois', sous: 'sans engagement', essai: true, suite: 'Puis 4,99 € par mois.' },
+  { id: 'vie', t: 'À vie', prix: '59,99 €', sous: 'un seul paiement', essai: false, suite: 'Paiement unique, pas d\'abonnement.' },
+];
+const PW_TITRE = { accueil: 'Essaie tout gratuitement pendant 7 jours', habitude_5: 'Ta 5e habitude t\'attend', ile_bonus: 'Cette île fait partie de Premium', demo: 'Essaie tout gratuitement pendant 7 jours' };
+const PW_MOTU = { accueil: 'Ton île est prête ! Tu veux lui offrir toutes ses chances ?', habitude_5: 'Tu es lancé·e ! La version gratuite s\'arrête à 4 habitudes.', ile_bonus: 'Jolie, hein ? Elle t\'attend avec Premium.', demo: 'Voici l\'offre, comme la verra un nouvel utilisateur.' };
+function paywall(place, then) {
+  let pw = $('pw'); if (!pw) { pw = document.createElement('div'); pw.id = 'pw'; document.body.appendChild(pw); }
+  const t0 = Date.now(); let plan = 'an'; track('paywall_view', { place });
+  const end = (res) => { pw.classList.remove('show'); if (then) then(res); };
+  const draw = () => { const o = OFFRES.find(x => x.id === plan);
+    pw.innerHTML = `<div class="in"><button class="pw-x" id="pwX" aria-label="Fermer">✕</button>${motu('fier', PW_MOTU[place] || PW_MOTU.demo)}
+      <h1>${PW_TITRE[place] || PW_TITRE.demo}</h1>
+      <div class="pw-av"><div><span>♾️</span>Habitudes illimitées <small>(4 en gratuit)</small></div><div><span>🏝️</span>Îles bonus : zen, hiver, espace</div><div><span>🧭</span>Routines pas à pas, matin et soir</div><div><span>📈</span>Statistiques et bilan de la semaine</div></div>
+      ${o.essai ? `<div class="pw-frise"><div><b>Aujourd'hui</b><small>Accès complet, 0 €</small></div><div><b>Jour 5</b><small>Je te préviens</small></div><div><b>Jour 7</b><small>Premier paiement</small></div></div>` : ''}
+      <div class="pw-plans">${OFFRES.map(x => `<button class="pw-plan${x.id === plan ? ' on' : ''}" data-plan="${x.id}">${x.tag ? `<em>${x.tag}</em>` : ''}<b>${x.t}</b><span>${x.prix}</span><small>${x.sous}</small></button>`).join('')}</div>
+      <button class="big" id="pwGo">${o.essai ? 'Commencer mes 7 jours gratuits' : 'Débloquer à vie · 59,99 €'}</button>
+      <p class="pw-legal">${o.essai ? '7 jours gratuits. ' : ''}${o.suite} ${o.essai ? 'Renouvellement automatique, annulable à tout moment avant la fin de l\'essai.' : ''}</p>
+      <button class="ghost" id="pwFree">Continuer gratuitement</button>
+      <p class="pw-legal">Maquette : aucun paiement réel n'est effectué.</p></div>`;
+    pw.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { plan = b.dataset.plan; track('paywall_plan_select', { place, plan }); draw(); });
+    $('pwGo').onclick = () => { const o2 = OFFRES.find(x => x.id === plan); S.premium = { plan, essai: o2.essai, jour: S.day }; save(); track(o2.essai ? 'trial_start' : 'purchase', { place, plan, ms: Date.now() - t0 }); confetti(80); toast(o2.essai ? '⭐ Essai Premium démarré : 7 jours gratuits' : '⭐ Premium à vie débloqué'); end(true); };
+    const close = how => { track('paywall_close', { place, how, ms: Date.now() - t0 }); end(false); };
+    $('pwFree').onclick = () => close('gratuit'); $('pwX').onclick = () => close('croix'); };
+  draw(); pw.classList.add('show'); pw.scrollTop = 0;
+}
+
+// ---------- Styles ----------
+document.head.insertAdjacentHTML('beforeend', `<style>
+#onb .in{padding:14px 20px 22px;min-height:100%}
+.ob-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ob-back{width:34px;height:34px;border-radius:50%;background:#fff;font-size:22px;line-height:1;color:var(--soft);box-shadow:0 1px 4px #0002}
+.ob-bar{flex:1;height:8px;border-radius:4px;background:#eadfce;overflow:hidden}.ob-bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+.motu{display:flex;align-items:flex-end;gap:10px;margin:2px 0 14px}
+.motu img{width:74px!important;height:auto;margin:0!important;border-radius:0!important;flex:none;animation:motu 3.2s ease-in-out infinite;filter:drop-shadow(0 6px 6px #0002)}
+@keyframes motu{50%{transform:translateY(-7px) rotate(-2deg)}}
+.bulle{position:relative;background:#fff;border-radius:16px 16px 16px 4px;padding:11px 14px;font-weight:600;line-height:1.35;box-shadow:0 2px 8px #0001;animation:bulle .35s ease-out}
+@keyframes bulle{from{opacity:0;transform:translateY(6px) scale(.96)}}
+.ob-body.ob-new{animation:bulle .4s ease-out}
+#onb .ob-hero{width:100%;border-radius:20px;margin:0 0 12px}#onb .ob-hero.small{width:62%;display:block;margin:14px auto 4px}
+.ob-foot{margin-top:auto;padding-top:8px}
+.ob-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.ob-opt{background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:13px 14px;text-align:left;font-weight:600;font-size:15px}
+.ob-opt small{display:block;font-weight:500;color:var(--soft);margin-top:2px}.ob-opt.on{border-color:var(--accent);background:#fff1e1}
+.chip.lock{border-color:var(--accent);background:#ffe3c4}
+.ob-tag{font-size:11px;background:#dff3e3;color:#2f7d45;border-radius:8px;padding:2px 7px;margin-left:4px;font-weight:700}
+.ob-card{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 2px 8px #0001;margin-top:6px}#onb .ob-card p{color:var(--ink);margin:0;font-weight:600}
+.ob-line{display:flex;gap:10px;align-items:center;padding:6px 0}.ob-line span{font-size:22px}.ob-line small{display:block;color:var(--soft)}
+.ob-first{background:#fff;border-radius:18px;padding:14px;margin-top:16px;box-shadow:0 2px 8px #0001}
+.ob-stage{height:150px;display:flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(#dff3fb,#f3fbe9);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.ob-empty{font-size:54px;opacity:.35}
+#onb .ob-bat{width:150px;margin:0;border-radius:0;animation:pousse .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pousse{from{transform:translateY(40px) scale(.3);opacity:0}}
+.ob-plus{position:absolute;top:14px;right:18px;font-weight:800;color:#e8833a;background:#fff;border-radius:12px;padding:4px 9px;animation:pousse .6s .3s both}
+.ob-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.ob-row small{display:block;color:var(--soft)}
+.ob-amis{display:flex;gap:10px;margin-top:18px}.ob-ami{flex:1;background:#fff;border:2px solid #e8dccb;border-radius:18px;padding:14px 6px;display:flex;justify-content:center}
+#onb .ob-ami img{width:74px;height:74px;object-fit:contain;margin:0;border-radius:0}.ob-ami.on{border-color:var(--accent);background:#fff1e1;transform:scale(1.05)}
+.ob-hold-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:26px;color:var(--soft);font-weight:600}
+.ob-hold{position:relative;width:128px;height:128px;border-radius:50%;background:#fff;box-shadow:0 4px 14px #0002;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.ob-hold i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--accent);opacity:.9}
+.ob-hold.hold i{height:100%;transition:height 1.3s linear}.ob-hold.done i{height:100%;background:var(--green)}
+.ob-hold span{position:relative;font-size:52px}.ob-hold.done span{color:#fff}
+.ob-load{height:12px;border-radius:6px;background:#eadfce;overflow:hidden;margin:20px 0 12px}.ob-load i{display:block;height:100%;width:0;background:var(--accent);transition:width 3.1s linear}
+#onb .ob-steps p{opacity:.25;transition:opacity .5s;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px}#onb .ob-steps p.on{opacity:1}
+#onb .ob-steps img{width:26px;height:26px;margin:0;border-radius:0;object-fit:contain}
+#pw{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;justify-content:center;overflow:auto}#pw.show{display:flex}
+#pw .in{width:100%;max-width:430px;padding:14px 20px 26px;position:relative}
+#pw h1{font-size:25px;line-height:1.2;margin-bottom:12px}
+.pw-x{position:absolute;right:14px;top:10px;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--soft);font-size:16px;box-shadow:0 1px 4px #0002;z-index:1}
+#pw .motu{margin-right:40px}
+.pw-av{background:#fff;border-radius:16px;padding:6px 14px;box-shadow:0 2px 8px #0001}.pw-av div{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:600;border-bottom:1px solid #f2e9dc}.pw-av div:last-child{border:0}.pw-av span{font-size:20px}.pw-av small{color:var(--soft);font-weight:500}
+.pw-frise{display:flex;margin:14px 0 4px;position:relative}.pw-frise:before{content:'';position:absolute;left:8%;right:8%;top:6px;height:3px;background:#f3cfa3}
+.pw-frise div{flex:1;text-align:center;position:relative;padding-top:18px;font-size:13px}.pw-frise div:before{content:'';position:absolute;top:0;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+.pw-frise small{display:block;color:var(--soft)}
+.pw-plans{display:flex;gap:8px;margin-top:14px}
+.pw-plan{flex:1;position:relative;background:#fff;border:2px solid #e8dccb;border-radius:16px;padding:16px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pw-plan.on{border-color:var(--accent);background:#fff1e1}.pw-plan b{font-size:14px}.pw-plan span{font-weight:800;font-size:13px}.pw-plan small{color:var(--soft);font-size:11px}
+.pw-plan em{position:absolute;top:-10px;background:var(--green);color:#fff;font-style:normal;font-weight:800;font-size:11px;border-radius:9px;padding:2px 8px}
+.pw-legal{font-size:11.5px;color:var(--soft);text-align:center;margin-top:8px;line-height:1.4}
+table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}table.mes th,table.mes td{padding:5px 4px;border-bottom:1px solid #eadfce}table.mes th{color:var(--soft);font-weight:700}table.mes tr.bad td{background:#ffe5e0;color:#b3261e;font-weight:700}
+@media (prefers-reduced-motion:reduce){.motu img,.bulle,.ob-body.ob-new{animation:none}}
+</style>`);
+
+// ---------- Branchements dans l'appli ----------
+// menu démo : voir les mesures, revoir l'offre, rejouer l'accueil sans effacer sa partie
+(() => { const sheet = document.querySelector('#mDemo .sheet'), reset = $('dReset'); if (!sheet || !reset) return;
+  reset.insertAdjacentHTML('beforebegin', `<button class="big" id="dMes" style="background:#2f8f83">📊 Voir les mesures (entonnoir)</button><button class="big" id="dPw" style="background:#c9762b">⭐ Voir l'offre Premium</button><button class="big" id="dOnb" style="background:#6a7fd0">🔁 Rejouer l'accueil avec Motu</button>`);
+  const showMes = () => { info(mesReport()); $('mesCopy').onclick = () => { const txt = JSON.stringify(MES.ev); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Données copiées')).catch(() => toast('Copie impossible ici')); }; $('mesClear').onclick = () => { if (confirm('Effacer toutes les mesures ?')) { mesClear(); showMes(); } }; };
+  $('dMes').onclick = () => { $('mDemo').classList.remove('show'); showMes(); };
+  $('dPw').onclick = () => { $('mDemo').classList.remove('show'); paywall('demo'); };
+  $('dOnb').onclick = () => { if (!confirm('Rejouer l\'accueil ? Ta partie actuelle sera remplacée à la fin.')) return; $('mDemo').classList.remove('show'); onboarding(); };
+})();
+track('app_open', { premiere: S.onb ? 0 : 1, jour: S.day });
+if (!S.onb) onboarding();
