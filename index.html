@@ -149,6 +149,8 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .habit .tx{flex:1;min-width:0}
 .habit .nm{font-weight:700;font-size:15px}
 .habit .sub{font-size:12px;color:var(--soft);margin-top:2px}
+.habit .ed{flex:none;color:#b9a98f;font-size:20px;line-height:1;padding:8px 2px 8px 6px;font-weight:800}
+.habit .tx,.habit .ic{cursor:pointer}
 .habit .mini{font-size:12px;color:var(--blue);text-decoration:underline;margin-top:3px;display:inline-block}
 .habit.done{opacity:.75}
 .habit.done .nm{text-decoration:line-through}
@@ -263,6 +265,19 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="ghost" data-close>Annuler</button>
 </div></div>
 
+<!-- Modifier une habitude -->
+<div class="modal" id="mEdit"><div class="sheet">
+  <h2>Modifier l'habitude</h2>
+  <p class="note" id="eInfo" style="text-align:left"></p>
+  <label>Nom</label><input id="eName" maxlength="40">
+  <div id="eTargetBox"><label id="eTargetLbl">Objectif</label><input id="eTarget" type="number" min="1" max="120"></div>
+  <label>Moment</label><div class="chips" id="eMoment"></div>
+  <button class="big" id="eSave">Enregistrer</button>
+  <button class="ghost" data-close>Annuler</button>
+  <div class="warn" id="eWarn"></div>
+  <button class="ghost" id="eDel" style="color:#c0483a">Supprimer cette habitude</button>
+</div></div>
+
 <!-- Démo -->
 <div class="modal" id="mDemo"><div class="sheet">
   <h2>🧪 Mode démo</h2>
@@ -355,7 +370,7 @@ const PALIERS=[7,30,100];
 
 const KEY='ile-habitudes-maquette2';
 let S=load();
-function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{}}}
+function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{},acquis:{}}}
 // Lecture prudente : une sauvegarde abîmée ou ancienne ne doit jamais donner un écran vide.
 // Ce qui est illisible est mis de côté (clé « -secours ») ; ce qui est incomplet est réparé ; une habitude invalide est ignorée.
 function load(){
@@ -366,7 +381,7 @@ function load(){
     const b=blank(),s=Object.assign(blank(),o),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
     for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed'])if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k];
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
-    if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};
+    if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};if(!obj(s.acquis))s.acquis={};
     s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
     return s;
   }catch(e){try{localStorage.setItem(KEY+'-secours',raw)}catch(_){}return blank()}
@@ -388,7 +403,8 @@ function isDone(h,d=S.day){const v=val(h,d);return h.type==='qte'?v>=h.target:v>
 function sleeping(){return S.missed>=2}
 // Taille visible du bâtiment selon les jours réussis (version mini = 0,5 jour)
 function growth(n){if(n<=0)return 0;if(n>=100)return 1;if(n>=30)return .9+.1*(n-30)/70;if(n>=7)return .7+.2*(n-7)/23;return .28+.42*(n-1)/6}
-function catTotal(cat){return S.habits.filter(h=>h.cat===cat).reduce((a,h)=>a+h.count,0)}
+// jours réussis d'une catégorie = ceux de ses habitudes + ceux gardés d'habitudes supprimées (S.acquis)
+function catTotal(cat){return S.habits.filter(h=>h.cat===cat).reduce((a,h)=>a+h.count,0)+((S.acquis&&S.acquis[cat])||0)}
 function level(n){return n>=100?4:n>=30?3:n>=7?2:1}
 
 function complete(h,mini){
@@ -819,7 +835,7 @@ async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   // perchoirs : arbres des fiches + palmiers posés par l'appli
   let perches=trees.map(t=>({x:t.x,y:t.y,r:t.r,z:t.z+60}));
   vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F)return;const k=p.w/F.w;for(const q of F.perch||[])perches.push({x:p.bx+(p.flip?F.w-q[0]:q[0])*k,y:p.by+q[1]*k,r:q[2]*k,z:depthZ(p.by+q[3]*k,isBack(i))+60})});
-  if(!perches.length)for(const k of cats){const s=LAY.slots[S.place[k]];if(!s||s.p==='ilot')continue;const n=(S.habits.filter(h=>h.cat===k).reduce((a,h)=>a+h.count,0)),im=await sprImg(`bat/${BAT_DIR[k]}/0${batSprite(n)}`);
+  if(!perches.length)for(const k of cats){const s=LAY.slots[S.place[k]];if(!s||s.p==='ilot')continue;const n=(catTotal(k)),im=await sprImg(`bat/${BAT_DIR[k]}/0${batSprite(n)}`);
     const bh=im?BW*im.naturalHeight/im.naturalWidth:BW;perches.push({x:s.x,y:s.y+BW*.33-bh*.9,r:BW*.18,z:depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))+1})}
   if(tok!==DRAW_TOK)return;
   const used=new Set();
@@ -884,9 +900,9 @@ function row(h){
   else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer" data-timer="${h.id}">${RUN[h.id]||'▶ '+h.target+' min'}</button>`;
   else ctrl=`<button class="ck${d?' on':''}" data-a="check">${d?'✓':''}</button>`;
   const canMini=!d&&h.type!=='qte';
-  el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div>${canMini?'<button class="mini" data-a="mini">Journée difficile ? Version mini</button>':''}</div>${ctrl}`;
+  el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div>${canMini?'<button class="mini" data-a="mini">Journée difficile ? Version mini</button>':''}</div><button class="ed" data-a="edit" aria-label="Modifier ${esc(h.name)}">⋯</button>${ctrl}`;
   el.onclick=e=>{
-    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    const a=e.target.closest('[data-a]')?.dataset.a;if(a==='edit'||(!a&&e.target.closest('.tx,.ic'))){openEdit(h);return}if(!a)return;
     if(a==='check'){if(d){uncomplete(h);h.done[S.day]=0;save();render()}else{h.done[S.day]=1;complete(h,false)}}
     if(a==='mini'){h.done[S.day]=h.type==='qte'?h.target:1;complete(h,true)}
     if(a==='plus'){h.done[S.day]=val(h)+1;if(isDone(h))complete(h,false);else{pop(c,'💧');save();render()}}
@@ -940,10 +956,36 @@ function fillAdd(){
   if(n>=3){w.style.display='block';w.innerHTML=`<b>Conseil : commencer petit marche mieux.</b> Tu as déjà ${n} habitudes.${S.premium?'':n>=4?'<br>⭐ La version gratuite compte 4 habitudes : la suivante demande Premium.':'<br>⭐ La version gratuite compte 4 habitudes : ce sera ta dernière.'}`}
   else w.style.display='none';
 }
+// ---------- Fiche d'une habitude : modifier ou supprimer ----------
+let E=null; // {h, moment, sur} : habitude ouverte, moment choisi, suppression demandée une première fois
+function openEdit(h){
+  E={h,moment:h.moment,sur:false};const c=CATS[h.cat];
+  $('eName').value=h.name;$('eInfo').innerHTML=`${c.ic} ${c.nom} · ${c.bat} · ${TYPES[h.type]} · ${h.count} jour${h.count>1?'s':''} réussi${h.count>1?'s':''}`;
+  const t=h.type==='qte'||h.type==='duree';$('eTargetBox').style.display=t?'block':'none';$('eTargetLbl').textContent=h.type==='qte'?'Combien de fois par jour ?':'Combien de minutes ?';$('eTarget').value=h.target;
+  $('eWarn').style.display='none';$('eDel').textContent='Supprimer cette habitude';
+  editMoments();$('mEdit').classList.add('show');
+}
+function editMoments(){const b=$('eMoment');b.innerHTML='';for(const k in MOMENTS){const e=document.createElement('button');e.className='chip'+(E.moment===k?' on':'');e.textContent=MOMENTS[k];e.onclick=()=>{E.moment=k;editMoments()};b.appendChild(e)}}
+$('eSave').onclick=()=>{
+  if(!E)return;const h=E.h,name=$('eName').value.trim();
+  if(name)h.name=name;h.moment=E.moment;
+  if(h.type==='qte'||h.type==='duree')h.target=Math.max(1,Math.min(120,parseInt($('eTarget').value)||h.target));
+  track('habit_edit',{cat:h.cat,type:h.type});save();$('mEdit').classList.remove('show');render();toast('✏️ Habitude modifiée');
+};
+$('eDel').onclick=()=>{
+  if(!E)return;const h=E.h,c=CATS[h.cat];
+  if(!E.sur){ // premier toucher : on explique ce qui se passe, le second confirme
+    E.sur=true;const autres=S.habits.some(x=>x!==h&&x.cat===h.cat);
+    const w=$('eWarn');w.style.display='block';w.innerHTML=autres?`Le bâtiment « ${c.bat} » garde son niveau : les jours déjà réussis restent acquis.`:`Le bâtiment « ${c.bat} » quittera ton île. Ses jours réussis restent acquis : il reviendra au même niveau si tu reprends une habitude « ${c.nom} ».`;
+    $('eDel').textContent='Oui, supprimer « '+h.name+' »';return;
+  }
+  S.acquis[h.cat]=(S.acquis[h.cat]||0)+h.count;S.habits=S.habits.filter(x=>x!==h);
+  track('habit_delete',{cat:h.cat,type:h.type,jours:Math.round(h.count)});save();$('mEdit').classList.remove('show');render();toast('🗑️ Habitude supprimée. Rien n\'est perdu pour ton île.');
+};
 $('addBtn').onclick=()=>{F={cat:'lecture',type:'oui',moment:'matin',manual:false};$('fName').value='';$('fFound').innerHTML='';$('fTarget').value=10;fillAdd();$('mAdd').classList.add('show')};
 $('fSave').onclick=()=>{
   // version gratuite : 4 habitudes. À la 5e, on propose Premium ; si la personne continue gratuitement, rien n'est ajouté.
-  if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes.')});return}
+  if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes. Touche une habitude pour la modifier ou la remplacer.')});return}
   const name=$('fName').value.trim()||CATS[F.cat].nom;
   const target=Math.max(1,Math.min(120,parseInt($('fTarget').value)||1));
   S.habits.push(newHabit({name,cat:F.cat,type:F.type,target,moment:F.moment}));
