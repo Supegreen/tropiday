@@ -185,7 +185,7 @@ const ECRANS = [
       b.onpointerdown = start; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') start(e); }; b.onkeyup = stop; },
     ok: () => O.commit ? true : 'Garde le doigt appuyé sur le bouton 🤝', skip: 'Passer', rep: () => O.commit ? 'engage' : 'passe' },
   { id: 'rappels', face: 'curieux', say: () => 'À quelle heure je te fais signe ?',
-    body: () => `<h1>Un petit rappel par jour</h1><p>Un seul message, à l'heure que tu choisis. Ceux qui l'activent tiennent bien mieux leurs habitudes.</p><div class="chips" style="margin:16px 0 4px">${(HEURES[O.moment] || HEURES.soir).map(h => `<button class="chip${O.heure === h ? ' on' : ''}" data-h="${h}">${h}</button>`).join('')}</div>`,
+    body: () => `<h1>Un petit rappel par jour</h1><p>Un seul message, à l'heure que tu choisis. Pratique pour ne pas oublier, surtout les premiers jours.</p><div class="chips" style="margin:16px 0 4px">${(HEURES[O.moment] || HEURES.soir).map(h => `<button class="chip${O.heure === h ? ' on' : ''}" data-h="${h}">${h}</button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { O.heure = b.dataset.h; redraw(); }),
     cta: '🔔 Activer mon rappel', onCta: () => { O.heure = O.heure || (HEURES[O.moment] || HEURES.soir)[1]; O.notif = 'oui'; track('notif_prompt', {}); track('notif_result', { ok: 1 }); toast('🔔 Rappel prévu à ' + O.heure + ' (dans la vraie appli, le téléphone demande l\'autorisation ici)'); },
     skip: 'Plus tard', onSkip: () => { O.notif = 'non'; track('notif_prompt', {}); track('notif_result', { ok: 0 }); }, rep: () => O.notif || 'non' },
@@ -199,7 +199,17 @@ const ECRANS = [
 ];
 
 // ---------- Déroulé ----------
-function onboarding() {
+// L'avancement de l'accueil (écran en cours + réponses) est gardé sur l'appareil : si l'appli est fermée au milieu, on reprend au même écran.
+// neuf = vrai pour repartir de zéro (menu démo). Gardé 24 h ; effacé dès que la partie est créée.
+const OB_KEY = 'tropiday-accueil';
+function obGarde() { try { localStorage.setItem(OB_KEY, JSON.stringify({ o: O, run: MES.run, t: Date.now() })); } catch (e) { } }
+function obOublie() { try { localStorage.removeItem(OB_KEY); } catch (e) { } }
+function onboarding(neuf) {
+  if (!neuf) { try { const g = JSON.parse(localStorage.getItem(OB_KEY) || 'null');
+    if (g && g.o && Array.isArray(g.o.goals) && Array.isArray(g.o.picks) && Date.now() - g.t < 864e5 && g.o.step > 0 && g.o.step < ECRANS.length) {
+      O = g.o; O.mailOuvert = false; if (ECRANS[O.step].id === 'preparation') O.step--; MES.run = g.run || MES.run; O.ts = Date.now();
+      $('onb').classList.add('show'); track('onb_resume', { step: O.step, name: ECRANS[O.step].id }); obShow(true); return; } } catch (e) { } }
+  obOublie();
   // un passage précédent laissé en plan ? on note où il s'est arrêté (c'est le chiffre le plus utile de l'entonnoir)
   const last = [...MES.ev].reverse().find(e => e.n === 'onb_start'); if (last) { const mine = MES.ev.filter(e => e.r === last.r); if (!mine.some(e => e.n === 'onb_done' || e.n === 'onb_quit')) { const v = mine.filter(e => e.n === 'onb_step_view').pop(); const keep = MES.run; MES.run = last.r; track('onb_quit', v ? { step: v.p.step, name: v.p.name } : {}); MES.run = keep; } }
   MES.run = 'r' + Date.now().toString(36);
@@ -209,6 +219,7 @@ function onboarding() {
 function obShow(isNew) {
   const E = ECRANS[O.step], box = $('onbIn'), face = typeof E.face === 'function' ? E.face() : E.face;
   if (isNew) { O.ts = Date.now(); track('onb_step_view', { step: O.step, name: E.id }); }
+  obGarde();
   box.innerHTML = `<div class="ob-top"><button class="ob-back" id="obBack"${O.step ? '' : ' style="visibility:hidden"'} aria-label="Retour">‹</button><div class="ob-bar"><i style="width:${Math.round((O.step + 1) / (ECRANS.length + 1) * 100)}%"></i></div></div>
     ${motu(face, E.say())}<div class="ob-body${isNew ? ' ob-new' : ''}">${E.body()}</div>
     <div class="ob-foot">${E.cta === null ? '' : `<button class="big" id="oNext">${E.cta || 'Continuer'}</button>`}${E.skip && !(E.ok && E.ok() === true) ? `<button class="ghost" id="obSkip">${E.skip}</button>` : ''}</div>`;
@@ -234,7 +245,7 @@ function obBuild() {
   if (O.ami) S.habitants = [O.ami];
   S.compte = O.compte === 'email' ? { type: 'email', email: O.email } : O.compte === 'google' || O.compte === 'apple' ? { type: O.compte } : null;
   S.profil = { frein: O.frein, temps: O.time, moment: O.moment, rappel: O.notif === 'oui' ? O.heure : null, engage: !!O.commit, reve: O.reve || 'tropical' };
-  S.date = jourReel(); S.onb = true; save(); track('onb_done', { ms: Date.now() - O.t0, habitudes: S.habits.length, premiere: O.checked ? 1 : 0, engage: O.commit ? 1 : 0, premium: S.premium ? 1 : 0 });
+  S.date = jourReel(); S.onb = true; save(); obOublie(); track('onb_done', { ms: Date.now() - O.t0, habitudes: S.habits.length, premiere: O.checked ? 1 : 0, engage: O.commit ? 1 : 0, premium: S.premium ? 1 : 0 });
   render();
 }
 function obFinish(premium) {
@@ -415,7 +426,7 @@ table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}t
   const showMes = () => { info(mesReport()); $('mesCopy').onclick = () => { const txt = JSON.stringify(MES.ev); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Données copiées')).catch(() => toast('Copie impossible ici')); }; $('mesClear').onclick = () => { if (confirm('Effacer toutes les mesures ?')) { mesClear(); showMes(); } }; };
   $('dMes').onclick = () => { $('mDemo').classList.remove('show'); showMes(); };
   $('dPw').onclick = () => { $('mDemo').classList.remove('show'); paywall('demo'); };
-  $('dOnb').onclick = () => { if (!confirm('Rejouer l\'accueil ? Ta partie actuelle sera remplacée à la fin.')) return; $('mDemo').classList.remove('show'); onboarding(); };
+  $('dOnb').onclick = () => { if (!confirm('Rejouer l\'accueil ? Ta partie actuelle sera remplacée à la fin.')) return; $('mDemo').classList.remove('show'); onboarding(true); };
 })();
 track('app_open', { premiere: S.onb ? 0 : 1, jour: S.day });
 if (!S.onb) onboarding();

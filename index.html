@@ -147,7 +147,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .mi.tu .mi-b{opacity:0;transform:translateX(-8px);pointer-events:none}
 .top button.pill{font:inherit;font-weight:700;font-size:15px;color:inherit}
 .sheet textarea{width:100%;padding:12px;border-radius:12px;border:2px solid #e8dccb;font:inherit;background:#fff;resize:none}
-.wake-msg{position:absolute;left:12px;right:12px;bottom:12px;background:#000a;color:#fff;border-radius:14px;padding:10px 12px;font-size:14px;text-align:center;display:none}
+.wake-msg{position:absolute;left:12px;right:54px;bottom:12px;background:#000a;color:#fff;border-radius:14px;padding:10px 12px;font-size:14px;text-align:center;display:none}
 .wrap.sleep .wake-msg{display:block}
 .mob{position:absolute;font-size:26px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px #0005);animation:hop 3s infinite ease-in-out;pointer-events:none}
 @keyframes hop{50%{transform:translate(-50%,-62%)}}
@@ -172,6 +172,10 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .habit .sub{font-size:12px;color:var(--soft);margin-top:2px}
 .habit .ed{flex:none;color:#b9a98f;font-size:20px;line-height:1;padding:8px 2px 8px 6px;font-weight:800}
 .habit .tx,.habit .ic{cursor:pointer}
+.habit .mini{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.habit .mini.off{color:var(--soft);text-decoration:none;cursor:default}
+.habit .nm{overflow-wrap:anywhere}
+#list{padding-bottom:92px}
 .habit .mini{font-size:12px;color:var(--blue);text-decoration:underline;margin-top:3px;display:inline-block}
 .habit.done{opacity:.75}
 .habit.done .nm{text-decoration:line-through}
@@ -298,6 +302,16 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="ghost" data-close>Annuler</button>
   <div class="warn" id="eWarn"></div>
   <button class="ghost" id="eDel" style="color:#c0483a">Supprimer cette habitude</button>
+</div></div>
+
+<!-- Version mini : expliquée la première fois -->
+<div class="modal" id="mMini"><div class="sheet" style="text-align:center">
+  <div style="font-size:54px">🌱</div>
+  <h2>La version mini</h2>
+  <p class="note" style="font-size:15px">C'est ton habitude en tout petit, pour les jours difficiles : <b>2 minutes</b>, une seule page, deux pompes…</p>
+  <p class="note" style="font-size:15px">Elle <b>garde ta série</b> et compte pour une demi-journée de construction. Mieux vaut un tout petit pas que rien du tout.</p>
+  <button class="big" id="miniOk">✓ Je l'ai faite en mini</button>
+  <button class="ghost" data-close>Annuler</button>
 </div></div>
 
 <!-- Avis des testeurs (version de test) -->
@@ -448,11 +462,16 @@ function complete(h,mini){
   const after=catTotal(h.cat);
   if(mini)h.mini[S.day]=1;
   let gain=mini?3:5;
-  S.shells+=gain;
+  S.shells+=gain;h.gain={[S.day]:gain}; // ce que cette coche a rapporté aujourd'hui : rendu tel quel si on décoche
   const c=CATS[h.cat];
   pop(c,'+'+gain+' 🐚');
-  if(wasSleep){S.missed=0;S.shells+=20;setTimeout(()=>{toast('🌅 Ton île se réveille ! Bonus de retour +20 🐚');confetti(40)},400)}
-  for(const p of PALIERS)if(before<p&&after>=p){
+  if(wasSleep){
+    // bonus de retour : une fois par semaine au plus, pour qu'une absence ne rapporte jamais plus que la régularité
+    const bonus=S.day-(S.reveilJour||-99)>=7;S.missed=0;if(bonus){S.shells+=20;S.reveilJour=S.day}
+    setTimeout(()=>{toast(bonus?'🌅 Ton île se réveille ! Bonus de retour +20 🐚':'🌅 Ton île se réveille !');confetti(40)},400)}
+  S.paliers=S.paliers||{};
+  for(const p of PALIERS)if(before<p&&after>=p&&!(S.paliers[h.cat]||[]).includes(p)){
+    (S.paliers[h.cat]=S.paliers[h.cat]||[]).push(p); // un palier n'est fêté et récompensé qu'une seule fois
     S.shells+=30;
     setTimeout(()=>{info(`<div style="font-size:60px">${c.ic}</div><h2>${c.bat} niveau ${level(after)} !</h2><p class="note">${p} jours réussis en ${c.nom}. Ton bâtiment a grandi. +30 🐚</p>`);confetti(80)},700);
   }
@@ -462,7 +481,7 @@ function complete(h,mini){
   save();render();
 }
 function uncomplete(h){
-  h.count=Math.max(0,h.count-(h.mini[S.day]?.5:1));delete h.mini[S.day];S.shells=Math.max(0,S.shells-5);
+  h.count=Math.max(0,h.count-(h.mini[S.day]?.5:1));delete h.mini[S.day];S.shells=Math.max(0,S.shells-((h.gain&&h.gain[S.day])||5));h.gain={};
 }
 // Passage au jour suivant : série souple, jour de repos, île qui s'endort, habitants, terre nouvelle, bilan
 // lot = plusieurs jours rattrapés d'un coup : pas d'enregistrement ni de dessin à chaque jour, et on rend ce qui s'est passé.
@@ -1001,17 +1020,18 @@ $('dShape').onclick=()=>{S.seed=1+Math.floor(Math.random()*99999);S.slots=10;S.p
 function row(h){
   const c=CATS[h.cat],d=isDone(h),el=document.createElement('div');
   el.className='habit'+(d?' done':'');
-  const info=`${c.bat} niv. ${level(catTotal(h.cat))} · ${h.count} j${h.mini[S.day]?' · version mini ✓':''}`;
+  const info=`${c.bat} niv. ${level(catTotal(h.cat))} · ${h.count} j`,nom=esc(h.name);
   let ctrl='';
-  if(h.type==='qte')ctrl=`<div class="qty"><span>${val(h)}/${h.target}</span>${d?'<div class="ck on">✓</div>':'<button data-a="plus">＋</button>'}</div>`;
-  else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer" data-timer="${h.id}">${RUN[h.id]||'▶ '+h.target+' min'}</button>`;
-  else ctrl=`<button class="ck${d?' on':''}" data-a="check">${d?'✓':''}</button>`;
+  if(h.type==='qte')ctrl=`<div class="qty"><span>${val(h)}/${h.target}</span>${d?'<div class="ck on">✓</div>':`<button data-a="plus" aria-label="Ajouter 1 à ${nom}">＋</button>`}</div>`;
+  else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer" data-timer="${h.id}" aria-label="Lancer le minuteur de ${nom}">${RUN[h.id]||'▶ '+h.target+' min'}</button>`;
+  else ctrl=`<button class="ck${d?' on':''}" data-a="check" aria-pressed="${d?'true':'false'}" aria-label="${d?'Annuler':'Valider'} ${nom}">${d?'✓':''}</button>`;
   const canMini=!d&&h.type!=='qte';
-  el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div>${canMini?'<button class="mini" data-a="mini">Journée difficile ? Version mini</button>':''}</div><button class="ed" data-a="edit" aria-label="Modifier ${esc(h.name)}">⋯</button>${ctrl}`;
+  el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div>${canMini?'<button class="mini" data-a="mini">Jour difficile ? Version mini</button>':h.type==='qte'?'':`<button class="mini off" disabled>${h.mini[S.day]?'✓ Fait en version mini':'✓ Fait aujourd\'hui'}</button>`}</div><button class="ed" data-a="edit" aria-label="Modifier ${esc(h.name)}">⋯</button>${ctrl}`;
   el.onclick=e=>{
     const a=e.target.closest('[data-a]')?.dataset.a;if(a==='edit'||(!a&&e.target.closest('.tx,.ic'))){openEdit(h);return}if(!a)return;
     if(a==='check'){if(d){uncomplete(h);h.done[S.day]=0;save();render()}else{h.done[S.day]=1;complete(h,false)}}
-    if(a==='mini'){h.done[S.day]=h.type==='qte'?h.target:1;complete(h,true)}
+    if(a==='mini'){const fait=()=>{if(isDone(h))return;h.done[S.day]=h.type==='qte'?h.target:1;complete(h,true)};
+      if(S.miniVu)fait();else{$('miniOk').onclick=()=>{S.miniVu=true;$('mMini').classList.remove('show');fait()};$('mMini').classList.add('show')}}
     if(a==='plus'){h.done[S.day]=val(h)+1;if(isDone(h))complete(h,false);else{pop(c,'💧');save();render()}}
     if(a==='timer'){runTimer(e.target,h)}
   };
@@ -1034,7 +1054,7 @@ function pop(c,text){
   setTimeout(()=>{f.remove();r.remove()},1300);
 }
 function visitor(ic){const v=document.createElement('div');v.className='visitor';const vi={'⛵':'01','🐋':'02','🦅':'03'}[ic];if(vi)v.innerHTML=`<img src="assets/visiteurs/${vi}.png" alt="">`;else v.textContent=ic;$('island').appendChild(v);setTimeout(()=>v.remove(),5100)}
-let tt;function toast(m){const t=$('toast');t.innerHTML=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
+let tt;function toast(m){const t=$('toast');t.innerHTML=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('show');tt=setTimeout(()=>{t.innerHTML=''},450)},3200)}
 function info(html){$('iBody').innerHTML=html;$('mInfo').classList.add('show')}
 function confetti(n){const cols=['#f39a3d','#52b26b','#4aa3df','#f25f7a','#ffd34d'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.6+'s';c.style.animationDuration=1.4+Math.random()+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3000)}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -1110,7 +1130,7 @@ $('dWeek').onclick=()=>{close();perfect(7);toast('⏩ 7 jours parfaits simulés'
 $('dMonth').onclick=()=>{close();perfect(30);toast('🚀 30 jours parfaits simulés');render();checkPaliers()};
 function checkPaliers(){const h=S.habits.reduce((a,b)=>b.count>(a?.count||0)?b:a,null);if(h&&h.count>=7){info(`<div style="font-size:60px">${CATS[h.cat].ic}</div><h2>${CATS[h.cat].bat} niveau ${level(catTotal(h.cat))} !</h2><p class="note">Habitants arrivés : ${S.habitants.join(' ')||'aucun'}<br>Emplacements : ${S.slots}</p>`);confetti(80)}}
 $('dForget').onclick=()=>{close();S.restWeek=Math.floor((S.day-1)/7);for(let i=0;i<3;i++){for(const h of S.habits){if(isDone(h)){h.count=Math.max(0,h.count-1)}h.done[S.day]=0}nextDay(true)}toast('💤 3 jours oubliés : ton île dort. Coche une habitude pour la réveiller.');render()};
-$('dReset').onclick=()=>{if(confirm('Tout effacer et revenir à l\'accueil ?')){localStorage.removeItem(KEY);S=blank();close();render();onboarding()}};
+$('dReset').onclick=()=>{if(confirm('Tout effacer et revenir à l\'accueil ?')){localStorage.removeItem(KEY);S=blank();close();render();onboarding(true)}};
 
 // ---------- Accueil ----------
 // L'accueil avec Motu et l'offre Premium sont dans accueil.js ; O = les réponses en cours.
