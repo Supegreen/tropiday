@@ -24,6 +24,24 @@ const AMIS = ['🐢', '🦜', '🐈'], HEURES = { matin: ['7 h 00', '8 h 00', '9
 const REVES = [{ id: 'tropical', t: 'Tropicale', d: 'la tienne, gratuite' }, { id: 'zen', t: 'Zen', p: 1 }, { id: 'hiver', t: 'Hiver', p: 1 }, { id: 'espace', t: 'Espace', p: 1 }];
 const reve = () => REVES.find(r => r.id === O.reve) || REVES[0];
 
+// Ce que Motu répond quand on choisit son objectif principal. 3 répliques par objectif :
+// la 1re au premier choix, la 2e et la 3e si la personne retouche ce choix ou y revient après avoir hésité.
+const REPLIQUES = {
+  lecture: ['Lire plus, j\'adore ! On bâtira une <b>Bibliothèque</b> sur ton île.', 'Tu y reviens ? Bon signe. On commencera par <b>une seule page</b>.', 'C\'est décidé alors : je garde une place au chaud pour tes livres !'],
+  sport: ['Bouger, excellente idée ! Ton île aura son <b>Stade</b>.', 'Encore le sport ? Promis, pas de marathon : on démarre tout petit.', 'Tu es déjà en train de t\'échauffer, on dirait ! Va pour le Stade.'],
+  sante: ['Être en forme, ça change tout. On creusera un <b>Puits</b> d\'eau fraîche.', 'Tu y tiens, ça se voit. Un simple verre d\'eau au réveil suffira pour commencer.', 'Santé ! Enfin… à l\'eau, bien sûr. C\'est noté !'],
+  alimentation: ['Mieux manger, miam ! Ton île aura son <b>Potager</b>.', 'Tu y reviens ? Rassure-toi : rien d\'interdit ici, juste un petit pas par jour.', 'Je plante déjà les premières graines. Va pour le Potager !'],
+  sommeil: ['Mieux dormir… moi aussi j\'aime ça ! On construira une <b>Cabane-chambre</b> toute douce.', 'Tu y tiens, à ton sommeil. On commencera juste par poser le téléphone un peu plus tôt.', 'Chut… c\'est décidé. Je prépare déjà les oreillers.'],
+  calme: ['Te sentir bien, c\'est le plus beau des projets. Une <b>Fontaine zen</b> flottera près de ton île.', 'Tu y reviens, ça doit compter pour toi. Une minute pour respirer, et c\'est déjà gagné.', 'Inspire… expire… voilà, c\'est choisi. Tout en douceur.'],
+  travail: ['Être organisé, ça libère la tête ! On montera un <b>Atelier</b>.', 'Encore l\'organisation ? On commencera par trois petites tâches, pas plus.', 'Tu as vérifié trois fois : tu es déjà organisé·e ! Va pour l\'Atelier.'],
+  argent: ['Gérer ton argent, malin ! Ton île aura son <b>Coffre au trésor</b>.', 'Tu y reviens ? Pas de calculs compliqués : juste noter, une fois par jour.', 'Un trésor, ça se construit pièce par pièce. C\'est noté !'],
+  relations: ['Voir tes proches, ça me touche. On ouvrira le <b>Café du village</b> sur ton île.', 'Tu y tiens, à tes proches. Un simple message gentil suffit pour commencer.', 'Ils ont de la chance de t\'avoir. Le Café ouvre bientôt !'],
+  creativite: ['Être créatif, quelle belle idée ! Ton île aura son <b>Kiosque à musique</b>.', 'Tu y reviens ? Pas besoin d\'être artiste : deux minutes de gribouillage suffisent.', 'Je sens que l\'inspiration arrive ! Va pour le Kiosque.'],
+};
+const FACES_OBJ = ['content', 'fier', 'surpris'];
+// numéro de la réplique à dire (0, 1, 2…) pour l'objectif choisi : il avance chaque fois que la personne touche ou reprend cet objectif
+const objTour = () => { const g = O.goals[0]; return g && O.objN && O.objN[g] ? O.objN[g] - 1 : -1; };
+
 // habitudes proposées : la très facile en premier ; avec « 2 minutes », toutes sont en version facile
 function obSuggestions() {
   let s = suggestions().map(x => ({ ...x }));
@@ -45,9 +63,10 @@ const ECRANS = [
     body: () => `<h1>Tu m'aides à améliorer l'appli ?</h1><p>Je peux noter, <b>de façon anonyme</b>, les écrans que tu utilises. Jamais ton nom, jamais ce que tu écris. Tu peux changer d'avis à tout moment dans les réglages.</p>
       <div class="ob-list"><button class="ob-opt${O.accord === 'oui' ? ' on' : ''}" data-v="oui">👍 D'accord</button><button class="ob-opt${O.accord === 'non' ? ' on' : ''}" data-v="non">Non merci</button></div>`,
     bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); go(); }), cta: null, rep: () => O.accord },
-  { id: 'objectif', face: 'curieux', say: () => 'Dis-moi : qu\'est-ce que tu aimerais changer <b>en premier</b> ?',
+  { id: 'objectif', face: () => objTour() < 0 ? 'curieux' : FACES_OBJ[objTour() % 3],
+    say: () => { const r = REPLIQUES[O.goals[0]], n = objTour(); return r && n >= 0 ? r[n % r.length] : 'Dis-moi : qu\'est-ce que tu aimerais changer <b>en premier</b> ?'; },
     body: () => `<h1>Ton objectif principal</h1><p>Un seul pour l'instant. On verra les autres juste après.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals[0] === o.id ? ' on' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
-    bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { O.goals = [b.dataset.g, ...O.goals.slice(1).filter(x => x !== b.dataset.g)]; redraw(); }),
+    bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; O.objN = O.objN || {}; O.objN[g] = (O.objN[g] || 0) + 1; O.goals = [g, ...O.goals.slice(1).filter(x => x !== g)]; redraw(); }),
     ok: () => O.goals.length ? true : 'Choisis ton objectif principal', rep: () => O.goals[0] },
   { id: 'domaines', face: 'content', say: () => 'Super choix ! Autre chose qui compte pour toi ?',
     body: () => `<h1>Ajoute jusqu'à 2 domaines</h1><p>Facultatif. Chaque domaine aura son bâtiment sur l'île.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals.includes(o.id) ? ' on' : ''}${O.goals[0] === o.id ? ' lock' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
