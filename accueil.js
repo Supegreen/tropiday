@@ -170,8 +170,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .ob-back{width:34px;height:34px;border-radius:50%;background:#fff;font-size:22px;line-height:1;color:var(--soft);box-shadow:0 1px 4px #0002}
 .ob-bar{flex:1;height:8px;border-radius:4px;background:#eadfce;overflow:hidden}.ob-bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
 .motu{display:flex;align-items:flex-end;gap:10px;margin:2px 0 14px}
-.motu img{width:74px!important;height:auto;margin:0!important;border-radius:0!important;flex:none;animation:motu 3.2s ease-in-out infinite;filter:drop-shadow(0 6px 6px #0002)}
-@keyframes motu{50%{transform:translateY(-7px) rotate(-2deg)}}
+.motu img{width:74px!important;height:auto;margin:0!important;border-radius:0!important;flex:none;animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;filter:drop-shadow(0 8px 6px #0002) drop-shadow(0 0 10px #ffc56b77)}
 .bulle{position:relative;background:#fff;border-radius:16px 16px 16px 4px;padding:11px 14px;font-weight:600;line-height:1.35;box-shadow:0 2px 8px #0001;animation:bulle .35s ease-out}
 @keyframes bulle{from{opacity:0;transform:translateY(6px) scale(.96)}}
 .ob-body.ob-new{animation:bulle .4s ease-out}
