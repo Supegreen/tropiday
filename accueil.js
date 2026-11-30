@@ -95,6 +95,8 @@ function compte(cle, v) { O.tours = O.tours || {}; const t = O.tours[cle] = O.to
 const tourDe = (cle, v) => (O.tours && O.tours[cle] && O.tours[cle][v]) || 0;
 const repliqueDe = (cle, v, table, defaut) => { const n = tourDe(cle, v), r = table[v]; return n && r ? r[(n - 1) % r.length] : defaut; };
 const faceDe = (cle, v, defaut) => { const n = tourDe(cle, v); return n ? FACES_OBJ[(n - 1) % 3] : defaut; };
+// iPhone / iPad : Apple exige « Continuer avec Apple » dès qu'on propose Google. Le bouton n'apparaît que là (ou avec ?apple=1 pour le voir sur PC).
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
 const FACES_OBJ = ['content', 'fier', 'surpris'];
 // numéro de la réplique à dire (0, 1, 2…) pour l'objectif choisi : il avance chaque fois que la personne touche ou reprend cet objectif
 const objTour = () => { const g = O.goals[0]; return g && O.objN && O.objN[g] ? O.objN[g] - 1 : -1; };
@@ -117,6 +119,7 @@ const ECRANS = [
   { id: 'bonjour', face: 'salue', say: () => 'Salut ! Moi, c\'est <b>Motu</b>, l\'esprit de cette île. 🌴',
     body: () => `<img class="ob-hero accueil" src="visuels/ile-02-tropicale.png" alt=""><h1>Ton île grandit avec tes habitudes</h1><p>Chaque habitude construit un bâtiment. Crée ton compte pour garder ton île, puis je te pose quelques questions. Ça prend 2 minutes.</p>
       <div class="ob-compte">
+        ${IOS ? '<button class="ob-a" id="obApple"><span class="ob-al"></span>Continuer avec Apple</button>' : ''}
         <button class="ob-g" id="obGoogle"><span class="ob-gl">G</span>Continuer avec Google</button>
         ${O.mailOuvert ? `<div class="ob-mail"><input id="obMailIn" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="ton@email.fr" value="${(O.email || '').replace(/"/g, '')}"><button class="big" id="obMailOk">Valider</button></div>` : '<button class="big" id="obMail">✉️ Continuer avec mon e-mail</button>'}
         <button class="ghost" id="obPlusTard">Plus tard</button>
@@ -126,6 +129,7 @@ const ECRANS = [
       const choix = m => { O.compte = m; track('signup', { methode: m }); go(); };
       box.querySelector('#obGoogle').onclick = () => { toast('Maquette : connexion Google simulée'); choix('google'); };
       box.querySelector('#obPlusTard').onclick = () => choix('plus_tard');
+      const ap = box.querySelector('#obApple'); if (ap) ap.onclick = () => { toast('Maquette : connexion Apple simulée'); choix('apple'); };
       const m = box.querySelector('#obMail'); if (m) m.onclick = () => { O.mailOuvert = true; redraw(); setTimeout(() => { const i = $('obMailIn'); if (i) i.focus(); }, 50); };
       const ok = box.querySelector('#obMailOk'); if (ok) { const inp = box.querySelector('#obMailIn'); const valide = () => { const v = inp.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) return toast('Vérifie ton adresse e-mail'); O.email = v; choix('email'); }; ok.onclick = valide; inp.onkeydown = e => { if (e.key === 'Enter') valide(); }; }
     }, cta: null, rep: () => O.compte || '' },
@@ -228,7 +232,7 @@ function obBuild() {
   const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
   if (O.checked && S.habits[0]) { S.habits[0].done[S.day] = 1; S.habits[0].count = 1; S.shells += 5; }
   if (O.ami) S.habitants = [O.ami];
-  S.compte = O.compte === 'email' ? { type: 'email', email: O.email } : O.compte === 'google' ? { type: 'google' } : null;
+  S.compte = O.compte === 'email' ? { type: 'email', email: O.email } : O.compte === 'google' || O.compte === 'apple' ? { type: O.compte } : null;
   S.profil = { frein: O.frein, temps: O.time, moment: O.moment, rappel: O.notif === 'oui' ? O.heure : null, engage: !!O.commit, reve: O.reve || 'tropical' };
   S.date = jourReel(); S.onb = true; save(); track('onb_done', { ms: Date.now() - O.t0, habitudes: S.habits.length, premiere: O.checked ? 1 : 0, engage: O.commit ? 1 : 0, premium: S.premium ? 1 : 0 });
   render();
@@ -358,6 +362,9 @@ table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}t
 .ob-compte{margin-top:20px;display:flex;flex-direction:column;gap:10px}
 .ob-compte .big,.ob-compte .ghost{margin-top:0}
 .ob-g{width:100%;background:#fff;border:2px solid #e8dccb;border-radius:16px;padding:14px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink)}
+.ob-a{width:100%;background:#111;border:2px solid #111;border-radius:16px;padding:14px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff}
+.ob-al{font-size:20px;line-height:1;margin-top:-3px}
+#onb .mini .ob-a{padding:11px;font-size:15px}
 .ob-gl{width:26px;height:26px;border-radius:50%;background:#f1ece4;display:grid;place-items:center;font-weight:800;color:#4a6fd6}
 .ob-mail{display:flex;flex-direction:column;gap:8px}
 .ob-mail input{width:100%;padding:14px;border-radius:14px;border:2px solid var(--accent);font:inherit;font-size:16px;background:#fff}
