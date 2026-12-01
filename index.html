@@ -1036,10 +1036,12 @@ function drawWorld(){
 // ---------- Rivière ----------
 // L'étang est reculé vers l'intérieur de l'île et un peu réduit (02/12/2026) : la rivière a ainsi un vrai tronçon avant la cascade,
 // assez long pour y poser un pont loin du bord. ETANG_K = taille de l'étang (1 = taille d'origine).
-const ETANG_RECUL=40,ETANG_K=.7;
+// Recul par île : 105 allonge la rivière de 40 % sans plus de conflits avec les bâtiments (mesuré sur 66 îles par thème).
+// L'île Zen garde 40 : ses morceaux portent des cerisiers et un étang reculé passerait sur leurs troncs.
+let ETANG_RECULS={tropical:105,hiver:105,zen:40,espace:105},ETANG_K=.55;const etangRecul=()=>ETANG_RECULS[S.theme||'tropical']||40;
 // points du tracé (au sol) : plan d'eau, puis le long de chaque morceau, puis le bord où tombe la cascade
 function riverPts(rv,L,w){const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k],r0=rv[0],last=rv[rv.length-1];
-  const pts=[add(add(r0.g,r0.dir,-ETANG_RECUL),r0.pp,L*.95),add(add(r0.g,r0.pp,L),r0.dir,25)];
+  const pts=[add(add(r0.g,r0.dir,-etangRecul()),r0.pp,L*.95),add(add(r0.g,r0.pp,L),r0.dir,25)];
   for(const r of rv.slice(1))pts.push(add(r.g,r.pp,L));
   const e=riverEnd(last.g,last.pp,last.dir,L,w*.41);pts.push(e[0],e[1]);return pts}
 // fin de rivière (au sol) : un point encore sur le dessus, puis le bord de devant juste en dessous (là où l'eau tombe)
