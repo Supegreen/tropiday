@@ -489,20 +489,48 @@ const OBJECTIFS=[
 // l = largeur sur l'île par rapport à un bâtiment ; premium = réservée à Premium (CONCEPT.md : « décorations exclusives »).
 // l = largeur sur l'île (fraction de la largeur d'un bâtiment). Tailles revues le 01/12/2026 pour être cohérentes entre elles :
 // le banc a une assise proche de celle de la balancelle, le tonneau arrive à la taille, le parasol et la balancelle dépassent une personne.
+// Une vitrine par île (01/12/2026) : chaque décoration a une image et un nom par île (assets/deco/<île>/<id>.png).
+// Achetée une fois, elle suit la personne d'île en île sous sa forme locale (le totem devient bonhomme de neige sur la neige).
+// ile = décoration exclusive à une île : elle reste dans l'inventaire ailleurs. f0 = image d'origine (île tropicale).
+const DECO=(id,prix,l,noms,f0,plus)=>({id,prix,l,...(plus||{}),
+  get f(){const t=this.ile||S.theme||'tropical';return t==='tropical'&&f0?f0:'deco/'+t+'/'+id},
+  get nom(){return noms[this.ile||S.theme||'tropical']||noms.tropical}});
 const DECOS=[
-  {id:'rocher',f:'deco1/06',nom:'Rocher',prix:30,l:.52},
-  {id:'tonneau',f:'deco2/06',nom:'Tonneau',prix:40,l:.3},
-  {id:'panneau',f:'deco1/08',nom:'Panneau',prix:40,l:.32},
-  {id:'buisson',f:'deco1/02',nom:'Buisson fleuri',prix:50,l:.5},
-  {id:'champignons',f:'deco2/08',nom:'Champignons',prix:60,l:.46},
-  {id:'fleurs',f:'deco1/07',nom:'Massif de fleurs',prix:60,l:.5},
-  {id:'banc',f:'deco1/04',nom:'Banc',prix:80,l:.44},
-  {id:'feu',f:'deco2/04',nom:'Feu de camp',prix:100,l:.48},
-  {id:'parasol',f:'deco2/07',nom:'Parasol',prix:120,l:.72},
-  {id:'balancelle',f:'deco2/03',nom:'Balancelle',prix:150,l:.7},
-  {id:'totem',f:'deco2/05',nom:'Totem',prix:180,l:.44},
-  {id:'hamac',f:'deco2/01',nom:'Hamac',prix:250,l:.95,premium:1},
-  {id:'phare',f:'deco2/02',nom:'Phare',prix:300,l:.64,premium:1},
+  DECO('rocher',30,.52,{tropical:'Rocher',hiver:'Rocher enneigé',zen:'Pierre moussue',espace:'Météorite'},'deco1/06'),
+  DECO('tonneau',40,.3,{tropical:'Tonneau',hiver:'Tonneau givré',zen:'Jarre',espace:'Bidon'},'deco2/06'),
+  DECO('panneau',40,.32,{tropical:'Panneau',hiver:'Panneau enneigé',zen:'Plaque gravée',espace:'Balise'},'deco1/08'),
+  DECO('boite',60,.3,{tropical:'Boîte aux lettres',hiver:'Boîte aux lettres',zen:'Boîte en bambou',espace:'Boîte holographique'}),
+  DECO('buisson',50,.5,{tropical:'Buisson fleuri',hiver:'Petit sapin',zen:'Bonsaï',espace:'Plante lumineuse'},'deco1/02'),
+  DECO('champignons',60,.46,{tropical:'Champignons',hiver:'Champignons de glace',zen:'Shiitakes',espace:'Champignons fluo'},'deco2/08'),
+  DECO('fleurs',60,.5,{tropical:'Massif de fleurs',hiver:'Perce-neige',zen:'Iris et lotus',espace:'Cristaux'},'deco1/07'),
+  DECO('lampadaire',70,.3,{tropical:'Torche tiki',hiver:'Lanterne',zen:'Lanterne en papier',espace:'Lampe à plasma'}),
+  DECO('banc',80,.44,{tropical:'Banc',hiver:'Banc enneigé',zen:'Banc de pierre',espace:'Banc flottant'},'deco1/04'),
+  DECO('nichoir',80,.3,{tropical:'Nichoir',hiver:'Mangeoire',zen:'Nichoir en bambou',espace:'Nid de robots'}),
+  DECO('pont',90,.72,{tropical:'Passerelle',hiver:'Pont de rondins',zen:'Pont rouge',espace:'Passerelle'}),
+  DECO('feu',100,.48,{tropical:'Feu de camp',hiver:'Feu de camp',zen:'Brasero',espace:'Réacteur'},'deco2/04'),
+  DECO('table',110,.62,{tropical:'Table de pique-nique',hiver:'Table et chocolat chaud',zen:'Table à thé',espace:'Table de l\'espace'}),
+  DECO('parasol',120,.72,{tropical:'Parasol',hiver:'Cabane de pêche',zen:'Ombrelle',espace:'Antenne'},'deco2/07'),
+  DECO('fontaine',140,.6,{tropical:'Fontaine coquillage',hiver:'Fontaine gelée',zen:'Fontaine en bambou',espace:'Fontaine d\'étoiles'}),
+  DECO('balancelle',150,.7,{tropical:'Balancelle',hiver:'Balançoire-luge',zen:'Balancelle en bambou',espace:'Siège en apesanteur'},'deco2/03'),
+  DECO('arche',160,.62,{tropical:'Arche de fleurs',hiver:'Arche de glace',zen:'Torii',espace:'Portail lumineux'}),
+  DECO('totem',180,.44,{tropical:'Totem',hiver:'Bonhomme de neige',zen:'Lanterne de pierre',espace:'Robot'},'deco2/05'),
+  DECO('statue',200,.42,{tropical:'Statue de Motu',hiver:'Motu de glace',zen:'Motu de pierre',espace:'Motu de métal'}),
+  DECO('hamac',250,.95,{tropical:'Hamac',hiver:'Igloo',zen:'Pavillon de thé',espace:'Capsule de repos'},'deco2/01',{premium:1}),
+  DECO('phare',300,.64,{tropical:'Phare',hiver:'Phare de glace',zen:'Pagode',espace:'Fusée'},'deco2/02',{premium:1}),
+  // exclusives à une île
+  DECO('chateau',50,.5,{tropical:'Château de sable'},null,{ile:'tropical'}),
+  DECO('surf',70,.3,{tropical:'Planche de surf'},null,{ile:'tropical'}),
+  DECO('cocotier',90,.42,{tropical:'Cocotier en pot'},null,{ile:'tropical'}),
+  DECO('coffre',130,.46,{tropical:'Coffre de pirate'},null,{ile:'tropical'}),
+  DECO('pingouin',90,.36,{hiver:'Pingouin de glace'},null,{ile:'hiver'}),
+  DECO('traineau',130,.6,{hiver:'Traîneau'},null,{ile:'hiver'}),
+  DECO('patinoire',180,.8,{hiver:'Patinoire'},null,{ile:'hiver'}),
+  DECO('carillon',60,.34,{zen:'Carillon à vent'},null,{ile:'zen'}),
+  DECO('sable',130,.66,{zen:'Jardin de sable'},null,{ile:'zen'}),
+  DECO('bassin',180,.7,{zen:'Bassin à carpes'},null,{ile:'zen'}),
+  DECO('drapeau',50,.3,{espace:'Drapeau'},null,{ile:'espace'}),
+  DECO('telescope',130,.4,{espace:'Télescope'},null,{ile:'espace'}),
+  DECO('rover',180,.6,{espace:'Rover lunaire'},null,{ile:'espace'}),
 ];
 // mode test : coquillages illimités (réglage du menu démo, gardé sur l'appareil ; n'existe pas pour les testeurs)
 const riche=()=>false; // ancien mode « coquillages illimités », remplacé par le bouton « Recevoir 5 000 coquillages » du menu démo
@@ -510,11 +538,8 @@ let WT={tx:0,ty:0,sc:1},PLACE=null; // WT = passage monde → écran ; PLACE = d
 const decoDef=id=>DECOS.find(d=>d.id===id);
 const DECO_PTS=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71],[.5,0],[-.5,0]]; // points de l'assise vérifiés sur la carte du sol
 let DECO_ATTENTE=[]; // décorations possédées qui n'ont pas trouvé de place sur l'île (mis à jour à chaque dessin)
-// En attendant une version dessinée pour chaque île (BOUTIQUE-DECORS.md), une décoration ne se montre que sur les îles où elle a sa place :
-// pas de fleurs tropicales ni de parasol sur la neige. Absente de la liste = elle va partout.
-// Une décoration achetée n'est jamais perdue : elle reste dans l'inventaire et revient quand on retrouve une île qui lui convient.
-const DECO_ILES={buisson:['tropical','zen'],champignons:['tropical','zen','espace'],fleurs:['tropical','zen'],parasol:['tropical'],balancelle:['tropical','hiver','zen'],totem:['tropical'],hamac:['tropical'],phare:['tropical','hiver']};
-const decoIci=d=>!DECO_ILES[d.id]||DECO_ILES[d.id].includes(S.theme||'tropical');
+// Une décoration exclusive (ile) ne se montre que sur son île ; ailleurs elle attend dans l'inventaire, jamais perdue.
+const decoIci=d=>!d.ile||d.ile===(S.theme||'tropical');
 const decosPosees=()=>(S.decos||[]).filter(id=>!(S.decoOff||[]).includes(id)).map(id=>DECOS.find(d=>d.id===id)).filter(d=>d&&decoIci(d));
 const HABITANTS=['🐢','🦜','🦀','🐈','🐇','🦊','🦔','🐸','🐧','🦦','🦫','🐼','🐔','🐐','🐨','🦎'];
 const habImg=e=>{const i=HABITANTS.indexOf(e);return i<0?null:`assets/habitants${i<8?1:2}/0${i%8+1}.png`};
@@ -1581,7 +1606,7 @@ function shopDraw(){
   const att=DECO_ATTENTE.length;
   $('shopInfo').innerHTML=`Tu as <b>${riche()?'∞':S.shells} 🐚</b>. Tu poses chaque décoration <b>où tu veux</b> sur l'herbe de ton île. Pour la déplacer plus tard, touche-la.${att?` <b>${att}</b> décoration${att>1?'s attendent':' attend'} de la place : ton île s'agrandit à chaque semaine active.`:''}`;
   const g=$('shopGrid');g.innerHTML='';
-  {const ailleurs=DECOS.filter(d=>!decoIci(d)&&S.decos.includes(d.id)).length;if(ailleurs)$('shopInfo').innerHTML+=` <b>${ailleurs}</b> de tes décorations ${ailleurs>1?'attendent':'attend'} dans ton inventaire : ${ailleurs>1?'elles ne vont':'elle ne va'} pas avec cette île et ${ailleurs>1?'reviendront':'reviendra'} sur une île qui ${ailleurs>1?'leur':'lui'} convient.`}
+  {const ailleurs=DECOS.filter(d=>!decoIci(d)&&S.decos.includes(d.id)).length;if(ailleurs)$('shopInfo').innerHTML+=` <b>${ailleurs}</b> de tes décorations ${ailleurs>1?'attendent':'attend'} dans ton inventaire : ${ailleurs>1?'elles appartiennent':'elle appartient'} à une autre île et ${ailleurs>1?'reviendront':'reviendra'} quand tu y retourneras.`}
   for(const d of DECOS){if(!decoIci(d))continue;
     const a=S.decos.includes(d.id),off=S.decoOff.includes(d.id),att1=DECO_ATTENTE.includes(d.id),el=document.createElement('div');el.className='shop-it'+(a?' a':'');
     let bt;
