@@ -77,7 +77,11 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 @keyframes flap{from{transform:translateX(-50%) scaleY(1)}to{transform:translateX(-50%) scaleY(.88) rotate(-6deg)}}
 #world .walker.bird .wd:not(.fly){animation:perch 2.8s ease-in-out infinite}
 @keyframes perch{0%,100%{transform:translateX(-50%) rotate(0)}40%{transform:translateX(-50%) rotate(-4deg)}70%{transform:translateX(-50%) rotate(3deg)}}
-/* cascade : nappe d'eau devant la falaise, stries qui tombent, brume en bas */
+/* cascade dessinée (fall4) : les filets d'eau descendent à 3 vitesses */
+#world .fall4 .flt{animation:filet 1s linear infinite}#world .fall4 .flt.m{animation-duration:1.35s}#world .fall4 .flt.l{animation-duration:1.8s}
+@keyframes filet{to{stroke-dashoffset:-60}}
+@media (prefers-reduced-motion:reduce){#world .fall4 .flt{animation:none}}
+/* ancienne cascade (fall3) : nappe d'eau devant la falaise, stries qui tombent, brume en bas */
 /* bords doux : fondu en haut (jonction avec la rivière), en bas (dans le vide) et sur les côtés */
 #world .fall3{position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(#0000,#000 5%,#000 52%,#0000 97%),linear-gradient(90deg,#0000 2%,#000 16%,#000 84%,#0000 98%);-webkit-mask-composite:source-in;mask-image:linear-gradient(#0000,#000 5%,#000 52%,#0000 97%),linear-gradient(90deg,#0000 2%,#000 16%,#000 84%,#0000 98%);mask-composite:intersect}
 #world .fall3 i{position:absolute;inset:0;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
@@ -964,10 +968,10 @@ function drawWorld(){
     im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}`;world.appendChild(im)}
   // décorations de la boutique : posées librement sur l'herbe, une fois la carte du sol connue (voir setupAnimals et « Décorations libres »)
   // habitants : sur une carte du sol mesurée sur les images (2 niveaux séparés, sans se marcher dessus) ; les oiseaux vivent dans les arbres
-  const block=[];for(const k of cats){const sl=LAY.slots[S.place[k]];if(sl&&sl.p!=='ilot')block.push({x:sl.x,y:sl.y-6,rx:BW*.56,ry:BW*.3})}
-  for(const q of palms)block.push({x:q.x,y:q.y,rx:30,ry:16});
+  const block=[];for(const k of cats){const sl=LAY.slots[S.place[k]];if(sl&&sl.p!=='ilot')block.push({x:sl.x,y:sl.y-6,rx:BW*.56,ry:BW*.3,t:'bat'})}
+  for(const q of palms)block.push({x:q.x,y:q.y,rx:30,ry:16,t:'arbre'});
   // un emplacement encore vide reste libre : les animaux n'y entrent pas non plus
-  LAY.slots.forEach((sl,k)=>{if(typeof sl.p==='number'&&sl.p<=u&&!Object.values(S.place).includes(k))block.push({x:sl.x,y:sl.y+4,rx:BW*.62,ry:BW*.36})});
+  LAY.slots.forEach((sl,k)=>{if(typeof sl.p==='number'&&sl.p<=u&&!Object.values(S.place).includes(k))block.push({x:sl.x,y:sl.y+4,rx:BW*.62,ry:BW*.36,t:'vide'})});
   WALK.G=null;setupAnimals(world,vis,block,rv,vtrees,cats,tok);
   // caméra : cadre tout ce qui est visible (bâtiments compris), sans trop zoomer sur la petite île du départ
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of[...vis,...(calme?[LAY.islet]:[])]){const b=pieceBox(p);x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+p.w);y0=Math.min(y0,b.y-BW*.7);y1=Math.max(y1,b.y+p.h)}
@@ -1004,7 +1008,7 @@ const FBITS={};
 function ficheBits(f){if(f in FBITS)return FBITS[f];const F=FICHE(f);if(!F||!F.sol_b)return FBITS[f]=null;
   const dec=b=>{const t=atob(b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return i=>a[i>>3]>>(i&7)&1};
   return FBITS[f]={sol:dec(F.sol_b),opq:dec(F.opq_b),obs:dec(F.obs_b),haut:F.haut_b?dec(F.haut_b):null}}
-function buildWalk(vis,block){
+function buildWalk(vis,block,fin){ // fin = carte des décorations : les petits coins d'herbe sont gardés
   const C=8;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of vis){x0=Math.min(x0,p.bx);y0=Math.min(y0,p.by);x1=Math.max(x1,p.bx+p.w);y1=Math.max(y1,p.by+p.h)}
   const W=Math.ceil((x1-x0)/C),H=Math.ceil((y1-y0)/C);let m=new Uint8Array(W*H);const obs=new Uint8Array(W*H),own=new Int8Array(W*H).fill(-1),hi=new Uint8Array(W*H);
   vis.map((p,i)=>i).sort((a,b)=>landZ(vis[a])-landZ(vis[b])).forEach(i=>{const p=vis[i],F=FICHE(p.t.f),B=ficheBits(p.t.f);if(!B)return;const k=p.w/F.w;
@@ -1021,7 +1025,7 @@ function buildWalk(vis,block){
     for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,Math.ceil(cy+ry));y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(W-1,Math.ceil(cx+rx));x++)
       if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)m[y*W+x]=0}
   // les petites poches isolées (coin d'un emplacement, bout d'herbe coincé) ne servent pas : personne n'y apparaît
-  {const L1=label(m,W,H);for(let i=0;i<W*H;i++)if(m[i]&&L1.cnt[L1.lab[i]]<40)m[i]=0}
+  {const L1=label(m,W,H);for(let i=0;i<W*H;i++)if(m[i]&&L1.cnt[L1.lab[i]]<(fin?5:40))m[i]=0}
   const G={C,x0,y0,W,H,m,own,sol0,lab0:L0.lab,cnt:new Array(L0.cnt.length).fill(0)};for(let i=0;i<W*H;i++)if(m[i])G.cnt[G.lab0[i]]++;
   G.cell=(x,y)=>{const X=Math.floor((x-x0)/C),Y=Math.floor((y-y0)/C);return X<0||Y<0||X>=W||Y>=H?-1:Y*W+X};
   G.pos=c=>[x0+(c%W+.5)*C,y0+(((c/W)|0)+.5)*C];
@@ -1071,8 +1075,29 @@ function drawRiver(world,rv,H,tok){
     ${E(26,22,'none','class="rv-ripple" stroke="#ffffff" stroke-width="2.5"')}${E(26,22,'none','class="rv-ripple r2" stroke="#ffffff" stroke-width="2"')}</g>`;
   world.appendChild(sv);
   // cascade : part du bord, devant la falaise, s'élargit un peu et se perd dans le vide
-  const fw=44*rf,fh=bot-rim+170,fz=3002; // au-dessus de la rivière : le haut de la cascade recouvre la fin de la rivière
-  const f=document.createElement('div');f.className='fall3';f.style.cssText=`left:${wx-fw/2}px;top:${rim-16}px;width:${fw}px;height:${fh}px;z-index:${fz}`;f.innerHTML='<i class="sh"></i><i class="b"></i><i class="f2"></i><i class="f1"></i><i class="s"></i><i class="h"></i>';world.appendChild(f);
+  const fw=46*rf,fh=bot-rim+150,fz=3002; // au-dessus de la rivière : le haut de la cascade recouvre la fin de la rivière
+  // Cascade dessinée (01/12/2026) : une nappe qui bascule au bord, s'évase en tombant, avec des bords bleu profond,
+  // un cœur clair, des filets blancs qui descendent à plusieurs vitesses et un fondu dans le vide.
+  {const sw=fw*1.9,VH=fh/sw*100,vis2=Math.min(.82,(bot-rim+40)/fh),cid='fl'+tok;
+    const cote=(x0,x1)=>`C${x0+(x1-x0)*.1},${VH*.3} ${x0+(x1-x0)*.55},${VH*.7} ${x1},${VH}`;
+    const corps=`M32,1 Q50,-3 68,1 ${cote(68,86)} L14,${VH} C${14+18*.45},${VH*.7} ${14+18*.9},${VH*.3} 32,1 Z`;
+    const filet=(x,w,c,o,k,dash)=>`<path class="flt ${k}" d="M${x},2 C${x+(x-50)*.08},${VH*.3} ${x+(x-50)*.4},${VH*.7} ${x+(x-50)*.9},${VH}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${dash}" opacity="${o}"/>`;
+    const fs2=document.createElementNS('http://www.w3.org/2000/svg','svg');fs2.setAttribute('class','fall4');fs2.setAttribute('viewBox',`0 0 100 ${VH}`);fs2.setAttribute('preserveAspectRatio','none');
+    fs2.style.cssText=`position:absolute;left:${wx-sw/2}px;top:${rim-16}px;width:${sw}px;height:${fh}px;z-index:${fz};overflow:visible;pointer-events:none`;
+    fs2.innerHTML=`<defs>
+      <linearGradient id="${cid}g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1f6fa8"/><stop offset=".2" stop-color="#3fa2d6"/><stop offset=".4" stop-color="#84d5f3"/><stop offset=".5" stop-color="#c9f2fd"/><stop offset=".62" stop-color="#7fd2f1"/><stop offset=".82" stop-color="#3a9bd0"/><stop offset="1" stop-color="#1d679f"/></linearGradient>
+      <linearGradient id="${cid}f" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".03" stop-color="#fff"/><stop offset="${(vis2*.8).toFixed(2)}" stop-color="#fff"/><stop offset="${vis2.toFixed(2)}" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="${cid}m"><rect x="-20" y="-6" width="140" height="${VH+6}" fill="url(#${cid}f)"/></mask>
+      <filter id="${cid}b" x="-40%" y="-5%" width="180%" height="110%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <g mask="url(#${cid}m)">
+      <path d="${corps}" transform="translate(9 3)" fill="#0d2f4a" opacity=".22" filter="url(#${cid}b)"/>
+      <path d="${corps}" fill="url(#${cid}g)" stroke="#2473aa" stroke-width="1.2" stroke-opacity=".55"/>
+      ${filet(37,5,'#2f8fc4',.35,'l','26 34')}${filet(63,4,'#2f8fc4',.3,'m','22 38')}
+      ${filet(41,3,'#ffffff',.95,'r','16 44')}${filet(47,4.4,'#ffffff',.8,'m','22 38')}${filet(53,2.6,'#ffffff',1,'r','12 48')}${filet(58,3.8,'#f2fcff',.85,'l','20 40')}${filet(34,2.2,'#ffffff',.7,'m','10 50')}${filet(66,2.2,'#ffffff',.7,'l','13 47')}
+      <path d="M32,1 Q50,-3 68,1 Q60,7 50,7 Q40,7 32,1 Z" fill="#ffffff" opacity=".7"/>
+      <path d="M33,2 Q50,10 67,2" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+    </g>`;
+    world.appendChild(fs2)}
   const lip=document.createElement('div');lip.className='lip3';lip.style.cssText=`left:${wx-fw*.6}px;top:${rim-20}px;width:${fw*1.2}px;height:13px;z-index:3003`;world.appendChild(lip);
   // brume et gouttelettes dans la zone où la cascade s'efface
   for(let k=0;k<3;k++){const m=document.createElement('div');m.className='mistf';const sz=fw*(1.5+k*.55);m.style.cssText=`left:${wx-sz/2+(k-1)*fw*.35}px;top:${rim+fh*(.6+k*.09)-sz*.35}px;width:${sz}px;height:${sz*.7}px;z-index:${fz};animation-delay:${-k*1.1}s`;world.appendChild(m)}
@@ -1114,12 +1139,15 @@ function animalEl(a,bird){const e=document.createElement('div');e.className='wal
   return e}
 async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   const PD=window.PLANS_DATA,GY=LAY.GY;
-  if(rv.length){const pts=densify(riverPts(rv,LAY.RL,LAY.P[rv[0].i].w));pts.forEach((q,k)=>block.push({x:q[0],y:PD.H+q[1]*GY,rx:k===0?92:34,ry:k===0?52:20}))}
+  if(rv.length){const pts=densify(riverPts(rv,LAY.RL,LAY.P[rv[0].i].w));pts.forEach((q,k)=>block.push({x:q[0],y:PD.H+q[1]*GY,rx:k===0?92:34,ry:k===0?52:20,t:k===0?'etang':'eau'}))}
   // G0 = le sol sans les décorations : c'est lui qui dit où l'on a le droit d'en poser une.
-  const G0=buildWalk(vis,block);WALK.G0=G0;
+  // Les animaux gardent leurs distances (ils tournent autour des choses) ; une décoration, elle, peut se poser tout près :
+  // on serre donc chaque obstacle au plus juste (socle du bâtiment, tronc du palmier, bord de l'eau) et on garde les petits coins d'herbe.
+  const SERRE={bat:[BW*.5,BW*.27],vide:[BW*.5,BW*.27],arbre:[15,9],etang:[78,44],eau:[25,15]};
+  const G0=buildWalk(vis,block.map(b=>SERRE[b.t]?{...b,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b),true);WALK.G0=G0;
   const poses=decoLayout(G0);decoDraw(world,G0,poses);
   // G = le sol des animaux : les décorations posées en sont retirées, avec une petite marge, pour qu'aucun animal ne marche dessus.
-  const G=poses.length?buildWalk(vis,[...block,...poses.map(p=>({x:p.x,y:p.y,rx:p.rx*1.15+8,ry:p.ry*1.2+6}))]):G0;
+  const G=buildWalk(vis,[...block,...poses.map(p=>({x:p.x,y:p.y,rx:p.rx*1.15+8,ry:p.ry*1.2+6}))]); // toujours la carte des animaux (obstacles larges), jamais celle des décorations
   // niveaux : « haut » = la zone qui contient le plus haut emplacement de la colline ; « bas » = la plus grande des autres zones
   const top=LAY.slots.filter(s=>s.p===0).reduce((a,b)=>b.y<a.y?b:a),hc=G.near(top.x,top.y,n=>G.lab0[n]>0),hautId=hc>=0?G.lab0[hc]:0,lv={};
   if(hautId&&G.cnt[hautId]>25)lv.haut=hautId;let bid=0;G.cnt.forEach((n,id)=>{if(id&&id!==hautId&&n>25&&(!bid||n>G.cnt[bid]))bid=id});if(bid)lv.bas=bid;
@@ -1458,11 +1486,11 @@ render();
 //  - sa profondeur est celle de son pied, comme pour les arbres et les animaux : ce qui est plus bas à l'écran passe devant ;
 //  - une fois posée, son assise est retirée du sol des animaux : ils la contournent.
 // Les positions sont gardées dans S.decoPos, pour l'île en cours (S.decoLay). Si l'île change (autre thème, autre forme), on les replace.
-function decoFoot(d){const w=BW*d.l;return{w,rx:Math.max(20,w*.4),ry:Math.max(11,w*.2)}}
+function decoFoot(d){const w=BW*d.l;return{w,rx:Math.max(16,w*.34),ry:Math.max(9,w*.17)}}
 function decoFits(G,d,x,y,autres){
   const f=decoFoot(d);
   for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx,y+b*f.ry);if(c<0||!G.m[c])return false}
-  for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.85)return false}
+  for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
   return true}
 // meilleure place libre : loin des autres décorations, plutôt vers l'avant et le centre de l'île
 function decoAuto(G,d,autres,pres){
@@ -1492,8 +1520,8 @@ function decoDraw(world,G,poses){
   // zones où l'on peut la poser : une carte vert clair, floutée, sous les objets
   const cv=document.createElement('canvas');cv.width=G.W;cv.height=G.H;cv.className='deco-zone';
   cv.style.cssText=`left:${G.x0}px;top:${G.y0}px;width:${G.W*G.C}px;height:${G.H*G.C}px`;
-  const cx=cv.getContext('2d');cx.fillStyle='#d6ffe2';let libres=0;
-  for(let c=0;c<G.W*G.H;c++){if(!G.m[c])continue;const[x,y]=G.pos(c);if(decoFits(G,d,x,y,poses)){cx.fillRect(c%G.W-1,((c/G.W)|0)-.5,3,2);libres++}}
+  const cx=cv.getContext('2d'),zf=decoFoot(d);cx.fillStyle='#d6ffe2';let libres=0;
+  for(let c=0;c<G.W*G.H;c++){if(!G.m[c])continue;const[x,y]=G.pos(c);if(decoFits(G,d,x,y,poses)){cx.beginPath();cx.ellipse(c%G.W+.5,((c/G.W)|0)+.5,zf.rx/G.C+.6,zf.ry/G.C+.6,0,0,7);cx.fill();libres++}}
   world.appendChild(cv);PLACE.libres=libres;
   const im=document.createElement('img');im.className='deco fant';im.id='decoFant';im.src='assets/'+d.f+'.png';im.alt=d.nom;world.appendChild(im);
   const om=document.createElement('div');om.className='deco-ombre';om.id='decoOmbre';world.appendChild(om);
