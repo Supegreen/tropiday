@@ -492,7 +492,11 @@ const OBJECTIFS=[
 // Une vitrine par île (01/12/2026) : chaque décoration a une image et un nom par île (assets/deco/<île>/<id>.png).
 // Achetée une fois, elle suit la personne d'île en île sous sa forme locale (le totem devient bonhomme de neige sur la neige).
 // ile = décoration exclusive à une île : elle reste dans l'inventaire ailleurs. f0 = image d'origine (île tropicale).
-const DECO=(id,prix,l,noms,f0,plus)=>({id,prix,l,...(plus||{}),
+const DECO_T={tropical:{arche:0.67,boite:0.268,chateau:0.497,cocotier:0.531,coffre:0.432,fontaine:0.584,lampadaire:0.181,nichoir:0.308,pont:0.692,statue:0.327,surf:0.388,table:0.562},hiver:{arche:0.704,balancelle:0.74,banc:0.443,boite:0.238,buisson:0.447,champignons:0.383,feu:0.465,fleurs:0.444,fontaine:0.584,hamac:0.811,lampadaire:0.319,nichoir:0.318,panneau:0.325,parasol:0.638,patinoire:0.854,phare:0.616,pingouin:0.304,pont:0.692,rocher:0.493,statue:0.364,table:0.562,tonneau:0.281,totem:0.515,traineau:0.584},zen:{arche:0.561,balancelle:0.895,banc:0.443,bassin:0.692,boite:0.25,buisson:0.441,carillon:0.296,champignons:0.461,feu:0.465,fleurs:0.423,fontaine:0.584,hamac:0.797,lampadaire:0.292,nichoir:0.309,panneau:0.404,parasol:0.7,phare:0.77,pont:0.692,rocher:0.398,sable:0.638,statue:0.383,table:0.562,tonneau:0.294,totem:0.531},espace:{arche:0.626,balancelle:0.834,banc:0.443,boite:0.278,buisson:0.437,champignons:0.401,drapeau:0.387,feu:0.465,fleurs:0.458,fontaine:0.584,hamac:0.692,lampadaire:0.352,nichoir:0.485,panneau:0.333,parasol:0.458,phare:0.68,pont:0.692,rocher:0.412,rover:0.605,statue:0.325,table:0.562,telescope:0.416,tonneau:0.351,totem:0.572}}; // écrit par outils/tailles-deco.js
+// l = largeur sur l'île (fraction de la largeur d'un bâtiment). Elle dépend de l'image : DECO_T donne la largeur de chaque image par île,
+// calculée pour que chaque objet ait sa taille réelle (un lampadaire fait la moitié d'une cabane, pas sa hauteur). l0 = images d'origine.
+const DECO=(id,prix,l0,noms,f0,plus)=>({id,prix,...(plus||{}),
+  get l(){const t=this.ile||S.theme||'tropical';return t==='tropical'&&f0?l0:(DECO_T[t]&&DECO_T[t][id])||l0},
   get f(){const t=this.ile||S.theme||'tropical';return t==='tropical'&&f0?f0:'deco/'+t+'/'+id},
   get nom(){return noms[this.ile||S.theme||'tropical']||noms.tropical}});
 const DECOS=[
