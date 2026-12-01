@@ -713,12 +713,15 @@ function layout(seed){
   const st=TH.starts[0],s0=700/st.w,pr=Math.floor(R()*PD.PLANS.length),pm=R()<.5,F=S.forme,plan=PD.PLANS[F?F.i:pr],mir=F?F.mir:pm; // S.forme = choix forcé par la démo
   const P=[{t:st,k:s0,w:st.w*s0,h:st.h*s0,bx:-(st.cx||.5)*st.w*s0,by:-(st.cy||.4)*st.h*s0,z:PD.START_Z,flip:false}];
   const rf=TH.ring||1; // anneau resserré pour les thèmes aux pièces plus fines
-  for(let[id,x0,y,f0]of arrivalOrder(plan.p,R)){x0*=rf;y=PD.H+(y-PD.H)*rf;
+  for(let[id,x0,y,f0,r0,d0]of arrivalOrder(plan.p,R)){x0*=rf;y=PD.H+(y-PD.H)*rf;
     // pièce tropicale de la même forme, ou pièce du thème mise à la même taille
     const g=PD.SPR[id],tt=TH===THEMES.tropical?TERRES.find(t=>t.f==='terres/'+id):TH.T[id==='05'&&TH.T.length>2?2:1];
     const k=TH===THEMES.tropical?1:g.w/tt.w,w=tt.w*k,h=tt.h*k,cx=TH===THEMES.tropical?g.cx:.5,cy=TH===THEMES.tropical?g.cy:(tt.sy||.32);
     const x=mir?-x0:x0,flip=mir?!f0:!!f0;
-    P.push({t:tt,k,w,h,bx:x-(flip?1-cx:cx)*w,by:y-cy*h,z:y,flip,sx:x,sy:y});
+    // morceau de côté collé à la colline (d = 0 ou 4) : monté de 30 pour être au niveau de la terrasse de l'île de départ (01/12/2026)
+    // seul le dessin monte : l'ordre de dessin (z) ne change pas
+    const lift=TH===THEMES.tropical&&r0===1&&(d0===0||d0===4)?30:0;
+    P.push({t:tt,k,w,h,bx:x-(flip?1-cx:cx)*w,by:y-lift-cy*h,z:y,flip,sx:x,sy:y-lift});
   }
   // emplacements : 3 sur l'île de départ, puis 1 au centre du dessus de chaque morceau
   const slots0=st.slots.map(s=>({x:P[0].bx+s[0]*P[0].w,y:P[0].by+s[1]*P[0].h,p:0}));
@@ -825,14 +828,18 @@ function layout(seed){
 // Ordre d'arrivée des morceaux : au hasard (graine), mais la forme finale reste celle du plan choisi.
 // Les morceaux vont par paires symétriques (gauche/droite) et chacun doit toucher un morceau déjà posé
 // (anneau 1 = touche la colline ; anneau 2 ou 3 = touche un morceau posé).
+// L'île grandit par l'avant : d'abord les morceaux de devant, puis les côtés, puis l'arrière (01/12/2026).
+// Un morceau seul sur le côté ou derrière la colline paraît mal raccordé (ou caché) : il arrive après ses voisins de devant.
 function arrivalOrder(p,R){
   const PD=window.PLANS_DATA,mirD=d=>(12-d)%8,units=[],seen=new Set();
   p.forEach((q,i)=>{if(seen.has(i))return;seen.add(i);const j=p.findIndex((o,k)=>!seen.has(k)&&o[4]===q[4]&&o[5]===mirD(q[5])&&mirD(q[5])!==q[5]);
     if(j>=0){seen.add(j);units.push(R()<.5?[q,p[j]]:[p[j],q])}else units.push([q])});
   const near=(a,b)=>Math.hypot(a[1]-b[1],(a[2]-b[2])*1.8)<400;
   const out=[];while(units.length){
-    const ok=units.filter(u=>u.every(q=>q[4]===1||out.some(o=>near(o,q))));
-    const pick=(ok.length?ok:units)[Math.floor(R()*(ok.length||units.length))];units.splice(units.indexOf(pick),1);out.push(...pick)}
+    const ok0=units.filter(u=>u.every(q=>q[4]===1||out.some(o=>near(o,q)))),pool=ok0.length?ok0:units;
+    const rang=u=>Math.max(...u.map(q=>q[4]>1?0:q[5]>=1&&q[5]<=3?0:q[5]===0||q[5]===4?1:q[5]===6?3:2));
+    const best=Math.min(...pool.map(rang)),ok=pool.filter(u=>rang(u)===best);
+    const pick=ok[Math.floor(R()*ok.length)];units.splice(units.indexOf(pick),1);out.push(...pick)}
   return out}
 // pièce : coin haut-gauche du sprite
 const pieceBox=p=>({x:p.bx,y:p.by});

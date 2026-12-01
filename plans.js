@@ -30,7 +30,9 @@
     '02': { w: 404, h: 290, cx: .49, cy: .31 }, '03': { w: 399, h: 284, cx: .52, cy: .36 },
     '04': { w: 452, h: 291, cx: .48, cy: .3 }, '05': { w: 404, h: 267, cx: .5, cy: .28 }, '01': { w: 217, h: 202, cx: .47, cy: .3 },
   };
-  const START_Z = H * 0.9; // la colline est dessinée après les morceaux de l'arrière, avant ceux de l'avant
+  // la colline est dessinée après les morceaux de l'arrière ET des côtés (d = 0 et 4), avant ceux de l'avant :
+  // un morceau de côté passe sous le bord de la terrasse, au lieu de couvrir la falaise avec son rebord (01/12/2026)
+  const START_Z = H * 1.05;
   const out = { PLANS, SPR, H, RING, START_Z, pos };
   if (typeof module !== 'undefined') module.exports = out; else window.PLANS_DATA = out;
 })();
