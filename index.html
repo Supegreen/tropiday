@@ -500,7 +500,7 @@ const OBJECTIFS=[
 // Une vitrine par île (01/12/2026) : chaque décoration a une image et un nom par île (assets/deco/<île>/<id>.png).
 // Achetée une fois, elle suit la personne d'île en île sous sa forme locale (le totem devient bonhomme de neige sur la neige).
 // ile = décoration exclusive à une île : elle reste dans l'inventaire ailleurs. f0 = image d'origine (île tropicale).
-const DECO_T={tropical:{arche:0.67,boite:0.268,chateau:0.497,cocotier:0.531,coffre:0.432,fontaine:0.584,lampadaire:0.181,nichoir:0.308,pont:0.692,statue:0.327,surf:0.388,table:0.562},hiver:{arche:0.704,balancelle:0.74,banc:0.443,boite:0.238,buisson:0.447,champignons:0.383,feu:0.465,fleurs:0.444,fontaine:0.584,hamac:0.811,lampadaire:0.319,nichoir:0.318,panneau:0.325,parasol:0.638,patinoire:0.854,phare:0.616,pingouin:0.304,pont:0.692,rocher:0.493,statue:0.364,table:0.562,tonneau:0.281,totem:0.515,traineau:0.584},zen:{arche:0.561,balancelle:0.895,banc:0.443,bassin:0.692,boite:0.25,buisson:0.441,carillon:0.296,champignons:0.461,feu:0.465,fleurs:0.423,fontaine:0.584,hamac:0.797,lampadaire:0.292,nichoir:0.309,panneau:0.404,parasol:0.7,phare:0.77,pont:0.692,rocher:0.398,sable:0.638,statue:0.383,table:0.562,tonneau:0.294,totem:0.531},espace:{arche:0.626,balancelle:0.834,banc:0.443,boite:0.278,buisson:0.437,champignons:0.401,drapeau:0.387,feu:0.465,fleurs:0.458,fontaine:0.584,hamac:0.692,lampadaire:0.352,nichoir:0.485,panneau:0.333,parasol:0.458,phare:0.68,pont:0.692,rocher:0.412,rover:0.605,statue:0.325,table:0.562,telescope:0.416,tonneau:0.351,totem:0.572}}; // écrit par outils/tailles-deco.js
+const DECO_T={tropical:{arche:0.67,boite:0.268,chateau:0.497,cocotier:0.531,coffre:0.432,fontaine:0.584,lampadaire:0.181,nichoir:0.308,pont:0.53,statue:0.327,surf:0.388,table:0.562},hiver:{arche:0.704,balancelle:0.74,banc:0.443,boite:0.238,buisson:0.447,champignons:0.383,feu:0.465,fleurs:0.444,fontaine:0.584,hamac:0.811,lampadaire:0.319,nichoir:0.318,panneau:0.325,parasol:0.638,patinoire:0.854,phare:0.616,pingouin:0.304,pont:0.53,rocher:0.493,statue:0.364,table:0.562,tonneau:0.281,totem:0.515,traineau:0.584},zen:{arche:0.561,balancelle:0.895,banc:0.443,bassin:0.692,boite:0.25,buisson:0.441,carillon:0.296,champignons:0.461,feu:0.465,fleurs:0.423,fontaine:0.584,hamac:0.797,lampadaire:0.292,nichoir:0.309,panneau:0.404,parasol:0.7,phare:0.77,pont:0.53,rocher:0.398,sable:0.638,statue:0.383,table:0.562,tonneau:0.294,totem:0.531},espace:{arche:0.626,balancelle:0.834,banc:0.443,boite:0.278,buisson:0.437,champignons:0.401,drapeau:0.387,feu:0.465,fleurs:0.458,fontaine:0.584,hamac:0.692,lampadaire:0.352,nichoir:0.485,panneau:0.333,parasol:0.458,phare:0.68,pont:0.53,rocher:0.412,rover:0.605,statue:0.325,table:0.562,telescope:0.416,tonneau:0.351,totem:0.572}}; // écrit par outils/tailles-deco.js
 // l = largeur sur l'île (fraction de la largeur d'un bâtiment). Elle dépend de l'image : DECO_T donne la largeur de chaque image par île,
 // calculée pour que chaque objet ait sa taille réelle (un lampadaire fait la moitié d'une cabane, pas sa hauteur). l0 = images d'origine.
 const DECO=(id,prix,l0,noms,f0,plus)=>({id,prix,...(plus||{}),
@@ -1034,9 +1034,12 @@ function drawWorld(){
   for(const k in CATS){const s=LAY.slots[S.place[k]]||{x:0,y:0};CATS[k].x=(tx+s.x*sc)/W*100;CATS[k].y=(ty+(s.y-BW*.35)*sc)/Hh*100}
 }
 // ---------- Rivière ----------
+// L'étang est reculé vers l'intérieur de l'île et un peu réduit (02/12/2026) : la rivière a ainsi un vrai tronçon avant la cascade,
+// assez long pour y poser un pont loin du bord. ETANG_K = taille de l'étang (1 = taille d'origine).
+const ETANG_RECUL=40,ETANG_K=.7;
 // points du tracé (au sol) : plan d'eau, puis le long de chaque morceau, puis le bord où tombe la cascade
 function riverPts(rv,L,w){const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k],r0=rv[0],last=rv[rv.length-1];
-  const pts=[add(add(r0.g,r0.dir,-40),r0.pp,L*.95),add(add(r0.g,r0.pp,L),r0.dir,25)];
+  const pts=[add(add(r0.g,r0.dir,-ETANG_RECUL),r0.pp,L*.95),add(add(r0.g,r0.pp,L),r0.dir,25)];
   for(const r of rv.slice(1))pts.push(add(r.g,r.pp,L));
   const e=riverEnd(last.g,last.pp,last.dir,L,w*.41);pts.push(e[0],e[1]);return pts}
 // fin de rivière (au sol) : un point encore sur le dessus, puis le bord de devant juste en dessous (là où l'eau tombe)
@@ -1118,7 +1121,7 @@ function drawRiver(world,rv,H,tok){
   sv.setAttribute('class','river');sv.setAttribute('viewBox',`${x0} ${H+y0*GY} ${x1-x0} ${(y1-y0)*GY}`);sv.setAttribute('preserveAspectRatio','none');
   sv.style.cssText=`position:absolute;left:${x0}px;top:${H+y0*GY}px;width:${x1-x0}px;height:${(y1-y0)*GY}px;z-index:3000;overflow:visible;pointer-events:none`;
   const P=(w,c,ex='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w*rf}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
-  const E=(rx,ry,f,ex='')=>`<ellipse cx="${P0[0]}" cy="${P0[1]}" rx="${rx*rf}" ry="${ry*rf}" fill="${f}" ${ex}/>`;
+  const E=(rx,ry,f,ex='')=>`<ellipse cx="${P0[0]}" cy="${P0[1]}" rx="${rx*rf*ETANG_K}" ry="${ry*rf*ETANG_K}" fill="${f}" ${ex}/>`;
   sv.innerHTML=`<defs>
     <filter id="${id}w" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="${tok%50}"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="${id}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
@@ -1196,11 +1199,11 @@ function animalEl(a,bird){const e=document.createElement('div');e.className='wal
 async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   const PD=window.PLANS_DATA,GY=LAY.GY;
   WALK.riv=[];
-  if(rv.length){const pts=densify(riverPts(rv,LAY.RL,LAY.P[rv[0].i].w));WALK.riv=pts.map(q=>[q[0],PD.H+q[1]*GY]);pts.forEach((q,k)=>block.push({x:q[0],y:PD.H+q[1]*GY,rx:k===0?92:34,ry:k===0?52:20,t:k===0?'etang':'eau'}))}
+  if(rv.length){const pts=densify(riverPts(rv,LAY.RL,LAY.P[rv[0].i].w));WALK.riv=pts.map(q=>[q[0],PD.H+q[1]*GY]);pts.forEach((q,k)=>block.push({x:q[0],y:PD.H+q[1]*GY,rx:k===0?92*ETANG_K:34,ry:k===0?52*ETANG_K:20,t:k===0?'etang':'eau'}))}
   // G0 = le sol sans les décorations : c'est lui qui dit où l'on a le droit d'en poser une.
   // Les animaux gardent leurs distances (ils tournent autour des choses) ; une décoration, elle, peut se poser tout près :
   // on serre donc chaque obstacle au plus juste (socle du bâtiment, tronc du palmier, bord de l'eau) et on garde les petits coins d'herbe.
-  const SERRE={bat:[BW*.5,BW*.27],vide:[BW*.5,BW*.27],arbre:[15,9],etang:[78,44],eau:[25,15]};
+  const SERRE={bat:[BW*.5,BW*.27],vide:[BW*.5,BW*.27],arbre:[15,9],etang:[78*ETANG_K,44*ETANG_K],eau:[25,15]};
   const G0=buildWalk(vis,block.map(b=>SERRE[b.t]?{...b,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b),true);WALK.G0=G0;
   WALK.G0P=buildWalk(vis,block.filter(b=>b.t!=='eau').map(b=>SERRE[b.t]?{...b,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b),true);
   const poses=decoLayout(G0);decoDraw(world,G0,poses);
@@ -1625,7 +1628,7 @@ function placePoint(e){const r=vp.getBoundingClientRect(),px=e.clientX-r.left,py
   return[((px-Z.x)/Z.s-WT.tx)/WT.sc,((py-Z.y)/Z.s-WT.ty)/WT.sc]}
 function placeMove(e){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;let[x,y]=placePoint(e);
   // le pont s'aimante à la rivière : dès qu'on l'approche, il se pose pile au-dessus de l'eau
-  if(d.id==='pont'){let bd=75,q=null;for(const p of WALK.riv||[]){const dd=Math.hypot(p[0]-x,(p[1]-y)*1.6);if(dd<bd&&decoFits(G,d,p[0],p[1],PLACE.autres||[])){bd=dd;q=p}}if(q){x=q[0];y=q[1]}}
+  if(d.id==='pont'){let bd=75,q=null;const RR=WALK.riv||[];for(const p of RR.slice(0,Math.ceil(RR.length*.8))){const dd=Math.hypot(p[0]-x,(p[1]-y)*1.6);if(dd<bd&&decoFits(G,d,p[0],p[1],PLACE.autres||[])){bd=dd;q=p}}if(q){x=q[0];y=q[1]}}
   PLACE.x=x;PLACE.y=y;
   PLACE.ok=decoFits(G,d,x,y,PLACE.autres||[]);if(PLACE.ok){PLACE.lx=x;PLACE.ly=y}placeShow()}
 // au lâcher : si l'endroit n'est pas bon, elle glisse vers la place libre la plus proche (ou revient où elle était)
