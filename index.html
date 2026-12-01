@@ -483,19 +483,21 @@ const OBJECTIFS=[
 ];
 // Boutique de décorations : les coquillages servent à ça (CONCEPT.md §3). Une décoration se pose sur un emplacement encore libre de l'île.
 // l = largeur sur l'île par rapport à un bâtiment ; premium = réservée à Premium (CONCEPT.md : « décorations exclusives »).
+// l = largeur sur l'île (fraction de la largeur d'un bâtiment). Tailles revues le 01/12/2026 pour être cohérentes entre elles :
+// le banc a une assise proche de celle de la balancelle, le tonneau arrive à la taille, le parasol et la balancelle dépassent une personne.
 const DECOS=[
-  {id:'rocher',f:'deco1/06',nom:'Rocher',prix:30,l:.62},
-  {id:'tonneau',f:'deco2/06',nom:'Tonneau',prix:40,l:.42},
-  {id:'panneau',f:'deco1/08',nom:'Panneau',prix:40,l:.4},
-  {id:'buisson',f:'deco1/02',nom:'Buisson fleuri',prix:50,l:.62},
-  {id:'champignons',f:'deco2/08',nom:'Champignons',prix:60,l:.62},
-  {id:'fleurs',f:'deco1/07',nom:'Massif de fleurs',prix:60,l:.66},
-  {id:'banc',f:'deco1/04',nom:'Banc',prix:80,l:.62},
-  {id:'feu',f:'deco2/04',nom:'Feu de camp',prix:100,l:.58},
+  {id:'rocher',f:'deco1/06',nom:'Rocher',prix:30,l:.52},
+  {id:'tonneau',f:'deco2/06',nom:'Tonneau',prix:40,l:.3},
+  {id:'panneau',f:'deco1/08',nom:'Panneau',prix:40,l:.32},
+  {id:'buisson',f:'deco1/02',nom:'Buisson fleuri',prix:50,l:.5},
+  {id:'champignons',f:'deco2/08',nom:'Champignons',prix:60,l:.46},
+  {id:'fleurs',f:'deco1/07',nom:'Massif de fleurs',prix:60,l:.5},
+  {id:'banc',f:'deco1/04',nom:'Banc',prix:80,l:.44},
+  {id:'feu',f:'deco2/04',nom:'Feu de camp',prix:100,l:.48},
   {id:'parasol',f:'deco2/07',nom:'Parasol',prix:120,l:.72},
   {id:'balancelle',f:'deco2/03',nom:'Balancelle',prix:150,l:.7},
-  {id:'totem',f:'deco2/05',nom:'Totem',prix:180,l:.46},
-  {id:'hamac',f:'deco2/01',nom:'Hamac',prix:250,l:.9,premium:1},
+  {id:'totem',f:'deco2/05',nom:'Totem',prix:180,l:.44},
+  {id:'hamac',f:'deco2/01',nom:'Hamac',prix:250,l:.95,premium:1},
   {id:'phare',f:'deco2/02',nom:'Phare',prix:300,l:.64,premium:1},
 ];
 // mode test : coquillages illimités (réglage du menu démo, gardé sur l'appareil ; n'existe pas pour les testeurs)
