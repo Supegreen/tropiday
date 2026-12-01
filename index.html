@@ -934,7 +934,7 @@ function layout(seed){
   // petite île flottante réservée au Calme / méditation : à côté de l'île complète, du côté choisi par la graine
   const IL=TH.ilot||ILOT_TROP,ik=320/IL.w,maxX=Math.max(...P.slice(1).map(p=>Math.abs(p.sx)+p.w/2)),side=R()<.5?-1:1;
   const ix=side*(maxX+230),iy=PD.H-150;
-  const islet={t:IL,k:ik,w:IL.w*ik,h:IL.h*ik,bx:ix-IL.sx*IL.w*ik,by:iy-IL.sy*IL.h*ik,z:iy,side,dx:IL.sx*IL.w*ik};
+  const islet={t:IL,k:ik,w:IL.w*ik,h:IL.h*ik,bx:ix-IL.sx*IL.w*ik,by:iy-IL.sy*IL.h*ik,z:iy,side,dx:IL.sx*IL.w*ik,dy:IL.sy*IL.h*ik};
   slots.push({x:ix,y:iy,p:'ilot'});
   // jonctions entre morceaux voisins (pour les adoucir) : milieu des deux dessus, un peu vers le centre
   const J=[];for(let i=1;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.sx-b.sx,(a.sy-b.sy)*1.8);
@@ -976,8 +976,11 @@ function drawWorld(){
   const isl=LAY.slots.findIndex(s=>s.p==='ilot'),free=LAY.slots.map((s,i)=>i).filter(i=>typeof LAY.slots[i].p==='number'&&LAY.slots[i].p<=u);
   for(const k in S.place)if(!cats.includes(k)||(k==='calme')!==(S.place[k]===isl)||!LAY.slots[S.place[k]]||LAY.slots[S.place[k]].p>u)delete S.place[k];
   if(calme)S.place.calme=isl;
-  // l'îlot flottant se tient tout près du bord de l'île telle qu'elle est aujourd'hui (et s'écarte quand elle grandit)
-  {const I=LAY.islet,bord=Math.max(...LAY.P.slice(0,u+1).map(p=>I.side>0?p.bx+p.w:-p.bx)),ix=I.side*(bord+I.w*.5-34);I.bx=ix-I.dx;if(LAY.slots[isl])LAY.slots[isl].x=ix}
+  // L'îlot flottant se place par rapport à l'île telle qu'elle est aujourd'hui, à l'un des deux endroits choisis par l'utilisateur (02/12/2026) :
+  // en haut à gauche de l'île, ou en bas un peu à droite (selon la graine). Jamais sur le côté, où il sortait de l'écran.
+  {const I=LAY.islet,V=LAY.P.slice(0,u+1),x0=Math.min(...V.map(p=>p.bx)),x1=Math.max(...V.map(p=>p.bx+p.w)),y0=Math.min(...V.map(p=>p.by)),y1=Math.max(...V.map(p=>p.by+p.h));
+    const haut=I.side<0,ix=haut?x0+I.w*.2:(x0+x1)/2+I.w*.55,by=haut?y0+70-I.h:y1+I.h*.04;
+    I.bx=ix-I.dx;I.by=by;I.z=haut?-900:by+I.dy;if(LAY.slots[isl]){LAY.slots[isl].x=ix;LAY.slots[isl].y=by+I.dy}}
   for(const k of cats)if(S.place[k]===undefined){const libres=free.filter(i=>!Object.values(S.place).includes(i));if(libres.length)S.place[k]=libres[Math.floor(Math.random()*libres.length)]}
   world.innerHTML='';
   // une image de terre + sa copie « végétation » qui ondule au vent
@@ -1192,7 +1195,8 @@ function animalEl(a,bird){const e=document.createElement('div');e.className='wal
   return e}
 async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   const PD=window.PLANS_DATA,GY=LAY.GY;
-  if(rv.length){const pts=densify(riverPts(rv,LAY.RL,LAY.P[rv[0].i].w));pts.forEach((q,k)=>block.push({x:q[0],y:PD.H+q[1]*GY,rx:k===0?92:34,ry:k===0?52:20,t:k===0?'etang':'eau'}))}
+  WALK.riv=[];
+  if(rv.length){const pts=densify(riverPts(rv,LAY.RL,LAY.P[rv[0].i].w));WALK.riv=pts.map(q=>[q[0],PD.H+q[1]*GY]);pts.forEach((q,k)=>block.push({x:q[0],y:PD.H+q[1]*GY,rx:k===0?92:34,ry:k===0?52:20,t:k===0?'etang':'eau'}))}
   // G0 = le sol sans les décorations : c'est lui qui dit où l'on a le droit d'en poser une.
   // Les animaux gardent leurs distances (ils tournent autour des choses) ; une décoration, elle, peut se poser tout près :
   // on serre donc chaque obstacle au plus juste (socle du bâtiment, tronc du palmier, bord de l'eau) et on garde les petits coins d'herbe.
@@ -1571,7 +1575,12 @@ function decoLayout(G){
     const f=decoFoot(d);out.push({d,x:p.x,y:p.y,rx:f.rx,ry:f.ry})}
   DECO_ATTENTE=attente;if(change)save();
   return out}
-function decoStyle(im,G,d,x,y){const f=decoFoot(d),c=G.cell(x,y);
+// Sens du pont : chaque image est dessinée dans une diagonale (+1 = du haut-gauche vers le bas-droite, -1 = l'autre).
+// Près de la rivière, on retourne l'image si besoin pour que le pont la traverse au lieu de la longer.
+const PONT_SENS={tropical:-1,hiver:1,zen:1,espace:-1};
+function pontRetourne(x,y){const R=WALK.riv||[];let k=-1,bd=130;R.forEach((q,i)=>{const dd=Math.hypot(q[0]-x,(q[1]-y)*1.6);if(dd<bd){bd=dd;k=i}});if(k<0)return false;
+  const a=R[Math.max(0,k-3)],b=R[Math.min(R.length-1,k+3)],t=(b[0]-a[0])*(b[1]-a[1]);if(Math.abs(t)<1)return false;return(t>0?-1:1)!==(PONT_SENS[S.theme||'tropical']||1)}
+function decoStyle(im,G,d,x,y){const f=decoFoot(d),c=G.cell(x,y);if(d.id==='pont')im.style.scale=pontRetourne(x,y)?'-1 1':'';
   im.style.left=(x-f.w/2)+'px';im.style.width=f.w+'px';im.style.bottom=-(y+f.ry*.75)+'px';
   im.style.zIndex=depthZ(y,c>=0&&isBack(G.own[c]))}
 function decoDraw(world,G,poses){
