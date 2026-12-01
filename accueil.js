@@ -182,11 +182,11 @@ const ECRANS = [
     bind: (box, go, redraw) => { const au = box.querySelector('#obAutre'); if (au) au.onclick = () => { O.facile = ((O.facile || 0) + 1) % ((FACILES[O.goals[0]] || []).length + 1); O.facileN = (O.facileN || 0) + 1; redraw(); };
       box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; if (i === 0) return toast('Celle-ci, on la garde, mais tu peux la changer avec « Une autre idée facile » 😉'); O.picks = O.picks.includes(i) ? O.picks.filter(x => x !== i) : [...O.picks, i].sort(); redraw(); }); },
     cta: 'Ça me va', rep: () => O.picks.length + (O.facile ? '/facile' + O.facile : '') },
-  { id: 'premiere', face: () => O.checked ? 'content' : 'curieux', say: () => O.checked ? 'Bravo ! Ton premier bâtiment est construit ! 🎉' : 'Et si tu faisais la première <b>maintenant</b> ?',
-    body: () => { const s = obSuggestions()[0], c = CATS[s.cat]; return `<h1>${O.checked ? 'C\'est parti !' : 'Ta toute première habitude'}</h1><p>${O.checked ? 'Tu viens de gagner tes 5 premiers coquillages. Continue jour après jour et ton bâtiment grandira.' : 'Fais-la tout de suite, ou coche-la si c\'est déjà fait aujourd\'hui.'}</p>
-      <div class="ob-first${O.checked ? ' done' : ''}"><div class="ob-stage">${O.checked ? `<img class="ob-bat" src="assets/bat/${BAT_DIR[s.cat]}/02.png" alt=""><span class="ob-plus">+5 🐚</span>` : `<span class="ob-empty">${c.ic}</span>`}</div>
+  { id: 'premiere', face: () => O.checked ? 'content' : 'curieux', say: () => O.checked ? 'Bravo ! Ton premier chantier est lancé ! 🎉' : 'Et si tu faisais la première <b>maintenant</b> ?',
+    body: () => { const s = obSuggestions()[0], c = CATS[s.cat]; return `<h1>${O.checked ? 'C\'est parti !' : 'Ta toute première habitude'}</h1><p>${O.checked ? 'Tu viens de gagner tes 5 premiers coquillages. Tu verras ton bâtiment se construire en arrivant sur ton île.' : 'Fais-la tout de suite, ou coche-la si c\'est déjà fait aujourd\'hui.'}</p>
+      <div class="ob-first${O.checked ? ' done' : ''}"><div class="ob-stage">${O.checked ? `<img class="ob-bat" src="assets/bat/${BAT_DIR[s.cat]}/01.png" alt=""><span class="ob-plus">+5 🐚</span>` : `<span class="ob-empty">${c.ic}</span>`}</div>
       <div class="ob-row"><div><b>${s.name}</b><small>${c.bat}</small></div><button class="ck${O.checked ? ' on' : ''}" id="obCheck">${O.checked ? '✓' : ''}</button></div></div>`; },
-    bind: (box, go, redraw) => { box.querySelector('#obCheck').onclick = () => { if (O.checked) return; O.checked = true; track('onb_first_check', {}); obPremiereFete(redraw); }; },
+    bind: (box, go, redraw) => { box.querySelector('#obCheck').onclick = () => { if (O.checked) return; O.checked = true; track('onb_first_check', {}); confetti(40); redraw(); }; },
     ok: () => O.checked ? true : 'Coche ta première habitude 👆 (ou passe avec « Plus tard »)', skip: 'Plus tard', rep: () => O.checked ? 'fait' : 'passe' },
   { id: 'habitant', face: () => faceDe('ami', O.ami, 'content'), say: () => repliqueDe('ami', O.ami, REPLIQUES_AMI, 'Qui veux-tu comme premier habitant ?'),
     body: () => `<h1>Ton premier habitant</h1><p>Il va vivre sur ton île. D'autres arriveront à chaque semaine réussie.</p><div class="ob-amis">${AMIS.map(a => `<button class="ob-ami${O.ami === a ? ' on' : ''}" data-v="${a}"><img src="${habImg(a)}" alt=""></button>`).join('')}</div>`,
@@ -252,24 +252,11 @@ window.addEventListener('resize', () => { if ($('onb').classList.contains('show'
 // fin de l'accueil : l'offre d'essai, puis l'arrivée sur l'île (qu'on prenne l'essai ou qu'on continue gratuitement)
 // La partie est créée et sauvegardée AVANT l'offre : fermer l'appli devant l'offre ne fait plus rien perdre.
 function obOffer() { obBuild(); paywall('accueil', obFinish); }
-// Première habitude cochée pendant l'accueil : on montre l'île un instant, avec le zoom sur le chantier qui devient un bâtiment.
-// L'île montrée est un aperçu : la vraie partie est créée à la fin de l'accueil (obBuild), au même endroit.
-function obPremiereFete(redraw) {
-  const garde = S, sug = obSuggestions(), onb = $('onb');
-  try {
-    S = { ...blank(), seed: garde.seed, theme: garde.theme, forme: garde.forme };
-    S.habits = O.picks.map(i => newHabit(sug[i])); S.habits[0].count = 1; S.habits[0].done[S.day] = 1; S.shells = 5;
-    render(); onb.classList.add('pause');
-    feteBat(S.habits[0].cat, 0, 1, () => { O.place = { seed: S.seed, p: { ...S.place } }; S = garde; onb.classList.remove('pause'); redraw(); setTimeout(() => { if (!S.onb) { motuDit('salue', ''); render(); } }, 400); });
-  } catch (e) { S = garde; onb.classList.remove('pause'); confetti(40); redraw(); }
-}
 function obBuild() {
   // accueil rejoué depuis le menu démo : on repart d'une partie neuve (en gardant l'essai Premium s'il vient d'être pris)
   if (S.onb) { const p = S.premium; S = blank(); if (p) S.premium = p; }
   const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
   if (O.checked && S.habits[0]) { S.habits[0].done[S.day] = 1; S.habits[0].count = 1; S.shells += 5; }
-  // les bâtiments restent là où l'aperçu de la première habitude les a montrés (même île)
-  if (O.place && O.place.seed === S.seed) S.place = { ...O.place.p };
   if (O.ami) S.habitants = [O.ami];
   S.compte = O.compte === 'email' ? { type: 'email', email: O.email } : O.compte === 'google' || O.compte === 'apple' ? { type: O.compte } : null;
   S.profil = { frein: O.frein, temps: O.time, moment: O.moment, rappel: O.notif === 'oui' ? O.heure : null, engage: !!O.commit, reve: O.reve || 'tropical' };
@@ -280,7 +267,10 @@ function obFinish(premium) {
   // essai Premium pris : l'île rêvée devient la sienne. Sinon, île tropicale (gratuite), comme annoncé.
   if (premium && reve().p && THEMES[O.reve]) { S.theme = O.reve; save(); }
   $('onb').classList.remove('show'); render();
-  setTimeout(() => toast((premium && reve().p ? '⭐ Bienvenue sur ton île ' + reve().t + ' ! ' : '🌴 Bienvenue sur ton île ! ') + (O.checked ? 'Ton premier bâtiment t\'attend.' : 'Coche ta première habitude.')), 500);
+  setTimeout(() => toast((premium && reve().p ? '⭐ Bienvenue sur ton île ' + reve().t + ' !' : '🌴 Bienvenue sur ton île !') + (O.checked ? '' : ' Coche ta première habitude.')), 500);
+  // première habitude déjà cochée pendant l'accueil : en arrivant sur l'île, zoom sur le chantier qui devient le bâtiment
+  const h0 = S.habits[0]; if (O.checked && h0 && h0.count > 0) { const im0 = document.querySelector('#world .bat[data-cat="' + h0.cat + '"]'); if (im0) im0.src = 'assets/bat/' + BAT_DIR[h0.cat] + '/01.png'; } // on arrive devant le chantier
+  if (O.checked && h0 && h0.count > 0) setTimeout(() => feteBat(h0.cat, 0, etape(catTotal(h0.cat))), 1300);
 }
 
 // ---------- Offre Premium ----------
