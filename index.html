@@ -225,6 +225,13 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 #world .deco.fant.ko{filter:drop-shadow(0 0 0 #f00) saturate(.3) brightness(.9) drop-shadow(0 0 5px #ff3b30);opacity:.75}
 #world .deco-zone{position:absolute;z-index:2990;pointer-events:none;opacity:.85;filter:blur(4px) drop-shadow(0 0 6px #5dff9a) drop-shadow(0 0 2px #fff);image-rendering:auto;animation:decoZone 1.6s ease-in-out infinite}
 @keyframes decoZone{50%{opacity:.55}}
+/* Déplacer un bâtiment : on le touche, les emplacements possibles s'allument, on touche celui qu'on veut (gratuit, sans limite) */
+#world .bat{pointer-events:auto;cursor:pointer}
+#world .bslot{position:absolute;z-index:9500;border-radius:50%;pointer-events:auto;cursor:pointer;background:radial-gradient(closest-side,#eafff0f2,#6dffa5cc 62%,#6dffa500 100%);animation:decoZone 1.4s ease-in-out infinite}
+#world .bslot.occ{background:radial-gradient(closest-side,#fff7dcf2,#ffd34dcc 62%,#ffd34d00 100%)}
+#world .bat.moi{filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 3px #fff);opacity:.8}
+.wrap.placing #batBar{display:none}.wrap.bmove #batBar{display:block}
+.wrap.bmove .mi,.wrap.bmove .wake-msg{display:none}
 #world .deco-ombre{position:absolute;z-index:8990;border-radius:50%;pointer-events:none;background:#3ddc84aa;box-shadow:0 0 0 3px #fff9}
 #world .deco-ombre.ko{background:#ff3b30aa}
 .deco-bar{display:none;position:absolute;left:8px;right:8px;top:8px;z-index:12;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 18px #0004;font-size:14px;line-height:1.3}
@@ -318,6 +325,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
     <div class="zzz">💤</div>
     <div class="mi tu" id="motuIle"><img id="miImg" src="assets/esprit/01.png" alt="Motu"><div class="mi-b" id="miTxt"></div></div>
     <div class="deco-bar" id="decoBar"><div id="decoTxt"></div><div class="deco-bts"><button id="decoRange">Ranger</button><button id="decoNon">Annuler</button><button id="decoOk">✓ Valider</button></div></div>
+    <div class="deco-bar" id="batBar"><div id="batTxt"></div><div class="deco-bts"><button id="batNon">Annuler</button></div></div>
     <div class="wake-msg">Ton île s'est endormie… Coche une habitude pour la réveiller 🌅</div>
   </div>
   <div class="slots" id="slots"></div>
@@ -538,6 +546,7 @@ const DECOS=[
 ];
 // mode test : coquillages illimités (réglage du menu démo, gardé sur l'appareil ; n'existe pas pour les testeurs)
 const riche=()=>false; // ancien mode « coquillages illimités », remplacé par le bouton « Recevoir 5 000 coquillages » du menu démo
+let BMOVE=null; // catégorie du bâtiment qu'on est en train de déplacer
 let WT={tx:0,ty:0,sc:1},PLACE=null; // WT = passage monde → écran ; PLACE = décoration en cours de placement : {id,x,y,lx,ly,ok,neuf,av,drag}
 const decoDef=id=>DECOS.find(d=>d.id===id);
 const DECO_PTS=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71],[.5,0],[-.5,0]]; // points de l'assise vérifiés sur la carte du sol
@@ -925,7 +934,7 @@ function layout(seed){
   // petite île flottante réservée au Calme / méditation : à côté de l'île complète, du côté choisi par la graine
   const IL=TH.ilot||ILOT_TROP,ik=320/IL.w,maxX=Math.max(...P.slice(1).map(p=>Math.abs(p.sx)+p.w/2)),side=R()<.5?-1:1;
   const ix=side*(maxX+230),iy=PD.H-150;
-  const islet={t:IL,k:ik,w:IL.w*ik,h:IL.h*ik,bx:ix-IL.sx*IL.w*ik,by:iy-IL.sy*IL.h*ik,z:iy};
+  const islet={t:IL,k:ik,w:IL.w*ik,h:IL.h*ik,bx:ix-IL.sx*IL.w*ik,by:iy-IL.sy*IL.h*ik,z:iy,side,dx:IL.sx*IL.w*ik};
   slots.push({x:ix,y:iy,p:'ilot'});
   // jonctions entre morceaux voisins (pour les adoucir) : milieu des deux dessus, un peu vers le centre
   const J=[];for(let i=1;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.sx-b.sx,(a.sy-b.sy)*1.8);
@@ -967,6 +976,8 @@ function drawWorld(){
   const isl=LAY.slots.findIndex(s=>s.p==='ilot'),free=LAY.slots.map((s,i)=>i).filter(i=>typeof LAY.slots[i].p==='number'&&LAY.slots[i].p<=u);
   for(const k in S.place)if(!cats.includes(k)||(k==='calme')!==(S.place[k]===isl)||!LAY.slots[S.place[k]]||LAY.slots[S.place[k]].p>u)delete S.place[k];
   if(calme)S.place.calme=isl;
+  // l'îlot flottant se tient tout près du bord de l'île telle qu'elle est aujourd'hui (et s'écarte quand elle grandit)
+  {const I=LAY.islet,bord=Math.max(...LAY.P.slice(0,u+1).map(p=>I.side>0?p.bx+p.w:-p.bx)),ix=I.side*(bord+I.w*.5-34);I.bx=ix-I.dx;if(LAY.slots[isl])LAY.slots[isl].x=ix}
   for(const k of cats)if(S.place[k]===undefined){const libres=free.filter(i=>!Object.values(S.place).includes(i));if(libres.length)S.place[k]=libres[Math.floor(Math.random()*libres.length)]}
   world.innerHTML='';
   // une image de terre + sa copie « végétation » qui ondule au vent
@@ -1000,6 +1011,10 @@ function drawWorld(){
   for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=catTotal(k),lv=batSprite(n),im=document.createElement('img');im.dataset.cat=k;
     im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/bat/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
     im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}`;world.appendChild(im)}
+  // déplacement d'un bâtiment en cours : les autres emplacements s'allument (vert = libre, jaune = échange avec le bâtiment qui s'y trouve)
+  if(BMOVE){const moi=world.querySelector('.bat[data-cat="'+BMOVE+'"]');if(moi)moi.classList.add('moi');
+    LAY.slots.forEach((sl,i)=>{if(typeof sl.p!=='number'||sl.p>u||i===S.place[BMOVE])return;const m=document.createElement('div');m.className='bslot'+(Object.values(S.place).includes(i)?' occ':'');m.dataset.slot=i;
+      m.style.cssText=`left:${sl.x-BW*.36}px;top:${sl.y+8-BW*.2}px;width:${BW*.72}px;height:${BW*.4}px`;world.appendChild(m)})}
   // décorations de la boutique : posées librement sur l'herbe, une fois la carte du sol connue (voir setupAnimals et « Décorations libres »)
   // habitants : sur une carte du sol mesurée sur les images (2 niveaux séparés, sans se marcher dessus) ; les oiseaux vivent dans les arbres
   const block=[];for(const k of cats){const sl=LAY.slots[S.place[k]];if(sl&&sl.p!=='ilot')block.push({x:sl.x,y:sl.y-6,rx:BW*.56,ry:BW*.3,t:'bat'})}
@@ -1042,7 +1057,8 @@ const FBITS={};
 function ficheBits(f){if(f in FBITS)return FBITS[f];const F=FICHE(f);if(!F||!F.sol_b)return FBITS[f]=null;
   const dec=b=>{const t=atob(b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return i=>a[i>>3]>>(i&7)&1};
   return FBITS[f]={sol:dec(F.sol_b),opq:dec(F.opq_b),obs:dec(F.obs_b),haut:F.haut_b?dec(F.haut_b):null}}
-function buildWalk(vis,block,fin){ // fin = carte des décorations : les petits coins d'herbe sont gardés
+function buildWalk(vis,block,fin,ouvre){ // ouvre = passages rouverts après les obstacles (ponts)
+// // fin = carte des décorations : les petits coins d'herbe sont gardés
   const C=8;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of vis){x0=Math.min(x0,p.bx);y0=Math.min(y0,p.by);x1=Math.max(x1,p.bx+p.w);y1=Math.max(y1,p.by+p.h)}
   const W=Math.ceil((x1-x0)/C),H=Math.ceil((y1-y0)/C);let m=new Uint8Array(W*H);const obs=new Uint8Array(W*H),own=new Int8Array(W*H).fill(-1),hi=new Uint8Array(W*H);
   vis.map((p,i)=>i).sort((a,b)=>landZ(vis[a])-landZ(vis[b])).forEach(i=>{const p=vis[i],F=FICHE(p.t.f),B=ficheBits(p.t.f);if(!B)return;const k=p.w/F.w;
@@ -1058,6 +1074,9 @@ function buildWalk(vis,block,fin){ // fin = carte des décorations : les petits 
   for(const b of block){const cx=(b.x-x0)/C,cy=(b.y-y0)/C,rx=b.rx/C,ry=b.ry/C;
     for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,Math.ceil(cy+ry));y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(W-1,Math.ceil(cx+rx));x++)
       if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)m[y*W+x]=0}
+  for(const b of ouvre||[]){const cx=(b.x-x0)/C,cy=(b.y-y0)/C,rx=b.rx/C,ry=b.ry/C;
+    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,Math.ceil(cy+ry));y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(W-1,Math.ceil(cx+rx));x++)
+      if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1&&sol0[y*W+x])m[y*W+x]=1}
   // les petites poches isolées (coin d'un emplacement, bout d'herbe coincé) ne servent pas : personne n'y apparaît
   {const L1=label(m,W,H);for(let i=0;i<W*H;i++)if(m[i]&&L1.cnt[L1.lab[i]]<(fin?5:40))m[i]=0}
   const G={C,x0,y0,W,H,m,own,sol0,lab0:L0.lab,cnt:new Array(L0.cnt.length).fill(0)};for(let i=0;i<W*H;i++)if(m[i])G.cnt[G.lab0[i]]++;
@@ -1179,9 +1198,13 @@ async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   // on serre donc chaque obstacle au plus juste (socle du bâtiment, tronc du palmier, bord de l'eau) et on garde les petits coins d'herbe.
   const SERRE={bat:[BW*.5,BW*.27],vide:[BW*.5,BW*.27],arbre:[15,9],etang:[78,44],eau:[25,15]};
   const G0=buildWalk(vis,block.map(b=>SERRE[b.t]?{...b,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b),true);WALK.G0=G0;
+  WALK.G0P=buildWalk(vis,block.filter(b=>b.t!=='eau').map(b=>SERRE[b.t]?{...b,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b),true);
   const poses=decoLayout(G0);decoDraw(world,G0,poses);
   // G = le sol des animaux : les décorations posées en sont retirées, avec une petite marge, pour qu'aucun animal ne marche dessus.
-  const G=buildWalk(vis,[...block,...poses.map(p=>({x:p.x,y:p.y,rx:p.rx*1.15+8,ry:p.ry*1.2+6}))]); // toujours la carte des animaux (obstacles larges), jamais celle des décorations
+  // Les animaux contournent les décorations… sauf le pont : ils marchent dessus, et il leur ouvre un passage par-dessus la rivière.
+  const ponts=poses.filter(p=>p.d.id==='pont');
+  const G=buildWalk(vis,[...block,...poses.filter(p=>p.d.id!=='pont').map(p=>({x:p.x,y:p.y,rx:p.rx*1.15+8,ry:p.ry*1.2+6}))],false,ponts.map(p=>({x:p.x,y:p.y,rx:p.rx*1.25,ry:p.ry*1.5})));
+  WALK.ponts=ponts.map(p=>{const c=G0.cell(p.x,p.y);return{x:p.x,y:p.y,rx:p.rx*1.3,ry:p.ry*1.7,z:depthZ(p.y,c>=0&&isBack(G0.own[c]))+1}});
   // niveaux : « haut » = la zone qui contient le plus haut emplacement de la colline ; « bas » = la plus grande des autres zones
   const top=LAY.slots.filter(s=>s.p===0).reduce((a,b)=>b.y<a.y?b:a),hc=G.near(top.x,top.y,n=>G.lab0[n]>0),hautId=hc>=0?G.lab0[hc]:0,lv={};
   if(hautId&&G.cnt[hautId]>25)lv.haut=hautId;let bid=0;G.cnt.forEach((n,id)=>{if(id&&id!==hautId&&n>25&&(!bid||n>G.cnt[bid]))bid=id});if(bid)lv.bas=bid;
@@ -1212,7 +1235,8 @@ async function setupAnimals(world,vis,block,rv,trees,cats,tok){
       st=WSTATE[i]={lv:l,x:pos[0],y:pos[1],path:null,goal:null,wait:Math.random()*2,face:ANIMAL_FACE[HABITANTS.indexOf(a)]||0,dir:1}}
     st.ok=okLv(st.lv);st.el=e;WALK.ents.push(st);placeWalker(st)})}
 function birdSpot(p){return[p.x+(Math.random()-.5)*1.1*p.r,p.y+(Math.random()-.25)*.6*p.r]}
-function placeWalker(s){const e=s.el;e.style.left=s.x+'px';e.style.top=s.y+'px';{const G=WALK.G,c=G?G.cell(s.x,s.y):-1;e.style.zIndex=depthZ(s.y,c>=0&&isBack(G.own[c]))}
+function placeWalker(s){const e=s.el;e.style.left=s.x+'px';e.style.top=s.y+'px';{const G=WALK.G,c=G?G.cell(s.x,s.y):-1;e.style.zIndex=depthZ(s.y,c>=0&&isBack(G.own[c]));
+  for(const p of WALK.ponts||[])if(((s.x-p.x)/p.rx)**2+((s.y-p.y)/p.ry)**2<1)e.style.zIndex=Math.max(+e.style.zIndex,p.z)}
   e.firstChild.style.transform=s.face&&s.dir!==s.face?'scaleX(-1)':'';e.querySelector('.wd').classList.toggle('mv',!(s.wait>0))}
 function placeBird(b){const k=Math.min(1,b.t),arc=Math.sin(k*Math.PI)*14;b.x=b.fx+(b.tx-b.fx)*k;b.y=b.fy+(b.ty-b.fy)*k;const e=b.el;
   e.style.left=b.x+'px';e.style.top=(b.y-arc)+'px';e.style.zIndex=b.p.z;e.firstChild.style.transform=b.face&&b.dir!==b.face?'scaleX(-1)':'';e.querySelector('.wd').classList.toggle('fly',k<1)}
@@ -1521,13 +1545,16 @@ render();
 //  - une fois posée, son assise est retirée du sol des animaux : ils la contournent.
 // Les positions sont gardées dans S.decoPos, pour l'île en cours (S.decoLay). Si l'île change (autre thème, autre forme), on les replace.
 function decoFoot(d){const w=BW*d.l;return{w,rx:Math.max(16,w*.34),ry:Math.max(9,w*.17)}}
+// Le pont a sa propre carte : la rivière n'y est pas un obstacle, il peut donc l'enjamber (l'étang, lui, reste interdit).
+const decoG=(G,d)=>d.id==='pont'&&G===WALK.G0&&WALK.G0P?WALK.G0P:G;
 function decoFits(G,d,x,y,autres){
-  const f=decoFoot(d);
-  for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx,y+b*f.ry);if(c<0||!G.m[c])return false}
+  G=decoG(G,d);const f=decoFoot(d),kp=d.id==='pont'?.55:1; // le pont se glisse dans les passages étroits : seul son milieu doit reposer sur du sol
+  for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx*kp,y+b*f.ry*kp);if(c<0||!G.m[c])return false}
   for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
   return true}
 // meilleure place libre : loin des autres décorations, plutôt vers l'avant et le centre de l'île
 function decoAuto(G,d,autres,pres){
+  G=decoG(G,d);
   let best=null,bs=-1e9,cx=0,n=0;for(let c=0;c<G.W*G.H;c++)if(G.m[c]){cx+=G.pos(c)[0];n++}if(!n)return null;cx/=n;
   for(let c=0;c<G.W*G.H;c++){if(!G.m[c])continue;const[x,y]=G.pos(c);if(!decoFits(G,d,x,y,autres))continue;
     let sc;if(pres)sc=-Math.hypot(x-pres[0],(y-pres[1])*1.6);
@@ -1555,7 +1582,7 @@ function decoDraw(world,G,poses){
   const cv=document.createElement('canvas');cv.width=G.W;cv.height=G.H;cv.className='deco-zone';
   cv.style.cssText=`left:${G.x0}px;top:${G.y0}px;width:${G.W*G.C}px;height:${G.H*G.C}px`;
   const cx=cv.getContext('2d'),zf=decoFoot(d);cx.fillStyle='#d6ffe2';let libres=0;
-  for(let c=0;c<G.W*G.H;c++){if(!G.m[c])continue;const[x,y]=G.pos(c);if(decoFits(G,d,x,y,poses)){cx.beginPath();cx.ellipse(c%G.W+.5,((c/G.W)|0)+.5,zf.rx/G.C+.6,zf.ry/G.C+.6,0,0,7);cx.fill();libres++}}
+  const Gz=decoG(G,d);for(let c=0;c<G.W*G.H;c++){if(!Gz.m[c])continue;const[x,y]=G.pos(c);if(decoFits(G,d,x,y,poses)){cx.beginPath();cx.ellipse(c%G.W+.5,((c/G.W)|0)+.5,zf.rx/G.C+.6,zf.ry/G.C+.6,0,0,7);cx.fill();libres++}}
   world.appendChild(cv);PLACE.libres=libres;
   const im=document.createElement('img');im.className='deco fant';im.id='decoFant';im.src='assets/'+d.f+'.png';im.alt=d.nom;world.appendChild(im);
   const om=document.createElement('div');om.className='deco-ombre';om.id='decoOmbre';world.appendChild(om);
@@ -1599,8 +1626,27 @@ vp.addEventListener('pointermove',e=>{if(!PLACE||PLACE.drag!==e.pointerId)return
 ['pointerup','pointercancel'].forEach(t=>vp.addEventListener(t,e=>{if(!PLACE||PLACE.drag!==e.pointerId)return;e.stopImmediatePropagation();PLACE.drag=null;placeDrop()},true));
 vp.addEventListener('wheel',e=>{if(PLACE)e.stopImmediatePropagation()},true);
 $('decoOk').onclick=()=>placeEnd(true);$('decoNon').onclick=()=>placeEnd(false);$('decoRange').onclick=()=>placeEnd(false,true);
-// toucher une décoration posée (sans glisser) : on peut la déplacer
-{let dep=null;const w=$('world');
+// ---------- Déplacer un bâtiment ----------
+// Gratuit et sans limite (choix du 02/12/2026 : l'appli ne punit jamais). Les bâtiments restent sur les emplacements dessinés ;
+// si l'emplacement visé est occupé, les deux bâtiments échangent leur place. La fontaine zen garde son îlot flottant.
+function batMoveStart(cat){
+  if(PLACE||FETE||BMOVE)return;
+  if(cat==='calme'){toast('🧘 '+tonBat(cat)+' reste sur son îlot flottant : il est fait pour elle.');return}
+  BMOVE=cat;$('batTxt').innerHTML='Touche un emplacement pour y déplacer <b>« '+CATS[cat].bat+' »</b>. Jaune = échange de place.';
+  $('wrap').classList.add('bmove');track('bat_move_start',{cat});render()}
+function batMoveEnd(k){
+  if(!BMOVE)return;const cat=BMOVE;BMOVE=null;$('wrap').classList.remove('bmove');
+  if(k!==undefined&&LAY.slots[k]&&typeof LAY.slots[k].p==='number'&&k!==S.place[cat]){
+    const autre=Object.keys(S.place).find(c=>S.place[c]===k),av=S.place[cat];S.place[cat]=k;if(autre)S.place[autre]=av;
+    track('bat_move',{cat,echange:autre?1:0});save();toast(autre?'🔄 '+tonBat(cat)+' et '+tonBat(autre).toLowerCase()+' ont échangé leur place.':'✅ '+tonBat(cat)+' a changé de place.')}
+  render()}
+$('batNon').onclick=()=>batMoveEnd();
+// toucher (sans glisser) un bâtiment, un emplacement allumé ou une décoration posée
+{let dep=null,tap=null;const w=$('world');
+  w.addEventListener('pointerdown',e=>{tap=null;const t=e.target.closest?e.target:null,sl=t&&t.closest('.bslot'),bt=t&&t.closest('.bat[data-cat]');
+    if(PLACE||!(sl||bt))return;tap={x:e.clientX,y:e.clientY,t:Date.now(),slot:sl?+sl.dataset.slot:null,cat:bt&&!sl?bt.dataset.cat:null}},true);
+  vp.addEventListener('pointerup',e=>{if(!tap)return;const d=tap,ok=Math.hypot(e.clientX-d.x,e.clientY-d.y)<8&&Date.now()-d.t<500;tap=null;if(!ok)return;
+    setTimeout(()=>{if(PLACE)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batMoveStart(d.cat)},0)},true);
   w.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('.deco[data-deco]');dep=im&&!PLACE?{id:im.dataset.deco,x:e.clientX,y:e.clientY,t:Date.now()}:null});
   // le relâchement arrive sur la zone de l'île (elle capture le doigt pour le zoom) : c'est là qu'on l'écoute
   vp.addEventListener('pointerup',e=>{if(!dep||PLACE)return;const ok=Math.hypot(e.clientX-dep.x,e.clientY-dep.y)<8&&Date.now()-dep.t<500,id=dep.id;dep=null;if(ok)setTimeout(()=>{if(!PLACE)placeStart(id,false)},0)})}
