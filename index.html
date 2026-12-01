@@ -212,6 +212,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .shop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .shop-it{background:#fff;border:2px solid #e8dccb;border-radius:16px;padding:8px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 .shop-it.a{border-color:var(--green);background:#effaf1}
+.shop-it{position:relative}.shop-n{position:absolute;top:5px;right:6px;font-style:normal;font-weight:800;font-size:12px;background:var(--green);color:#fff;border-radius:10px;padding:1px 7px}
 .shop-it img{width:100%;height:64px;object-fit:contain}
 .shop-it b{font-size:12.5px;line-height:1.15;min-height:29px;display:flex;align-items:center}
 .shop-bt{width:100%;border-radius:11px;padding:7px 2px;font-weight:800;font-size:13px;background:var(--accent);color:#fff}
@@ -548,12 +549,18 @@ const DECOS=[
 const riche=()=>false; // ancien mode « coquillages illimités », remplacé par le bouton « Recevoir 5 000 coquillages » du menu démo
 let BMOVE=null; // catégorie du bâtiment qu'on est en train de déplacer
 let WT={tx:0,ty:0,sc:1},PLACE=null; // WT = passage monde → écran ; PLACE = décoration en cours de placement : {id,x,y,lx,ly,ok,neuf,av,drag}
-const decoDef=id=>DECOS.find(d=>d.id===id);
+// Plusieurs exemplaires d'un même objet (02/12/2026) : chaque exemplaire a sa clé. Le 1er garde le nom de l'objet (« banc »),
+// les suivants s'appellent « banc#2 », « banc#3 »… : les anciennes sauvegardes restent valables telles quelles.
+const DECO_MAX=12; // exemplaires au plus d'un même objet
+const decoBase=k=>String(k).split('#')[0];
+const decoDef=k=>DECOS.find(d=>d.id===decoBase(k));
+const decoCles=id=>(S.decos||[]).filter(k=>decoBase(k)===id);
+function decoNouvelleCle(id){const pris=decoCles(id);if(!pris.includes(id))return id;for(let n=2;;n++)if(!pris.includes(id+'#'+n))return id+'#'+n}
 const DECO_PTS=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71],[.5,0],[-.5,0]]; // points de l'assise vérifiés sur la carte du sol
 let DECO_ATTENTE=[]; // décorations possédées qui n'ont pas trouvé de place sur l'île (mis à jour à chaque dessin)
 // Une décoration exclusive (ile) ne se montre que sur son île ; ailleurs elle attend dans l'inventaire, jamais perdue.
 const decoIci=d=>!d.ile||d.ile===(S.theme||'tropical');
-const decosPosees=()=>(S.decos||[]).filter(id=>!(S.decoOff||[]).includes(id)).map(id=>DECOS.find(d=>d.id===id)).filter(d=>d&&decoIci(d));
+const decosPosees=()=>(S.decos||[]).filter(k=>!(S.decoOff||[]).includes(k)&&decoDef(k)&&decoIci(decoDef(k))); // les clés des exemplaires posés
 const HABITANTS=['🐢','🦜','🦀','🐈','🐇','🦊','🦔','🐸','🐧','🦦','🦫','🐼','🐔','🐐','🐨','🦎'];
 const habImg=e=>{const i=HABITANTS.indexOf(e);return i<0?null:`assets/habitants${i<8?1:2}/0${i%8+1}.png`};
 const catIcon=k=>`assets/icones/${String(Object.keys(CATS).indexOf(k)+1).padStart(2,'0')}.png`;
@@ -576,7 +583,7 @@ function load(){
     for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed','best'])if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k];
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
     if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};if(!obj(s.acquis))s.acquis={};
-    s.decos=(Array.isArray(s.decos)?s.decos:[]).filter((id,i,a)=>DECOS.some(d=>d.id===id)&&a.indexOf(id)===i);s.decoOff=(Array.isArray(s.decoOff)?s.decoOff:[]).filter(id=>s.decos.includes(id));
+    s.decos=(Array.isArray(s.decos)?s.decos:[]).filter((id,i,a)=>typeof id==='string'&&DECOS.some(d=>d.id===id.split('#')[0])&&a.indexOf(id)===i);s.decoOff=(Array.isArray(s.decoOff)?s.decoOff:[]).filter(id=>s.decos.includes(id));
     {const p=obj(s.decoPos)?s.decoPos:{};s.decoPos={};for(const id of s.decos){const q=p[id];if(obj(q)&&isFinite(q.x)&&isFinite(q.y))s.decoPos[id]={x:+q.x,y:+q.y}}if(typeof s.decoLay!=='string')s.decoLay=null}
     s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
     return s;
@@ -1574,10 +1581,10 @@ function decoAuto(G,d,autres,pres){
 function decoLayout(G){
   let change=false;if(S.decoLay!==LAYSEED){if(Object.keys(S.decoPos).length)change=true;S.decoPos={};S.decoLay=LAYSEED;change=true}
   const out=[],attente=[];
-  for(const d of decosPosees()){if(PLACE&&PLACE.id===d.id)continue;
-    let p=S.decoPos[d.id];
-    if(!p||!decoFits(G,d,p.x,p.y,out)){const q=decoAuto(G,d,out,p?[p.x,p.y]:null);if(!q){attente.push(d.id);continue}p=S.decoPos[d.id]={x:q[0],y:q[1]};change=true}
-    const f=decoFoot(d);out.push({d,x:p.x,y:p.y,rx:f.rx,ry:f.ry})}
+  for(const k of decosPosees()){if(PLACE&&PLACE.id===k)continue;const d=decoDef(k);
+    let p=S.decoPos[k];
+    if(!p||!decoFits(G,d,p.x,p.y,out)){const q=decoAuto(G,d,out,p?[p.x,p.y]:null);if(!q){attente.push(k);continue}p=S.decoPos[k]={x:q[0],y:q[1]};change=true}
+    const f=decoFoot(d);out.push({d,k,x:p.x,y:p.y,rx:f.rx,ry:f.ry})}
   DECO_ATTENTE=attente;if(change)save();
   return out}
 // Sens du pont : chaque image est dessinée dans une diagonale (+1 = du haut-gauche vers le bas-droite, -1 = l'autre).
@@ -1591,7 +1598,7 @@ function decoStyle(im,G,d,x,y){const f=decoFoot(d),c=G.cell(x,y);if(d.id==='pont
   if(d.id==='pont'){im.style.bottom=-y+'px';im.style.translate='0 46%'}
   im.style.zIndex=depthZ(y,c>=0&&isBack(G.own[c]))}
 function decoDraw(world,G,poses){
-  for(const p of poses){const im=document.createElement('img');im.className='deco';im.src='assets/'+p.d.f+'.png';im.alt=p.d.nom;im.dataset.deco=p.d.id;decoStyle(im,G,p.d,p.x,p.y);world.appendChild(im)}
+  for(const p of poses){const im=document.createElement('img');im.className='deco';im.src='assets/'+p.d.f+'.png';im.alt=p.d.nom;im.dataset.deco=p.k;decoStyle(im,G,p.d,p.x,p.y);world.appendChild(im)}
   if(!PLACE)return;
   const d=decoDef(PLACE.id);if(!d){PLACE=null;return}PLACE.autres=poses;
   // zones où l'on peut la poser : une carte vert clair, floutée, sous les objets
@@ -1610,7 +1617,7 @@ function placeShow(){const G=WALK.G0,d=PLACE&&decoDef(PLACE.id),im=$('decoFant')
 // entre dans le mode placement (achat, bouton « Déplacer », ou toucher une décoration sur l'île)
 function placeStart(id,neuf){
   const d=decoDef(id),G=WALK.G0;if(!d||!G)return false;
-  const autres=decoLayout(G).filter(p=>p.d.id!==id),av=S.decoPos[id]?{...S.decoPos[id]}:null,off=S.decoOff.includes(id);
+  const autres=decoLayout(G).filter(p=>p.k!==id),av=S.decoPos[id]?{...S.decoPos[id]}:null,off=S.decoOff.includes(id);
   let q=av&&decoFits(G,d,av.x,av.y,autres)?[av.x,av.y]:decoAuto(G,d,autres,av?[av.x,av.y]:null);
   if(!q){toast('Il n\'y a pas assez de place libre sur ton île pour « '+d.nom+' » pour l\'instant. Elle t\'attend dans la boutique.');return false}
   S.decoOff=S.decoOff.filter(x=>x!==id);
@@ -1673,26 +1680,25 @@ $('batNon').onclick=()=>batMoveEnd();
 // ---------- Boutique ----------
 function shopDraw(){
   const att=DECO_ATTENTE.length;
-  $('shopInfo').innerHTML=`Tu as <b>${riche()?'∞':S.shells} 🐚</b>. Tu poses chaque décoration <b>où tu veux</b> sur l'herbe de ton île. Pour la déplacer plus tard, touche-la.${att?` <b>${att}</b> décoration${att>1?'s attendent':' attend'} de la place : ton île s'agrandit à chaque semaine active.`:''}`;
+  $('shopInfo').innerHTML=`Tu as <b>${riche()?'∞':S.shells} 🐚</b>. Tu poses chaque décoration <b>où tu veux</b> sur l'herbe de ton île. Tu peux acheter le même objet <b>plusieurs fois</b>. Pour déplacer ou ranger une décoration, touche-la sur l'île.${att?` <b>${att}</b> décoration${att>1?'s attendent':' attend'} de la place : ton île s'agrandit à chaque semaine active.`:''}`;
   const g=$('shopGrid');g.innerHTML='';
-  {const ailleurs=DECOS.filter(d=>!decoIci(d)&&S.decos.includes(d.id)).length;if(ailleurs)$('shopInfo').innerHTML+=` <b>${ailleurs}</b> de tes décorations ${ailleurs>1?'attendent':'attend'} dans ton inventaire : ${ailleurs>1?'elles appartiennent':'elle appartient'} à une autre île et ${ailleurs>1?'reviendront':'reviendra'} quand tu y retourneras.`}
+  {const ailleurs=S.decos.filter(k=>{const d=decoDef(k);return d&&!decoIci(d)}).length;if(ailleurs)$('shopInfo').innerHTML+=` <b>${ailleurs}</b> de tes décorations ${ailleurs>1?'attendent':'attend'} dans ton inventaire : ${ailleurs>1?'elles appartiennent':'elle appartient'} à une autre île et ${ailleurs>1?'reviendront':'reviendra'} quand tu y retourneras.`}
   for(const d of DECOS){if(!decoIci(d))continue;
-    const a=S.decos.includes(d.id),off=S.decoOff.includes(d.id),att1=DECO_ATTENTE.includes(d.id),el=document.createElement('div');el.className='shop-it'+(a?' a':'');
-    let bt;
-    if(a)bt=off||att1?`<button class="shop-bt" data-a="poser">${att1?'Pas de place':'Poser'}</button>`:'<div class="shop-2"><button class="shop-bt pose" data-a="deplacer">Déplacer</button><button class="shop-bt range" data-a="ranger">Ranger</button></div>';
-    else if(d.premium&&!S.premium&&!riche())bt='<button class="shop-bt prem" data-a="premium">⭐ Premium</button>';
-    else bt=`<button class="shop-bt${!riche()&&S.shells<d.prix?' cher':''}" data-a="acheter">${d.prix} 🐚</button>`;
-    el.innerHTML=`<img src="assets/${d.f}.png" alt=""><b>${d.nom}</b>${bt}`;
+    // on peut acheter le même objet plusieurs fois : le bouton du prix reste toujours là ; « Poser » sort un exemplaire rangé
+    const cles=decoCles(d.id),n=cles.length,range=cles.filter(k=>S.decoOff.includes(k)||DECO_ATTENTE.includes(k)),sansPlace=range.length&&range.every(k=>DECO_ATTENTE.includes(k)),el=document.createElement('div');el.className='shop-it'+(n?' a':'');
+    let bt=d.premium&&!S.premium&&!riche()?'<button class="shop-bt prem" data-a="premium">⭐ Premium</button>':`<button class="shop-bt${!riche()&&S.shells<d.prix?' cher':''}" data-a="acheter">${n?'＋ ':''}${d.prix} 🐚</button>`;
+    if(range.length)bt+=`<button class="shop-bt pose" data-a="poser">${sansPlace?'Pas de place':'Poser'}${range.length>1?' ('+range.length+')':''}</button>`;
+    el.innerHTML=`${n?'<i class="shop-n">×'+n+'</i>':''}<img src="assets/${d.f}.png" alt=""><b>${d.nom}</b>${bt}`;
     el.querySelectorAll('button').forEach(b=>b.onclick=e=>{
       const act=e.currentTarget.dataset.a;
       if(act==='premium'){$('mShop').classList.remove('show');paywall('deco',ok=>{if(ok)shopOpen()});return}
       if(act==='acheter'){
+        if(n>=DECO_MAX){toast('Tu as déjà '+DECO_MAX+' « '+d.nom+' » : c\'est le maximum pour un même objet.');return}
         if(!riche()&&S.shells<d.prix){toast('Il te manque '+(d.prix-S.shells)+' 🐚 pour « '+d.nom+' ».');return}
-        if(!riche())S.shells-=d.prix;S.decos.push(d.id);track('deco_buy',{id:d.id,prix:d.prix});save();render();confetti(40);
-        if(placeStart(d.id,true))return; // on la pose tout de suite, où l'on veut
+        const k=decoNouvelleCle(d.id);if(!riche())S.shells-=d.prix;S.decos.push(k);track('deco_buy',{id:d.id,prix:d.prix,n:n+1});save();render();confetti(40);
+        if(placeStart(k,true))return; // on la pose tout de suite, où l'on veut
         shopDraw();return}
-      if(act==='deplacer'||act==='poser'){if(placeStart(d.id,false))return;shopDraw();return}
-      if(act==='ranger'){if(!S.decoOff.includes(d.id))S.decoOff.push(d.id);track('deco_store',{id:d.id});save();render()}
+      if(act==='poser'){const k=range.find(x=>!DECO_ATTENTE.includes(x))||range[0];if(k&&placeStart(k,false))return;shopDraw();return}
       shopDraw();
     });
     g.appendChild(el);
