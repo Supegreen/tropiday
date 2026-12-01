@@ -407,6 +407,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="big" id="dRiche" style="background:#d9a441">🐚 Recevoir 5 000 coquillages</button>
   <button class="big" id="dTheme" style="background:#3aa7c9">🏝️ Île bonus Premium : <span id="dThemeName">Tropicale</span></button>
   <button class="big" id="dPlan" style="background:#5a9e4b">🗺️ Voir la forme suivante (<span id="dPlanName">1/11</span>) · île complète</button>
+  <button class="big" id="dPrenom" style="background:#4aa3df">✏️ Changer mon prénom</button>
   <button class="big" id="dFull" style="background:#8a6cc9">🏝️ Voir l'île complète (10 emplacements)</button>
   <button class="big" id="dShape" style="background:#e8833a">🎲 Autre forme d'île (au hasard)</button>
   <button class="ghost" id="dReset">Tout recommencer (retour à l'accueil)</button>
@@ -561,10 +562,10 @@ const tonBat=cat=>(['lecture','sommeil','calme'].includes(cat)?'Ta ':'Ton ')+CAT
 // de → a = étapes avant et après (de = -1 : le chantier vient d'être posé). fin() est appelé quand tout est terminé.
 const FETE_MOTS={
   0:c=>['Un nouveau chantier ! '+tonBat(c)+' arrive bientôt.','Oh, des travaux ! Fais ton habitude une fois et '+tonBat(c).toLowerCase()+' sera debout.'],
-  1:c=>['Bravo ! '+tonBat(c)+' est debout. C\'est toi qui l\'as construit !','Regarde ça ! '+tonBat(c)+' est construit. Je suis fier de toi !','Et voilà ! '+tonBat(c)+' est là, grâce à toi.'],
+  1:c=>['Bravo'+toi(' ')+' ! '+tonBat(c)+' est debout. C\'est toi qui l\'as construit !','Regarde ça ! '+tonBat(c)+' est construit. Je suis fier de toi !','Et voilà ! '+tonBat(c)+' est là, grâce à toi.'],
   2:c=>[tonBat(c)+' s\'agrandit ! 7 jours réussis, bravo. +30 🐚','Waouh, '+tonBat(c).toLowerCase()+' grandit ! Une semaine entière, chapeau. +30 🐚'],
   3:c=>[tonBat(c)+' est magnifique ! 30 jours réussis. +30 🐚','30 jours ! Regarde comme '+tonBat(c).toLowerCase()+' est devenu beau. +30 🐚'],
-  4:c=>['100 jours ! '+tonBat(c)+' brille comme de l\'or. Tu es incroyable ! +30 🐚']
+  4:c=>['100 jours ! '+tonBat(c)+' brille comme de l\'or. Tu es incroyable'+toi(', ')+' ! +30 🐚']
 };
 let FETE=null;
 function feteBat(cat,de,a,fin){
@@ -621,8 +622,8 @@ function complete(h,mini){
   }
   const grandit=etape(after)>etAvant;
   if(grandit){} // Motu félicite pour le bâtiment : ses autres phrases attendent
-  else if(wasSleep)setTimeout(()=>motuDit('content','On est réveillés ! Merci d\'être revenu·e.'),900);
-  else if(S.habits.every(x=>isDone(x)))setTimeout(()=>motuDit('fier','Tout est fait pour aujourd\'hui. À demain !'),900);
+  else if(wasSleep)setTimeout(()=>motuDit('content','On est réveillés ! Merci d\'être revenu·e'+toi(', ')+'.'),900);
+  else if(S.habits.every(x=>isDone(x)))setTimeout(()=>motuDit('fier','Tout est fait pour aujourd\'hui'+toi(', ')+'. À demain !'),900);
   if(!grandit&&Math.random()<.12){const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
   save();render();
   if(grandit)feteBat(h.cat,etAvant,etape(after));
@@ -687,6 +688,11 @@ function rattrape(maintenant){
 }
 // ---------- Motu sur l'île ----------
 const MOTU_FACE={salue:'01',curieux:'02',content:'03',fier:'04',surpris:'05',dort:'06'};
+// Prénom (ou surnom) donné pendant l'accueil : facultatif, gardé sur l'appareil, jamais envoyé dans les mesures.
+// Motu ne le dit qu'aux moments forts (bonjour, construction, retour, journée finie) pour que ça reste naturel.
+const prenomPropre=v=>{v=String(v||'').replace(/[<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,20);return v?v.charAt(0).toUpperCase()+v.slice(1):''};
+const prenom=()=>typeof S.prenom==='string'&&S.prenom?esc(prenomPropre(S.prenom)):'';
+const toi=(avant,apres)=>prenom()?(avant||'')+prenom()+(apres||''):''; // « , Léa » seulement si on connaît le prénom
 let motuT;
 function motuDit(face,texte,duree){
   const b=$('motuIle');if(!b)return;$('miImg').src='assets/esprit/'+(MOTU_FACE[face]||'01')+'.png';
@@ -716,10 +722,10 @@ function motuJour(b){
   if(b&&b.repos)return motuDit('content','Hier, j\'ai utilisé ton jour de repos : ta série est protégée.');
   if(b&&b.habitants.length)return motuDit('surpris','Regarde ! '+b.habitants.join(' ')+' vient d\'emménager sur l\'île.');
   if(b&&S.day===8)return motuDit('fier',S.profil&&S.profil.engage&&S.streak>=7?'7 jours d\'affilée : promesse tenue ! 🎉':'Une semaine ensemble ! Regarde comme ton île a changé.');
-  if(!reste.length)return motuDit('fier','Tout est fait pour aujourd\'hui. À demain !');
+  if(!reste.length)return motuDit('fier','Tout est fait pour aujourd\'hui'+toi(', ')+'. À demain !');
   if(b&&b.faitHier&&S.streak>=2)return motuDit('content',S.streak+' jours d\'affilée ! On continue avec « '+esc(reste[0].name)+' » ?');
   const h=new Date().getHours();
-  motuDit('salue',(h<12?'Bonjour ! ':h<18?'Coucou ! ':'Bonsoir ! ')+'On commence par « '+esc(reste[0].name)+' » ?');
+  motuDit('salue',(h<12?'Bonjour':h<18?'Coucou':'Bonsoir')+toi(' ')+' ! On commence par « '+esc(reste[0].name)+' » ?');
 }
 function weekly(annonce){
   const from=S.day-7;let lines='',worst=null,wr=1;
@@ -1174,6 +1180,7 @@ $('dTheme').onclick=()=>{const k=Object.keys(THEMES),n=k[(k.indexOf(S.theme||'tr
 $('dPlan').onclick=()=>{const PD=window.PLANS_DATA,N=PD.PLANS.length,F=S.forme,k=F?(F.i+(F.mir?N:0)+1)%(2*N):0;
   S.forme={i:k%N,mir:k>=N};S.slots=10;S.place={};LAYSEED=null;close();save();render();
   $('dPlanName').textContent=(S.forme.i+1)+'/'+N+(S.forme.mir?' miroir':'');toast('🗺️ Forme '+(S.forme.i+1)+'/'+N+' : '+PD.PLANS[S.forme.i].nom+(S.forme.mir?' (miroir)':'')+' · île complète')};
+$('dPrenom').onclick=()=>{const v=prompt('Ton prénom ou surnom (laisse vide pour aucun)',S.prenom||'');if(v===null)return;S.prenom=prenomPropre(v);save();close();motuDit('content',S.prenom?'D\'accord, je t\'appelle '+prenom()+' !':'D\'accord, je ne dirai plus de prénom.')};
 $('dFull').onclick=()=>{S.slots=10;close();save();render();toast('🏝️ Île complète')};
 $('dShape').onclick=()=>{S.seed=1+Math.floor(Math.random()*99999);S.slots=10;S.place={};delete S.forme;close();save();render();toast('🎲 Nouvelle île au hasard · île complète')};
 function row(h){

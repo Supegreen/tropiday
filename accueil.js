@@ -147,7 +147,12 @@ const ECRANS = [
       const m = box.querySelector('#obMail'); if (m) m.onclick = () => { O.mailOuvert = true; redraw(); setTimeout(() => { const i = $('obMailIn'); if (i) i.focus(); }, 50); };
       const ok = box.querySelector('#obMailOk'); if (ok) { const inp = box.querySelector('#obMailIn'); const valide = () => { const v = inp.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) return toast('Vérifie ton adresse e-mail'); O.email = v; choix('email'); }; ok.onclick = valide; inp.onkeydown = e => { if (e.key === 'Enter') valide(); }; }
     }, cta: null, rep: () => O.compte || '' },
-  { id: 'accord', face: 'curieux', say: () => 'Une petite question avant de commencer.',
+  // Prénom ou surnom : facultatif. Il sert seulement à ce que Motu parle à la personne ; il n'est jamais envoyé dans les mesures.
+  { id: 'prenom', face: 'curieux', say: () => 'Et toi, comment tu t\'appelles ?',
+    body: () => `<h1>Comment je t'appelle ?</h1><p>Ton prénom ou un surnom, comme tu préfères. C'est juste pour que je sache comment te parler.</p><div class="ob-mail"><input id="obPrenom" type="text" autocomplete="given-name" autocapitalize="words" maxlength="20" placeholder="Ton prénom" value="${esc(O.prenom || '')}"></div>`,
+    bind: box => { const i = box.querySelector('#obPrenom'); i.oninput = () => { O.prenom = prenomPropre(i.value); }; i.onkeydown = e => { if (e.key === 'Enter') { i.blur(); $('oNext').click(); } }; },
+    ok: () => O.prenom ? true : 'Écris ton prénom, ou touche « Je préfère ne pas le dire »', skip: 'Je préfère ne pas le dire', onSkip: () => { O.prenom = ''; }, rep: () => O.prenom ? 'donne' : 'passe' },
+  { id: 'accord', face: () => O.prenom ? 'content' : 'curieux', say: () => (O.prenom ? 'Enchanté, <b>' + esc(O.prenom) + '</b> ! ' : '') + 'Une petite question avant de commencer.',
     body: () => `<h1>On améliore Tropiday ensemble ?</h1><p>Je note, <b>de façon anonyme</b>, les écrans que tu utilises : ça m'aide à rendre l'appli plus simple. Jamais ton nom, jamais ton e-mail, jamais ce que tu écris. Si tu refuses, rien ne change pour toi.</p>
       <div class="ob-list"><button class="ob-opt${O.accord === 'oui' ? ' on' : ''}" data-v="oui">👍 D'accord</button><button class="ob-opt${O.accord === 'non' ? ' on' : ''}" data-v="non">Non merci</button></div>`,
     bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); go(); }), cta: null, rep: () => O.accord },
@@ -258,6 +263,7 @@ function obBuild() {
   const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
   if (O.checked && S.habits[0]) { S.habits[0].done[S.day] = 1; S.habits[0].count = 1; S.shells += 5; }
   if (O.ami) S.habitants = [O.ami];
+  S.prenom = prenomPropre(O.prenom);
   S.compte = O.compte === 'email' ? { type: 'email', email: O.email } : O.compte === 'google' || O.compte === 'apple' ? { type: O.compte } : null;
   S.profil = { frein: O.frein, temps: O.time, moment: O.moment, rappel: O.notif === 'oui' ? O.heure : null, engage: !!O.commit, reve: O.reve || 'tropical' };
   S.date = jourReel(); S.onb = true; save(); obOublie(); track('onb_done', { ms: Date.now() - O.t0, habitudes: S.habits.length, premiere: O.checked ? 1 : 0, engage: O.commit ? 1 : 0, premium: S.premium ? 1 : 0 });
@@ -267,7 +273,7 @@ function obFinish(premium) {
   // essai Premium pris : l'île rêvée devient la sienne. Sinon, île tropicale (gratuite), comme annoncé.
   if (premium && reve().p && THEMES[O.reve]) { S.theme = O.reve; save(); }
   $('onb').classList.remove('show'); render();
-  setTimeout(() => toast((premium && reve().p ? '⭐ Bienvenue sur ton île ' + reve().t + ' !' : '🌴 Bienvenue sur ton île !') + (O.checked ? '' : ' Coche ta première habitude.')), 500);
+  setTimeout(() => toast((premium && reve().p ? '⭐ Bienvenue sur ton île ' + reve().t + ' !' : '🌴 Bienvenue sur ton île' + toi(', ') + ' !') + (O.checked ? '' : ' Coche ta première habitude.')), 500);
   // première habitude déjà cochée pendant l'accueil : en arrivant sur l'île, zoom sur le chantier qui devient le bâtiment
   const h0 = S.habits[0]; if (O.checked && h0 && h0.count > 0) { const im0 = document.querySelector('#world .bat[data-cat="' + h0.cat + '"]'); if (im0) im0.src = 'assets/bat/' + BAT_DIR[h0.cat] + '/01.png'; } // on arrive devant le chantier
   if (O.checked && h0 && h0.count > 0) setTimeout(() => feteBat(h0.cat, 0, etape(catTotal(h0.cat))), 1300);
