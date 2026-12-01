@@ -510,7 +510,12 @@ let WT={tx:0,ty:0,sc:1},PLACE=null; // WT = passage monde → écran ; PLACE = d
 const decoDef=id=>DECOS.find(d=>d.id===id);
 const DECO_PTS=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71],[.5,0],[-.5,0]]; // points de l'assise vérifiés sur la carte du sol
 let DECO_ATTENTE=[]; // décorations possédées qui n'ont pas trouvé de place sur l'île (mis à jour à chaque dessin)
-const decosPosees=()=>(S.decos||[]).filter(id=>!(S.decoOff||[]).includes(id)).map(id=>DECOS.find(d=>d.id===id)).filter(Boolean);
+// En attendant une version dessinée pour chaque île (BOUTIQUE-DECORS.md), une décoration ne se montre que sur les îles où elle a sa place :
+// pas de fleurs tropicales ni de parasol sur la neige. Absente de la liste = elle va partout.
+// Une décoration achetée n'est jamais perdue : elle reste dans l'inventaire et revient quand on retrouve une île qui lui convient.
+const DECO_ILES={buisson:['tropical','zen'],champignons:['tropical','zen','espace'],fleurs:['tropical','zen'],parasol:['tropical'],balancelle:['tropical','hiver','zen'],totem:['tropical'],hamac:['tropical'],phare:['tropical','hiver']};
+const decoIci=d=>!DECO_ILES[d.id]||DECO_ILES[d.id].includes(S.theme||'tropical');
+const decosPosees=()=>(S.decos||[]).filter(id=>!(S.decoOff||[]).includes(id)).map(id=>DECOS.find(d=>d.id===id)).filter(d=>d&&decoIci(d));
 const HABITANTS=['🐢','🦜','🦀','🐈','🐇','🦊','🦔','🐸','🐧','🦦','🦫','🐼','🐔','🐐','🐨','🦎'];
 const habImg=e=>{const i=HABITANTS.indexOf(e);return i<0?null:`assets/habitants${i<8?1:2}/0${i%8+1}.png`};
 const catIcon=k=>`assets/icones/${String(Object.keys(CATS).indexOf(k)+1).padStart(2,'0')}.png`;
@@ -1576,7 +1581,8 @@ function shopDraw(){
   const att=DECO_ATTENTE.length;
   $('shopInfo').innerHTML=`Tu as <b>${riche()?'∞':S.shells} 🐚</b>. Tu poses chaque décoration <b>où tu veux</b> sur l'herbe de ton île. Pour la déplacer plus tard, touche-la.${att?` <b>${att}</b> décoration${att>1?'s attendent':' attend'} de la place : ton île s'agrandit à chaque semaine active.`:''}`;
   const g=$('shopGrid');g.innerHTML='';
-  for(const d of DECOS){
+  {const ailleurs=DECOS.filter(d=>!decoIci(d)&&S.decos.includes(d.id)).length;if(ailleurs)$('shopInfo').innerHTML+=` <b>${ailleurs}</b> de tes décorations ${ailleurs>1?'attendent':'attend'} dans ton inventaire : ${ailleurs>1?'elles ne vont':'elle ne va'} pas avec cette île et ${ailleurs>1?'reviendront':'reviendra'} sur une île qui ${ailleurs>1?'leur':'lui'} convient.`}
+  for(const d of DECOS){if(!decoIci(d))continue;
     const a=S.decos.includes(d.id),off=S.decoOff.includes(d.id),att1=DECO_ATTENTE.includes(d.id),el=document.createElement('div');el.className='shop-it'+(a?' a':'');
     let bt;
     if(a)bt=off||att1?`<button class="shop-bt" data-a="poser">${att1?'Pas de place':'Poser'}</button>`:'<div class="shop-2"><button class="shop-bt pose" data-a="deplacer">Déplacer</button><button class="shop-bt range" data-a="ranger">Ranger</button></div>';
