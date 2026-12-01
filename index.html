@@ -34,6 +34,18 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 #world .land.new{opacity:0;transform:translateY(60px) scale(.6) scaleX(var(--fx,1))}
 #world .bat{filter:drop-shadow(0 6px 4px #0003);transition:opacity .6s}
 #world .bat.l4{filter:drop-shadow(0 0 10px #ffe9a8) drop-shadow(0 6px 4px #0003)}
+/* Fête d'un bâtiment (construction ou amélioration) : le chantier s'agite, puis le nouveau bâtiment surgit */
+#world .bat.travaux{animation:travaux .28s ease-in-out infinite;transform-origin:50% 100%}
+#world .bat.surgit{animation:surgit .75s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}
+@keyframes travaux{0%,100%{transform:rotate(-1.6deg) scaleY(1)}50%{transform:rotate(1.6deg) scaleY(.96)}}
+@keyframes surgit{0%{transform:scale(.35);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+#world .fx{position:absolute;z-index:9600;pointer-events:none;font-size:34px;line-height:1;transform:translate(-50%,-50%);animation:fxvol var(--d,1s) ease-out forwards}
+@keyframes fxvol{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-60px))) scale(1.25)}}
+#onb{transition:opacity .35s}#onb.pause{opacity:0;pointer-events:none}
+.wrap.fete .zoomctl{visibility:hidden}
+/* pendant la fête, Motu se met en bas à gauche, plus grand : sa bulle ne cache pas le bâtiment */
+.wrap.fete .mi{left:8px!important;right:auto!important;top:auto!important;bottom:14px!important;flex-direction:row!important;max-width:92%}
+.wrap.fete .mi img{width:62px;scale:1 1!important}.wrap.fete .mi-b{font-size:14px;border-radius:4px 14px 14px 14px!important}
 #world .bridge{position:absolute;height:22px;transform-origin:0 50%;border-radius:4px;pointer-events:none;
   background:repeating-linear-gradient(90deg,#b07a45 0 9px,#8a5a2e 9px 11px);box-shadow:0 -3px 0 #6b4424 inset,0 3px 0 #6b4424 inset,0 5px 6px #0003}
 #world .mobw{position:absolute;font-size:34px;transform:translate(-50%,-90%);animation:hop2 3s infinite ease-in-out;pointer-events:none;filter:drop-shadow(0 3px 2px #0005)}
@@ -539,11 +551,58 @@ function sleeping(){return S.missed>=2}
 function growth(n){if(n<=0)return 0;if(n>=100)return 1;if(n>=30)return .9+.1*(n-30)/70;if(n>=7)return .7+.2*(n-7)/23;return .28+.42*(n-1)/6}
 // jours réussis d'une catégorie = ceux de ses habitudes + ceux gardés d'habitudes supprimées (S.acquis)
 function catTotal(cat){return S.habits.filter(h=>h.cat===cat).reduce((a,h)=>a+h.count,0)+((S.acquis&&S.acquis[cat])||0)}
-function level(n){return n>=100?4:n>=30?3:n>=7?2:1}
+// Étape d'un bâtiment : 0 = chantier, 1 à 3 = les 3 images du bâtiment (1, 7 et 30 jours réussis), 4 = bâtiment doré (100 jours).
+// Le niveau affiché est cette étape : le texte et l'image disent toujours la même chose (01/12/2026).
+function etape(n){return n<=0?0:n<7?1:n<30?2:n<100?3:4}
+function level(n){return etape(n)}
+const nivTxt=n=>etape(n)?'niv. '+etape(n):'en chantier';
+const tonBat=cat=>(['lecture','sommeil','calme'].includes(cat)?'Ta ':'Ton ')+CATS[cat].bat.charAt(0).toLowerCase()+CATS[cat].bat.slice(1);
+// ---------- Fête d'un bâtiment : zoom sur le bâtiment, chantier, nouveau bâtiment, mot de Motu, confettis ----------
+// de → a = étapes avant et après (de = -1 : le chantier vient d'être posé). fin() est appelé quand tout est terminé.
+const FETE_MOTS={
+  0:c=>['Un nouveau chantier ! '+tonBat(c)+' arrive bientôt.','Oh, des travaux ! Fais ton habitude une fois et '+tonBat(c).toLowerCase()+' sera debout.'],
+  1:c=>['Bravo ! '+tonBat(c)+' est debout. C\'est toi qui l\'as construit !','Regarde ça ! '+tonBat(c)+' est construit. Je suis fier de toi !','Et voilà ! '+tonBat(c)+' est là, grâce à toi.'],
+  2:c=>[tonBat(c)+' s\'agrandit ! 7 jours réussis, bravo. +30 🐚','Waouh, '+tonBat(c).toLowerCase()+' grandit ! Une semaine entière, chapeau. +30 🐚'],
+  3:c=>[tonBat(c)+' est magnifique ! 30 jours réussis. +30 🐚','30 jours ! Regarde comme '+tonBat(c).toLowerCase()+' est devenu beau. +30 🐚'],
+  4:c=>['100 jours ! '+tonBat(c)+' brille comme de l\'or. Tu es incroyable ! +30 🐚']
+};
+let FETE=null;
+function feteBat(cat,de,a,fin){
+  const im=document.querySelector('#world .bat[data-cat="'+cat+'"]'),wrap=$('wrap'),mots=(FETE_MOTS[a]||FETE_MOTS[1])(cat),mot=mots[Math.floor(Math.random()*mots.length)];
+  const calme=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const dire=d=>{motuDit(a>=3?'fier':a===0?'curieux':'content',mot,d||7000);if(a>0)confetti(a>=2?110:80)};
+  if(!im||FETE||calme){dire();fin&&fin();return} // pas d'animation possible (ou mouvements réduits) : le mot de Motu et les confettis suffisent
+  const img=n=>'assets/bat/'+BAT_DIR[cat]+'/0'+Math.min(4,n+1)+'.png',world=im.parentNode,T=[];
+  const tard=(f,ms)=>T.push(setTimeout(()=>{if(im.isConnected)f();else stop()},ms));
+  const stop=()=>{if(FETE!==me)return;T.forEach(clearTimeout);FETE=null;wrap.classList.remove('fete');Z={s:1,x:0,y:0};zApply(true);fin&&fin()};
+  const me=FETE={stop};wrap.classList.add('fete');
+  const neuf=new Image();neuf.src=img(a); // l'image d'arrivée est chargée d'avance
+  // départ : l'ancien aspect (ou rien du tout si le chantier vient d'être posé)
+  if(de<0)im.style.opacity=0;else{im.src=img(de);im.classList.remove('l4')}
+  document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));
+  window.scrollTo({top:0,behavior:'smooth'});Z={s:1,x:0,y:0};zApply(false);
+  // particules posées dans le monde, au pied du bâtiment
+  const bx=parseFloat(im.style.left)+BW/2,by=-parseFloat(im.style.bottom);
+  const fx=(t,n,haut,d)=>{for(let i=0;i<n;i++){const e=document.createElement('div');e.className='fx';e.textContent=t[i%t.length];
+    e.style.left=(bx+(Math.random()-.5)*BW*.8)+'px';e.style.top=(by-BW*(.15+Math.random()*haut))+'px';
+    e.style.setProperty('--dx',Math.round((Math.random()-.5)*120)+'px');e.style.setProperty('--dy',Math.round(-40-Math.random()*90)+'px');e.style.setProperty('--d',(d||1)+'s');
+    world.appendChild(e);setTimeout(()=>e.remove(),(d||1)*1000+100)}};
+  // 1) zoom sur le bâtiment
+  tard(()=>{const r=im.getBoundingClientRect(),v=vp.getBoundingClientRect(),cx=r.left+r.width/2-v.left,cy=r.bottom-r.width*.5-v.top,sc=2.3; // mesuré depuis le pied : juste même si l'image n'est pas encore chargée
+    Z.s=sc;Z.x=v.width/2-cx*sc;Z.y=v.height*.42-cy*sc;zApply(true)},350);
+  // 2) le chantier s'agite (marteaux, poussière)
+  const t2=de<0?800:900,t3=de<0?800:2300;
+  if(de>=0){tard(()=>{im.classList.add('travaux');fx(['🔨','💨','🪵','💨'],4,.5,1)},t2);tard(()=>fx(['💨','🔨','💨','🪚'],4,.6,1),t2+650)}
+  // 3) le nouveau bâtiment surgit : étoiles, confettis, mot de Motu
+  tard(()=>{im.classList.remove('travaux');im.src=img(a);im.style.opacity='';im.classList.toggle('l4',a>=4);
+    im.classList.remove('surgit');void im.offsetWidth;im.classList.add('surgit');fx(a>0?['✨','⭐','✨','🌟','✨','⭐']:['💨','💨','🚧'],a>0?6:3,.9,1.3);dire(a>0?3400:2400)},t3);
+  // 4) retour à la vue d'ensemble
+  tard(()=>{im.classList.remove('surgit');stop()},t3+(a>0?3600:2600));
+}
 
 function complete(h,mini){
   const wasSleep=sleeping();track('habit_check',{cat:h.cat,type:h.type,mini:mini?1:0});
-  const before=catTotal(h.cat);
+  const before=catTotal(h.cat),etAvant=etape(before);
   h.count+=mini?.5:1;
   const after=catTotal(h.cat);
   if(mini)h.mini[S.day]=1;
@@ -558,13 +617,15 @@ function complete(h,mini){
   S.paliers=S.paliers||{};
   for(const p of PALIERS)if(before<p&&after>=p&&!(S.paliers[h.cat]||[]).includes(p)){
     (S.paliers[h.cat]=S.paliers[h.cat]||[]).push(p); // un palier n'est fêté et récompensé qu'une seule fois
-    S.shells+=30;
-    setTimeout(()=>{info(`<div style="font-size:60px">${c.ic}</div><h2>${c.bat} niveau ${level(after)} !</h2><p class="note">${p} jours réussis en ${c.nom}. Ton bâtiment a grandi. +30 🐚</p>`);confetti(80)},700);
+    S.shells+=30; // le palier est fêté par l'animation du bâtiment (feteBat), plus bas
   }
-  if(wasSleep)setTimeout(()=>motuDit('content','On est réveillés ! Merci d\'être revenu·e.'),900);
+  const grandit=etape(after)>etAvant;
+  if(grandit){} // Motu félicite pour le bâtiment : ses autres phrases attendent
+  else if(wasSleep)setTimeout(()=>motuDit('content','On est réveillés ! Merci d\'être revenu·e.'),900);
   else if(S.habits.every(x=>isDone(x)))setTimeout(()=>motuDit('fier','Tout est fait pour aujourd\'hui. À demain !'),900);
-  if(Math.random()<.12){const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
+  if(!grandit&&Math.random()<.12){const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
   save();render();
+  if(grandit)feteBat(h.cat,etAvant,etape(after));
 }
 function uncomplete(h){
   h.count=Math.max(0,h.count-(h.mini[S.day]?.5:1));delete h.mini[S.day];S.shells=Math.max(0,S.shells-((h.gain&&h.gain[S.day])||5));h.gain={};
@@ -890,7 +951,7 @@ function drawWorld(){
     im.src=wind?prep('deco1/01','vent'):src;world.appendChild(im)}
   // bâtiments (le plus bas à l'écran passe devant)
   const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
-  for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=best[k]||0,lv=batSprite(n),im=document.createElement('img');
+  for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=catTotal(k),lv=batSprite(n),im=document.createElement('img');im.dataset.cat=k;
     im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/bat/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
     im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}`;world.appendChild(im)}
   // décorations de la boutique : posées librement sur l'herbe, une fois la carte du sol connue (voir setupAnimals et « Décorations libres »)
@@ -1118,7 +1179,7 @@ $('dShape').onclick=()=>{S.seed=1+Math.floor(Math.random()*99999);S.slots=10;S.p
 function row(h){
   const c=CATS[h.cat],d=isDone(h),el=document.createElement('div');
   el.className='habit'+(d?' done':'');
-  const info=`${c.bat} niv. ${level(catTotal(h.cat))} · ${h.count} j`,nom=esc(h.name);
+  const info=`${c.bat} ${nivTxt(catTotal(h.cat))} · ${h.count} j`,nom=esc(h.name);
   let ctrl='';
   if(h.type==='qte')ctrl=`<div class="qty"><span>${val(h)}/${h.target}</span>${d?'<div class="ck on">✓</div>':`<button data-a="plus" aria-label="Ajouter 1 à ${nom}">＋</button>`}</div>`;
   else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer" data-timer="${h.id}" aria-label="Lancer le minuteur de ${nom}">${RUN[h.id]||'▶ '+h.target+' min'}</button>`;
@@ -1213,9 +1274,11 @@ $('fSave').onclick=()=>{
   if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes. Touche une habitude pour la modifier ou la remplacer.')});return}
   const name=$('fName').value.trim()||CATS[F.cat].nom;
   const target=Math.max(1,Math.min(120,parseInt($('fTarget').value)||1));
+  const dejaLa=S.habits.some(h=>h.cat===F.cat);
   S.habits.push(newHabit({name,cat:F.cat,type:F.type,target,moment:F.moment}));
   track('habit_add',{cat:F.cat,type:F.type});
-  save();render();$('mAdd').classList.remove('show');toast('🚧 Nouveau chantier : '+CATS[F.cat].bat);
+  save();render();$('mAdd').classList.remove('show');
+  if(dejaLa)toast('✅ Habitude ajoutée : elle fait grandir '+tonBat(F.cat).toLowerCase()+'.');else if(catTotal(F.cat)>0)toast('🏠 '+tonBat(F.cat)+' est de retour sur ton île.');else feteBat(F.cat,-1,0);
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('show'));
 
