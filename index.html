@@ -1582,6 +1582,8 @@ function pontRetourne(x,y){const R=WALK.riv||[];let k=-1,bd=130;R.forEach((q,i)=
   const a=R[Math.max(0,k-3)],b=R[Math.min(R.length-1,k+3)],t=(b[0]-a[0])*(b[1]-a[1]);if(Math.abs(t)<1)return false;return(t>0?-1:1)!==(PONT_SENS[S.theme||'tropical']||1)}
 function decoStyle(im,G,d,x,y){const f=decoFoot(d),c=G.cell(x,y);if(d.id==='pont')im.style.scale=pontRetourne(x,y)?'-1 1':'';
   im.style.left=(x-f.w/2)+'px';im.style.width=f.w+'px';im.style.bottom=-(y+f.ry*.75)+'px';
+  // le pont est centré sur son point de pose (le milieu du tablier) : posé sur la rivière, l'eau passe sous son milieu, entre les poteaux
+  if(d.id==='pont'){im.style.bottom=-y+'px';im.style.translate='0 46%'}
   im.style.zIndex=depthZ(y,c>=0&&isBack(G.own[c]))}
 function decoDraw(world,G,poses){
   for(const p of poses){const im=document.createElement('img');im.className='deco';im.src='assets/'+p.d.f+'.png';im.alt=p.d.nom;im.dataset.deco=p.d.id;decoStyle(im,G,p.d,p.x,p.y);world.appendChild(im)}
@@ -1621,7 +1623,10 @@ function placeEnd(valide,ranger){
 // le doigt (ou la souris) sur l'île → position dans le monde
 function placePoint(e){const r=vp.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top-(e.pointerType==='touch'?34:0);
   return[((px-Z.x)/Z.s-WT.tx)/WT.sc,((py-Z.y)/Z.s-WT.ty)/WT.sc]}
-function placeMove(e){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;const[x,y]=placePoint(e);PLACE.x=x;PLACE.y=y;
+function placeMove(e){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;let[x,y]=placePoint(e);
+  // le pont s'aimante à la rivière : dès qu'on l'approche, il se pose pile au-dessus de l'eau
+  if(d.id==='pont'){let bd=75,q=null;for(const p of WALK.riv||[]){const dd=Math.hypot(p[0]-x,(p[1]-y)*1.6);if(dd<bd&&decoFits(G,d,p[0],p[1],PLACE.autres||[])){bd=dd;q=p}}if(q){x=q[0];y=q[1]}}
+  PLACE.x=x;PLACE.y=y;
   PLACE.ok=decoFits(G,d,x,y,PLACE.autres||[]);if(PLACE.ok){PLACE.lx=x;PLACE.ly=y}placeShow()}
 // au lâcher : si l'endroit n'est pas bon, elle glisse vers la place libre la plus proche (ou revient où elle était)
 function placeDrop(){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;
