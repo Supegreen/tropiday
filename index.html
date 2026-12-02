@@ -1049,8 +1049,9 @@ function layout(seed){
      const g=toG(P[i]),l=Math.hypot(...g)||1,dir=[g[0]/l,g[1]/l],pp=[-dir[1],dir[0]];
       const c=[[85,-1],[85,1],[85,-.6],[85,.6],[20,-1.25],[20,1.25],[-55,-1],[-55,1]].map(([d,k])=>[g[0]+dir[0]*d+pp[0]*105*k,g[1]+dir[1]*d+pp[1]*105*k])
         .filter(q=>visAt(i,q[0],PD.H+q[1]*GY)&&visAt(i,q[0],PD.H+q[1]*GY+10)&&sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>122)&&rl.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>95)&&palms.every(o=>Math.abs(o.x-q[0])>150||Math.abs(o.y-(PD.H+q[1]*GY))>200)
-          // ni sur un arbre ou un palmier déjà peint dans l'image d'un morceau (on voyait 2 palmiers l'un sur l'autre, 02/12/2026)
-          &&trunks.every(t=>Math.abs(t[0]-q[0])>110||Math.abs(t[1]-(PD.H+q[1]*GY))>110));
+          // ni sur (ni contre) un arbre, un buisson ou un palmier déjà peint dans l'image d'un morceau : même écart qu'entre deux palmiers
+          // (on voyait 2 palmiers l'un sur l'autre, 02/12/2026 ; 110 ne suffisait pas : les feuillages se touchaient encore)
+          &&trunks.every(t=>Math.abs(t[0]-q[0])>150||Math.abs(t[1]-(PD.H+q[1]*GY))>200));
       if(!c.length)continue;const q=c[Math.floor(R()*c.length)],k=.72,w=187*k,h=296*k,x=q[0],y=PD.H+q[1]*GY;
       palms.push({g:q,x,y,w,h,i,flip:R()<.5});trees.push({x:x-.03*w,y:y-.83*h,r:.28*w,bx:x,by:y,z:depthZ(y,P[i].z<PD.START_Z),i,palm:true})}}
   // petite île flottante réservée au Calme / méditation : à côté de l'île complète, du côté choisi par la graine
@@ -1875,7 +1876,7 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
     el.classList.remove('frisson');void el.offsetWidth;el.classList.add('frisson');setTimeout(()=>el.classList.remove('frisson'),650);
     if(typeof vibre==='function')vibre(8);
     const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height),z=(+el.style.zIndex||0)+1,coul=FLEUR[S.theme]||FLEUR.tropical;
-    for(let i=0;i<5;i++){const f=document.createElement('div'),sz=Math.max(28,W*.26)*(.8+Math.random()*.4),fx=x0+W*(.25+Math.random()*.5),fy=y0+H*(.15+Math.random()*.3),t=1.1+Math.random()*.4;
+    for(let i=0;i<5;i++){const f=document.createElement('div'),sz=Math.max(13,W*.13)*(.8+Math.random()*.4),fx=x0+W*(.25+Math.random()*.5),fy=y0+H*(.15+Math.random()*.3),t=1.1+Math.random()*.4;
       f.className='feuille saute';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz*.6}px;z-index:${z};background:${coul[i%coul.length]};--dx:${(Math.random()-.5)*W*1.1}px;--up:${-(Math.max(30,H*.45)+Math.random()*Math.max(20,H*.35))}px;--dy:${y0+H*.92-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.05).toFixed(2)}s`;
       w.appendChild(f);setTimeout(()=>f.remove(),(t+.4)*1000)}}
   function arbreSecoue(el){if(el._sec&&Date.now()-el._sec<700)return;el._sec=Date.now();const palm=el.tagName==='IMG',w=$('world');
