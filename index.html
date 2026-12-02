@@ -68,6 +68,14 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 @keyframes secoue{0%{transform:scaleX(var(--fx,1)) rotate(0)}14%{transform:scaleX(var(--fx,1)) rotate(4.5deg)}32%{transform:scaleX(var(--fx,1)) rotate(-3.4deg)}52%{transform:scaleX(var(--fx,1)) rotate(2.1deg)}72%{transform:scaleX(var(--fx,1)) rotate(-1deg)}100%{transform:scaleX(var(--fx,1)) rotate(0)}}
 #world .feuille{position:absolute;pointer-events:none;border-radius:80% 0 80% 0;box-shadow:inset -1px -1px 0 #0003,inset 1px 1px 0 #fff8;filter:drop-shadow(0 1.5px 1px #0004);animation:feuille var(--t,2s) cubic-bezier(.35,.1,.6,1) forwards}
 @keyframes feuille{0%{transform:translate(0,0) rotate(var(--r0,0deg));opacity:0}10%{opacity:1}30%{transform:translate(calc(var(--dx)*.45),calc(var(--dy)*.3)) rotate(calc(var(--r0,0deg) + 120deg))}55%{transform:translate(calc(var(--dx)*-.15),calc(var(--dy)*.6)) rotate(calc(var(--r0,0deg) + 40deg))}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r0,0deg) + 200deg));opacity:0}}
+#world .sway.frisson{animation:sway var(--sd,8.5s) ease-in-out var(--sl,0s) infinite,frisson .6s ease-out}
+@keyframes frisson{0%,100%{transform:scaleX(var(--fx,1)) rotate(0) scaleY(1)}15%{transform:scaleX(var(--fx,1)) rotate(3deg) scaleY(.94)}30%{transform:scaleX(var(--fx,1)) rotate(-3deg) scaleY(1.03)}45%{transform:scaleX(var(--fx,1)) rotate(2.2deg) scaleY(.97)}60%{transform:scaleX(var(--fx,1)) rotate(-1.6deg) scaleY(1.01)}80%{transform:scaleX(var(--fx,1)) rotate(.7deg)}}
+#world .feuille.saute{animation:saute var(--t,1.3s) forwards}
+@keyframes saute{0%{transform:translate(0,0) rotate(var(--r0,0deg));opacity:0;animation-timing-function:cubic-bezier(.2,.7,.4,1)}12%{opacity:1}35%{transform:translate(calc(var(--dx)*.5),var(--up)) rotate(calc(var(--r0,0deg) + 140deg));animation-timing-function:cubic-bezier(.5,0,.8,.6)}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r0,0deg) + 260deg));opacity:0}}
+#world .rond{position:absolute;pointer-events:none;border-radius:50%;border:2.5px solid #ffffffd9;box-shadow:0 0 0 1px #4aa8d855,inset 0 0 0 1px #4aa8d833;animation:rond 1.3s ease-out forwards}
+@keyframes rond{0%{transform:scale(.15);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}
+#world .goutte{position:absolute;pointer-events:none;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff,#bfe6fb 45%,#5cb3e0);animation:goutte var(--t,.8s) forwards}
+@keyframes goutte{0%{transform:translate(0,0) scale(.6);opacity:1;animation-timing-function:cubic-bezier(.2,.7,.4,1)}45%{transform:translate(calc(var(--dx)*.55),var(--up)) scale(1)}90%{opacity:1}100%{transform:translate(var(--dx),0) scale(.7);opacity:0}}
 #world .coco{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8743f,#6b4220 55%,#3e2410);box-shadow:0 1px 0 #0003;animation:coco 1.9s forwards}
 @keyframes coco{0%{transform:translate(0,0) rotate(0);animation-timing-function:cubic-bezier(.5,0,1,1)}42%{transform:translate(calc(var(--dx)*.6),var(--dy)) rotate(160deg);animation-timing-function:cubic-bezier(0,0,.5,1)}56%{transform:translate(calc(var(--dx)*.8),calc(var(--dy) - 14px)) rotate(230deg);animation-timing-function:cubic-bezier(.5,0,1,1)}68%{transform:translate(var(--dx),var(--dy)) rotate(290deg);opacity:1}100%{transform:translate(calc(var(--dx) + 4px),var(--dy)) rotate(310deg);opacity:0}}
 /* petite île du Calme qui flotte doucement */
@@ -1040,7 +1048,9 @@ function layout(seed){
     for(let i=1;i<P.length&&palms.length<7;i++){if(R()>.88)continue; // jusqu'à 7 palmiers (demande utilisateur 30/11/2026)
      const g=toG(P[i]),l=Math.hypot(...g)||1,dir=[g[0]/l,g[1]/l],pp=[-dir[1],dir[0]];
       const c=[[85,-1],[85,1],[85,-.6],[85,.6],[20,-1.25],[20,1.25],[-55,-1],[-55,1]].map(([d,k])=>[g[0]+dir[0]*d+pp[0]*105*k,g[1]+dir[1]*d+pp[1]*105*k])
-        .filter(q=>visAt(i,q[0],PD.H+q[1]*GY)&&visAt(i,q[0],PD.H+q[1]*GY+10)&&sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>122)&&rl.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>95)&&palms.every(o=>Math.abs(o.x-q[0])>150||Math.abs(o.y-(PD.H+q[1]*GY))>200));
+        .filter(q=>visAt(i,q[0],PD.H+q[1]*GY)&&visAt(i,q[0],PD.H+q[1]*GY+10)&&sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>122)&&rl.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>95)&&palms.every(o=>Math.abs(o.x-q[0])>150||Math.abs(o.y-(PD.H+q[1]*GY))>200)
+          // ni sur un arbre ou un palmier déjà peint dans l'image d'un morceau (on voyait 2 palmiers l'un sur l'autre, 02/12/2026)
+          &&trunks.every(t=>Math.abs(t[0]-q[0])>110||Math.abs(t[1]-(PD.H+q[1]*GY))>110));
       if(!c.length)continue;const q=c[Math.floor(R()*c.length)],k=.72,w=187*k,h=296*k,x=q[0],y=PD.H+q[1]*GY;
       palms.push({g:q,x,y,w,h,i,flip:R()<.5});trees.push({x:x-.03*w,y:y-.83*h,r:.28*w,bx:x,by:y,z:depthZ(y,P[i].z<PD.START_Z),i,palm:true})}}
   // petite île flottante réservée au Calme / méditation : à côté de l'île complète, du côté choisi par la graine
@@ -1310,7 +1320,8 @@ function addObjects(world,vis,occ){vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!
     let css=`left:${x}px;top:${p.by+v0*k}px;width:${cw*k}px;height:${ch*k}px;z-index:${depthZ(p.by+foot*k,back)}`;
     if(wind){ // arbre ou buisson : il pivote autour du pied de son tronc
       const t=(F.arbres||[]).find(a=>a[1]===foot&&a[0]>=u0-2&&a[0]<=u0+cw+2),ox=t?(t[0]-u0)/cw:.5,h0=u0*7+v0*13+i*29;
-      el.className='obj sway';el.style.cssText=css+`;--ox:${((p.flip?1-ox:ox)*100).toFixed(1)}%;--oy:${((foot-v0)/ch*100).toFixed(1)}%;--sd:${(7.5+h0%30/10).toFixed(1)}s;--sl:${(-(h0%80)/10).toFixed(1)}s`;
+      // sans tronc repéré, ou nettement plus large que haut : c'est un buisson (tous les arbres peints ont hauteur ≥ 0,87 × largeur)
+      el.className='obj sway';if(!t||ch<cw*.86)el.dataset.buisson=1;el.style.cssText=css+`;--ox:${((p.flip?1-ox:ox)*100).toFixed(1)}%;--oy:${((foot-v0)/ch*100).toFixed(1)}%;--sd:${(7.5+h0%30/10).toFixed(1)}s;--sl:${(-(h0%80)/10).toFixed(1)}s`;
       el.innerHTML=`<b class="wind" style="${bg}"></b>`}
     else{el.className='obj';el.style.cssText=css+';'+bg}
     world.appendChild(el)}})}
@@ -1843,7 +1854,30 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
       const q=x.getBoundingClientRect();return e.clientX>q.left+q.width*.14&&e.clientX<q.right-q.width*.14&&e.clientY>q.top+q.height*.06&&e.clientY<q.bottom-q.height*.12});
     let best=null,bz=-1;for(const el of $('world').querySelectorAll('.obj.sway,img.land.sway:not(.wind)')){const r=el.getBoundingClientRect(),z=+el.style.zIndex||0;
       if(e.clientX>r.left+r.width*.18&&e.clientX<r.right-r.width*.18&&e.clientY>r.top+r.height*.04&&e.clientY<r.top+r.height*.82&&z>bz){best=el;bz=z}}
-    if(best&&(!dev||(+dev.style.zIndex||0)<bz)){ARBRE_PRIS=Date.now();arbreSecoue(best)}});
+    if(best&&(!dev||(+dev.style.zIndex||0)<bz)){ARBRE_PRIS=Date.now();if(best.dataset.buisson)buissonSecoue(best);else arbreSecoue(best);return}
+    if(!dev&&!best)eauTouchee(e.clientX,e.clientY)});
+  // point du monde sous le doigt (le monde est zoomé et déplacé)
+  function versMonde(cx,cy){const w=$('world'),p=document.createElement('div');p.style.cssText='position:absolute;left:0;top:0;width:1000px;height:1000px;pointer-events:none;visibility:hidden';w.appendChild(p);const r=p.getBoundingClientRect();p.remove();return[(cx-r.left)*1000/r.width,(cy-r.top)*1000/r.height]}
+  // Toucher la rivière ou l'étang : des ronds dans l'eau et quelques gouttes (02/12/2026)
+  function eauTouchee(cx,cy){const R=WALK.riv;if(!R||!R.length||!LAY)return;const[x,y]=versMonde(cx,cy);
+    const dans=R.findIndex((q,k)=>{const rx=k===0?92*ETANG_K:30,ry=k===0?52*ETANG_K:17;return((x-q[0])/rx)**2+((y-q[1])/ry)**2<1});if(dans<0)return;
+    // l'eau doit être visible : un morceau de terre posé devant la rivière la cache
+    if(LAY.P.some((p,i)=>i>0&&landZ(p)>3000&&opqPiece(p,x,y)))return;
+    if(eauTouchee.t&&Date.now()-eauTouchee.t<250)return;eauTouchee.t=Date.now();ARBRE_PRIS=Date.now();
+    if(typeof vibre==='function')vibre(8);const w=$('world'),z=3001,big=dans===0?1.4:1;
+    for(let i=0;i<2;i++){const c=document.createElement('div'),rw=(92+i*40)*big,rh=rw*.42;c.className='rond';
+      c.style.cssText=`left:${x-rw/2}px;top:${y-rh/2}px;width:${rw}px;height:${rh}px;z-index:${z};animation-delay:${i*.22}s;opacity:0`;w.appendChild(c);setTimeout(()=>c.remove(),1700)}
+    for(let i=0;i<5;i++){const g=document.createElement('div'),sz=9+Math.random()*5,t=.65+Math.random()*.35;g.className='goutte';
+      g.style.cssText=`left:${x-sz/2}px;top:${y-sz}px;width:${sz}px;height:${sz*1.2}px;z-index:${z+1};--dx:${(Math.random()-.5)*90}px;--up:${-(30+Math.random()*28)}px;--t:${t.toFixed(2)}s`;w.appendChild(g);setTimeout(()=>g.remove(),(t+.2)*1000)}}
+  // Toucher un buisson : il frémit et quelques feuilles (ou fleurs) sautent en l'air puis retombent
+  const FLEUR={tropical:['#ff7aa8','#ffd23f','#7cc24f','#5aa53a'],zen:['#f78fb6','#ffc2d8','#7fb069'],hiver:['#ffffff','#e3f2ff','#3f8f5a'],espace:['#c7a6ff','#7af0ff','#e0ceff']};
+  function buissonSecoue(el){if(el._sec&&Date.now()-el._sec<600)return;el._sec=Date.now();const w=$('world');
+    el.classList.remove('frisson');void el.offsetWidth;el.classList.add('frisson');setTimeout(()=>el.classList.remove('frisson'),650);
+    if(typeof vibre==='function')vibre(8);
+    const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height),z=(+el.style.zIndex||0)+1,coul=FLEUR[S.theme]||FLEUR.tropical;
+    for(let i=0;i<5;i++){const f=document.createElement('div'),sz=Math.max(28,W*.26)*(.8+Math.random()*.4),fx=x0+W*(.25+Math.random()*.5),fy=y0+H*(.15+Math.random()*.3),t=1.1+Math.random()*.4;
+      f.className='feuille saute';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz*.6}px;z-index:${z};background:${coul[i%coul.length]};--dx:${(Math.random()-.5)*W*1.1}px;--up:${-(Math.max(30,H*.45)+Math.random()*Math.max(20,H*.35))}px;--dy:${y0+H*.92-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.05).toFixed(2)}s`;
+      w.appendChild(f);setTimeout(()=>f.remove(),(t+.4)*1000)}}
   function arbreSecoue(el){if(el._sec&&Date.now()-el._sec<700)return;el._sec=Date.now();const palm=el.tagName==='IMG',w=$('world');
     const lot=[el];if(palm)for(const o of w.querySelectorAll('img.land.sway.wind'))if(o.style.left===el.style.left&&o.style.top===el.style.top)lot.push(o);
     lot.forEach(o=>{o.classList.remove('secoue');void o.offsetWidth;o.classList.add('secoue');setTimeout(()=>o.classList.remove('secoue'),950)});
