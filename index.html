@@ -72,6 +72,11 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 @keyframes goutte{0%{transform:translate(0,0) scale(.6);opacity:1;animation-timing-function:cubic-bezier(.2,.7,.4,1)}45%{transform:translate(calc(var(--dx)*.55),var(--up)) scale(1)}90%{opacity:1}100%{transform:translate(var(--dx),0) scale(.7);opacity:0}}
 #world .coco{position:absolute;pointer-events:none;background:url(assets/anim/feuilles/coco.webp) center/contain no-repeat;filter:drop-shadow(0 1px 1px #0004);animation:coco 1.9s forwards}
 @keyframes coco{0%{transform:translate(0,0) rotate(0);animation-timing-function:cubic-bezier(.5,0,1,1)}42%{transform:translate(calc(var(--dx)*.6),var(--dy)) rotate(160deg);animation-timing-function:cubic-bezier(0,0,.5,1)}56%{transform:translate(calc(var(--dx)*.8),calc(var(--dy) - 14px)) rotate(230deg);animation-timing-function:cubic-bezier(.5,0,1,1)}68%{transform:translate(var(--dx),var(--dy)) rotate(290deg);opacity:1}100%{transform:translate(calc(var(--dx) + 4px),var(--dy)) rotate(310deg);opacity:0}}
+/* un animal sort du milieu d'un arbre ou d'un buisson touché (tous les 3 à 5 touchers) : oiseau dans les arbres, mammifère dans les buissons ;
+   il monte, regarde à droite et à gauche, puis redescend. Le bas de la boîte .coucou s'efface en fondu dans les feuilles. */
+#world .coucou{position:absolute;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(to top,transparent 0,#000 38%);mask-image:linear-gradient(to top,transparent 0,#000 38%)}
+#world .coucou img{position:absolute;left:0;width:100%;top:100%;animation:coucou var(--t,2.4s) forwards}
+@keyframes coucou{0%{transform:translateY(0) rotate(0)}18%{transform:translateY(var(--up)) rotate(0);animation-timing-function:ease-out}24%{transform:translateY(calc(var(--up) * 1.06)) rotate(0)}30%{transform:translateY(var(--up)) rotate(-7deg)}45%{transform:translateY(var(--up)) rotate(-7deg)}55%{transform:translateY(var(--up)) rotate(7deg)}70%{transform:translateY(var(--up)) rotate(7deg)}78%{transform:translateY(var(--up)) rotate(0);animation-timing-function:ease-in}100%{transform:translateY(0) rotate(0)}}
 /* petite île du Calme qui flotte doucement */
 #world .bob{animation:bob 4.5s ease-in-out infinite}
 @keyframes bob{50%{translate:0 -14px}}
@@ -181,7 +186,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 6px 5px #0003) drop-shadow(0 0 7px #ffc56b88);animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 .wrap.sleep .mi img{animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.mi img{animation:none}}
-body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.goutte),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
+body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.goutte):not(.coucou img),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
 .mi-b{background:#fff;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-top:4px}
 .wrap.sleep .mi.p0{bottom:64px}
 /* Motu change de place à chaque ouverture et à chaque nouveau jour : 4 endroits dans les coins de l'île, jamais au milieu ni sur les boutons */
@@ -1312,7 +1317,20 @@ function animEl(el,id,s,flip){const a=ANIM[id];el.dataset.anim=id;const box=`lef
   el.innerHTML=`<b style="${box};background-image:url(assets/anim/${id}.repos.webp);background-size:100% 100%"></b><i style="${box};background-size:${a[5]*100}% ${a[6]*100}%"></i>`}
 function animCharge(id){if(!ANIM_IMG[id]){const im=new Image();im.src='assets/anim/'+id+'.webp';ANIM_IMG[id]=im.decode?im.decode().then(()=>im,()=>im):new Promise(r=>{im.onload=im.onerror=()=>r(im)})}return ANIM_IMG[id]}
 // les animations des objets présents se chargent quand l'appli est tranquille : le premier toucher est immédiat
-function animPrecharge(){clearTimeout(animPrecharge.t);animPrecharge.t=setTimeout(()=>{new Set([...$('world').querySelectorAll('[data-anim]')].map(e=>e.dataset.anim)).forEach(animCharge)},2500)}
+function animPrecharge(){clearTimeout(animPrecharge.t);animPrecharge.t=setTimeout(()=>{new Set([...$('world').querySelectorAll('[data-anim]')].map(e=>e.dataset.anim)).forEach(id=>{animCharge(id);animMasque(id)})},2500)}
+// silhouette de l'objet (transparence de l'image de repos, réduite) : on ne touche un arbre que là où il est dessiné
+const ANIM_MASQUE={};
+function animMasque(id){if(id in ANIM_MASQUE)return ANIM_MASQUE[id];ANIM_MASQUE[id]=null;const im=new Image();
+  im.onload=()=>{try{const k=Math.min(1,160/im.naturalWidth),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,h);ANIM_MASQUE[id]={w,h,d:g.getImageData(0,0,w,h).data}}catch(_){}};
+  im.src='assets/anim/'+id+'.repos.webp';return null}
+// le doigt (x,y) est-il sur le dessin de l'objet ? (petite marge pour le doigt ; le pied et le sol peint ne comptent pas)
+function animTouche(el,x,y){const m=animMasque(el.dataset.anim),r=el.getBoundingClientRect();if(y>r.top+r.height*.9)return false;
+  if(!m)return x>r.left+r.width*.18&&x<r.right-r.width*.18&&y>r.top+r.height*.04&&y<r.top+r.height*.82; // silhouette pas encore prête
+  const b=el.querySelector('b');if(!b)return false;const q=b.getBoundingClientRect(),fl=(b.style.transform||'').includes('-1');
+  for(const[dx,dy]of[[0,0],[9,0],[-9,0],[0,9],[0,-9]]){let u=(x+dx-q.left)/q.width,v=(y+dy-q.top)/q.height;if(u<0||u>=1||v<0||v>=1)continue;if(fl)u=1-u;
+    if(m.d[(Math.floor(v*m.h)*m.w+Math.floor(u*m.w))*4+3]>70)return true}
+  return false}
 function joue(el){const id=el.dataset.anim,a=ANIM[id];if(!a||el._joue)return;el._joue=1;
   animCharge(id).then(()=>{const b=el.querySelector('b'),i=el.querySelector('i');if(!b||!i){el._joue=0;return}
     i.style.backgroundImage=`url(assets/anim/${id}.webp)`;i.style.backgroundPosition='0 0';i.style.visibility='visible';
@@ -1857,8 +1875,8 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
     const sous=document.elementsFromPoint(e.clientX,e.clientY),dev=sous.find(x=>{if(!x.matches||!x.matches('.bat[data-cat],.bslot,.deco[data-deco]'))return false;if(!x.matches('.bat'))return true;
       // les bords de l'image d'un bâtiment sont vides : seul le bâtiment dessiné compte
       const q=x.getBoundingClientRect();return e.clientX>q.left+q.width*.14&&e.clientX<q.right-q.width*.14&&e.clientY>q.top+q.height*.06&&e.clientY<q.bottom-q.height*.12});
-    let best=null,bz=-1;for(const el of $('world').querySelectorAll('.obj.sway')){const r=el.getBoundingClientRect(),z=+el.style.zIndex||0;
-      if(e.clientX>r.left+r.width*.18&&e.clientX<r.right-r.width*.18&&e.clientY>r.top+r.height*.04&&e.clientY<r.top+r.height*.82&&z>bz){best=el;bz=z}}
+    let best=null,bz=-1;for(const el of $('world').querySelectorAll('.obj.sway')){const z=+el.style.zIndex||0;
+      if(z>bz&&animTouche(el,e.clientX,e.clientY)){best=el;bz=z}}
     if(best&&(!dev||(+dev.style.zIndex||0)<bz)){ARBRE_PRIS=Date.now();if(best.dataset.buisson)buissonSecoue(best);else arbreSecoue(best);return}
     if(!dev&&!best)eauTouchee(e.clientX,e.clientY)});
   // point du monde sous le doigt (le monde est zoomé et déplacé)
@@ -1875,10 +1893,25 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
     for(let i=0;i<5;i++){const g=document.createElement('div'),sz=9+Math.random()*5,t=.65+Math.random()*.35;g.className='goutte';
       g.style.cssText=`left:${x-sz/2}px;top:${y-sz}px;width:${sz}px;height:${sz*1.2}px;z-index:${z+1};--dx:${(Math.random()-.5)*90}px;--up:${-(30+Math.random()*28)}px;--t:${t.toFixed(2)}s`;w.appendChild(g);setTimeout(()=>g.remove(),(t+.2)*1000)}}
   // Toucher un buisson : il frémit et quelques feuilles (ou fleurs) sautent en l'air puis retombent
+  // une surprise tous les 3 à 5 touchers (le nombre change à chaque fois)
+  const COUPS={};function coup(k){const c=COUPS[k]||(COUPS[k]={n:0,s:3+Math.floor(Math.random()*3)});if(++c.n<c.s)return false;c.n=0;c.s=3+Math.floor(Math.random()*3);return true}
+  // l'animal vient des habitants du jeu : un oiseau dans les arbres et les palmiers, un mammifère dans les buissons
+  // (le perroquet et le lapin d'abord ; un autre habitant de l'île du joueur de la même famille peut aussi apparaître)
+  const CACHE_ANIMAL={arbre:['🦜','🐔'],palmier:['🦜','🐔'],buisson:['🐇','🦔','🦊','🐈','🦦','🐼']};
+  function coucou(el,ou){const w=$('world'),x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height);
+    const liste=CACHE_ANIMAL[ou],chez=liste.filter(a=>S.habitants.includes(a)),a=chez.length&&Math.random()<.5?chez[Math.floor(Math.random()*chez.length)]:liste[0],src=habImg(a);if(!src)return;
+    const im=new Image();im.src=src;im.onload=()=>{if(!el.isConnected)return;
+      // il sort du MILIEU du feuillage, devant : le bas de la fenêtre s'efface en fondu, l'animal semble sortir des feuilles
+      // mammifère des buissons plus petit ; dans un palmier, l'oiseau ne sort qu'à moitié (la tête et le haut du corps)
+      const aw=W*(ou==='buisson'?.27:ou==='palmier'?.30:.24),ah=aw*im.naturalHeight/im.naturalWidth,cx=x0+W*(.45+Math.random()*.1);
+      const sort=ou==='palmier'?.5:.9,bas=y0+H*(ou==='buisson'?.58:ou==='palmier'?.24:.44)+ah*.1,haut=bas-ah*sort;
+      const c=document.createElement('div');c.className='coucou';
+      c.style.cssText=`left:${cx-aw/2}px;top:${haut}px;width:${aw}px;height:${bas-haut}px;z-index:${(+el.style.zIndex||0)+1}`;
+      im.style.cssText=`--up:${-(bas-haut)}px${Math.random()<.5?';scale:-1 1':''}`;c.appendChild(im);w.appendChild(c);setTimeout(()=>c.remove(),2600)}}
   const FLEUR={tropical:['feuille-claire','petale-rose','feuille-verte','feuille-claire'],zen:['petale-rose','petale-pale','feuille-claire'],hiver:['petale-blanc','petale-pale','feuille-verte'],espace:['petale-lilas','petale-pale','petale-lilas']};
   function buissonSecoue(el){if(el._sec&&Date.now()-el._sec<600)return;el._sec=Date.now();const w=$('world');
     joue(el);
-    if(typeof vibre==='function')vibre(8);
+    if(typeof vibre==='function')vibre(8);if(coup('animal'))setTimeout(()=>coucou(el,'buisson'),250);
     const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height),z=(+el.style.zIndex||0)+1,coul=FLEUR[S.theme]||FLEUR.tropical;
     for(let i=0;i<5;i++){const f=document.createElement('div'),sz=Math.max(16,W*.16)*(.8+Math.random()*.4),fx=x0+W*(.25+Math.random()*.5),fy=y0+H*(.15+Math.random()*.3),t=1.1+Math.random()*.4;
       f.className='feuille saute';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz}px;z-index:${z};${feuilleImg(coul[i%coul.length])};--fw:${sz}px;--tr:${(.45+Math.random()*.3).toFixed(2)}s;--dx:${(Math.random()-.5)*W*1.1}px;--up:${-(Math.max(30,H*.45)+Math.random()*Math.max(20,H*.35))}px;--dy:${y0+H*.92-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.05).toFixed(2)}s`;
@@ -1887,7 +1920,8 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
     joue(el);
     if(typeof vibre==='function')vibre(10);
     const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height),z=(+el.style.zIndex||0)+1;
-    if(palm){ // une noix de coco tombe du haut du tronc jusqu'au pied, rebondit et disparaît
+    if(coup('animal'))setTimeout(()=>coucou(el,palm?'palmier':'arbre'),350);
+    if(palm&&coup('coco')){ // tous les 3 à 5 touchers : une noix de coco tombe du haut du tronc jusqu'au pied, rebondit et disparaît
       const c=document.createElement('div'),sz=W*.16,cx=x0+W*(.42+Math.random()*.16),cy=y0+H*.3;c.className='coco';
       c.style.cssText=`left:${cx-sz/2}px;top:${cy}px;width:${sz}px;height:${sz*.92}px;z-index:${z};--dx:${(Math.random()-.5)*W*.5}px;--dy:${H*.97-H*.3-sz}px`;
       w.appendChild(c);setTimeout(()=>c.remove(),2000)}
