@@ -238,11 +238,11 @@ function onboarding(neuf) {
 }
 function obShow(isNew) {
   const E = ECRANS[O.step], box = $('onbIn'), face = typeof E.face === 'function' ? E.face() : E.face;
-  if (isNew) { O.ts = Date.now(); track('onb_step_view', { step: O.step, name: E.id }); }
+  if (isNew) { O.ts = Date.now(); O.tNew = Date.now(); track('onb_step_view', { step: O.step, name: E.id }); }
   obGarde();
   box.innerHTML = `<div class="ob-top"><button class="ob-back" id="obBack"${O.step ? '' : ' style="visibility:hidden"'} aria-label="Retour">‹</button><div class="ob-bar"><i style="width:${Math.round((O.step + 1) / (ECRANS.length + 1) * 100)}%"></i></div></div>
     ${motu(face, E.say())}<div class="ob-body${isNew ? ' ob-new' : ''}">${E.body()}</div>
-    <div class="ob-foot">${E.cta === null ? '' : `<button class="big" id="oNext">${E.cta || 'Continuer'}</button>`}${E.skip && !(E.ok && E.ok() === true) ? `<button class="ghost" id="obSkip">${E.skip}</button>` : ''}</div>`;
+    <div class="ob-foot">${E.cta === null ? '' : `<button class="big" id="oNext">${E.cta || 'Continuer'}</button>`}${E.skip ? `<button class="ghost" id="obSkip"${E.ok && E.ok() === true ? ' style="visibility:hidden" tabindex="-1" aria-hidden="true"' : ''}>${E.skip}</button>` : ''}</div>`;
   const done = how => { track('onb_step_done', { step: O.step, name: E.id, ms: Date.now() - O.ts, rep: E.rep ? E.rep() : '', how }); clearTimeout(O.loadT); O.step++; if (O.step >= ECRANS.length) return obOffer(); obShow(true); };
   if (E.bind) E.bind(box, () => done('auto'), () => obShow(false));
   const n = $('oNext'); if (n) n.onclick = () => { const ok = E.ok ? E.ok() : true; if (ok !== true) return toast(ok); if (E.onCta) E.onCta(); done('suite'); };
@@ -251,15 +251,17 @@ function obShow(isNew) {
   $('onb').scrollTop = 0;
   obFit(); box.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', obFit, { once: true }); });
 }
+// un double toucher pendant le changement d'écran ne doit pas choisir une réponse sur l'écran suivant (5e campagne, V8)
+$('onb').addEventListener('click', e => { if (Date.now() - (O.tNew || 0) < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 // Mise en page : aérée quand l'écran a de la place ; resserrée (classe « serre ») quand le contenu dépasserait, pour que tout tienne sans défiler.
 function obFit() { const box = $('onbIn'), o = $('onb'); if (!box || !o) return; box.classList.remove('serre', 'mini'); if (o.scrollHeight > o.clientHeight + 2) box.classList.add('serre'); if (o.scrollHeight > o.clientHeight + 2) box.classList.add('mini'); }
 window.addEventListener('resize', () => { if ($('onb').classList.contains('show')) obFit(); });
 // fin de l'accueil : l'offre d'essai, puis l'arrivée sur l'île (qu'on prenne l'essai ou qu'on continue gratuitement)
 // La partie est créée et sauvegardée AVANT l'offre : fermer l'appli devant l'offre ne fait plus rien perdre.
-function obOffer() { obBuild(); paywall('accueil', obFinish); }
+function obOffer() { obBuild(); if (S.premium) return obFinish(true); paywall('accueil', obFinish); } // déjà Premium (accueil rejoué) : pas d'offre
 function obBuild() {
   // accueil rejoué depuis le menu démo : on repart d'une partie neuve (en gardant l'essai Premium s'il vient d'être pris)
-  if (S.onb) { const p = S.premium; S = blank(); if (p) S.premium = p; }
+  if (S.onb) { const p = S.premium, ancien = S.day; S = blank(); if (p) { S.premium = p; if (typeof p.jour === 'number') p.jour = S.day - (ancien - p.jour); } }
   const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
   if (O.checked && S.habits[0]) { S.habits[0].done[S.day] = 1; S.habits[0].count = 1; S.shells += 5; }
   if (O.ami) S.habitants = [O.ami];
