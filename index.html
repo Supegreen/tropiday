@@ -609,6 +609,8 @@ function load(){
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
     if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};{const a=obj(s.acquis)?s.acquis:{};s.acquis={};for(const c in a){const v=+a[c];if(CATS[c]&&isFinite(v)&&v>0)s.acquis[c]=v}}
     s.decos=(Array.isArray(s.decos)?s.decos:[]).filter((id,i,a)=>typeof id==='string'&&DECOS.some(d=>d.id===id.split('#')[0])&&a.indexOf(id)===i);s.decoOff=(Array.isArray(s.decoOff)?s.decoOff:[]).filter(id=>s.decos.includes(id));
+    // forme forcée par la démo : un plan qui existe, sinon on l'oublie (5e campagne, V1 : écran vide)
+    if(s.forme!=null){const f=s.forme,P=window.PLANS_DATA&&PLANS_DATA.PLANS;if(obj(f)&&Number.isInteger(f.i)&&f.i>=0&&P&&f.i<P.length)s.forme={i:f.i,mir:f.mir===true};else delete s.forme}
     if(!obj(s.decoIles))s.decoIles={};if(s.theme!==undefined&&typeof s.theme!=='string')s.theme='tropical';s.calme=s.calme===true;
     // anciennes clés d'île écrites avec un thème vide (« …/undefined/… ») : même île que la tropicale
     {const fx=k=>typeof k==='string'?k.replace('/undefined/','/tropical/'):k;s.decoLay=fx(s.decoLay);const di={};for(const k in s.decoIles)if(obj(s.decoIles[k]))di[fx(k)]=s.decoIles[k];s.decoIles=di}
@@ -665,16 +667,17 @@ const FETE_MOTS={
   3:c=>[tonBat(c)+' est magnifique ! 30 jours réussis. +30 🐚','30 jours ! Regarde comme '+tonBat(c).toLowerCase()+' est '+(batF(c)?'devenue belle':'devenu beau')+'. +30 🐚'],
   4:c=>['100 jours ! '+tonBat(c)+' brille comme de l\'or. Tu es incroyable'+toi(', ')+' ! +30 🐚']
 };
-let FETE=null;
+let FETE=null;const FETE_VUE={};
 function feteBat(cat,de,a,fin){
   const im=document.querySelector('#world .bat[data-cat="'+cat+'"]'),wrap=$('wrap'),mots=(FETE_MOTS[a]||FETE_MOTS[1])(cat),mot=mots[Math.floor(Math.random()*mots.length)];
   const calme=calmeOn();
   const dire=d=>{motuDit(a>=3?'fier':a===0?'curieux':'content',mot,d||7000);if(a>0)confetti(a>=2?110:80)};
-  if(FETE&&im&&!calme){const att=()=>FETE?setTimeout(att,400):feteBat(cat,de,a,fin);setTimeout(att,400);return} // une fête en cours : la suivante attend son tour
+  // une fête en cours : la suivante attend son tour, et n'est jouée que si le bâtiment a toujours ce niveau (décoche entre-temps : abandonnée)
+  if(FETE&&im&&!calme){const att=()=>{if(FETE)return setTimeout(att,400);if(S.habits.some(h=>h.cat===cat)&&etape(catTotal(cat))===a)feteBat(cat,de,a,fin);else fin&&fin()};setTimeout(att,400);return}
   if(!im||calme){dire();fin&&fin();return} // pas d'animation possible (ou mouvements réduits) : le mot de Motu et les confettis suffisent
   const img=n=>'assets/bat/'+BAT_DIR[cat]+'/0'+Math.min(4,n+1)+'.png',world=im.parentNode,T=[];
   const tard=(f,ms)=>T.push(setTimeout(()=>{if(im.isConnected)f();else stop()},ms));
-  const stop=()=>{if(FETE!==me)return;T.forEach(clearTimeout);FETE=null;wrap.classList.remove('fete');Z={s:1,x:0,y:0};zApply(true);fin&&fin()};
+  const stop=()=>{if(FETE!==me)return;T.forEach(clearTimeout);FETE=null;wrap.classList.remove('fete');Z={s:1,x:0,y:0};zApply(true);if(etape(catTotal(cat))!==a)render();fin&&fin()}; // décoché pendant la fête : on remet la vraie image
   const me=FETE={stop};wrap.classList.add('fete');
   const neuf=new Image();neuf.src=img(a); // l'image d'arrivée est chargée d'avance
   // départ : l'ancien aspect (ou rien du tout si le chantier vient d'être posé)
@@ -725,7 +728,8 @@ function complete(h,mini){
   else if(S.habits.every(x=>isDone(x)))setTimeout(()=>motuDit('fier','Tout est fait pour aujourd\'hui'+toi(', ')+'. À demain !'),900);
   if(!grandit&&h.visite!==S.day&&Math.random()<.12){h.visite=S.day;const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
   save();render();
-  if(grandit)feteBat(h.cat,etAvant,etape(after));
+  // une seule fête par bâtiment, niveau et jour (cocher / décocher / recocher ne la rejoue pas)
+  if(grandit){const k=h.cat+'/'+etape(after);if(FETE_VUE[k]!==S.day){FETE_VUE[k]=S.day;feteBat(h.cat,etAvant,etape(after))}}
 }
 // après un changement d'objectif : « fait aujourd'hui » et « compté aujourd'hui » doivent dire la même chose.
 // Monter l'objectif au-dessus de ce qui est fait retire la journée (et ses coquillages) ; l'atteindre à nouveau la redonne une seule fois.
@@ -849,7 +853,17 @@ function weekly(annonce){
 }
 
 // ---------- Affichage ----------
+// Filet de sécurité : si le dessin échoue (sauvegarde abîmée, cas imprévu), on garde une copie de secours,
+// on revient à une île neutre (forme et emplacements recalculés) et on redessine une fois. Jamais d'écran vide.
+let RENDU_REPARE=false;
 function render(){
+  try{renderBrut()}catch(e){
+    console.error('Dessin de l\'île impossible',e);if(RENDU_REPARE)throw e;RENDU_REPARE=true;
+    try{localStorage.setItem(KEY+'-secours',JSON.stringify(S))}catch(_){}
+    delete S.forme;S.place={};LAYSEED=null;PLACE=null;BMOVE=null;
+    renderBrut();save();setTimeout(()=>toast('🛠️ Ton île a été réparée. Tes habitudes et tes jours réussis sont gardés.'),300)}
+}
+function renderBrut(){
   if(S.theme&&(!THEMES[S.theme]||S.theme!=='tropical'&&!S.premium&&!riche()))S.theme='tropical'; // île bonus sans Premium (sauvegarde abîmée) : retour à la tropicale
   $('shells').textContent=riche()?'∞':S.shells;{const n=serieVue(),pause=!n&&S.best>0,p=$('pStreak');$('streak').textContent=pause?S.best:n;p.classList.toggle('pause',pause);p.setAttribute('aria-label',pause?'Série en pause, record '+S.best+' jours':'Série : '+n+' jours')}$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
@@ -1039,7 +1053,7 @@ function drawWorld(){
   const cats=[...new Set(S.habits.map(h=>h.cat))],calme=cats.includes('calme');
   // nombre de morceaux de terre visibles : 1 par semaine active, ou plus si la personne a déjà plus de catégories (le Calme a sa petite île à part)
   const u=Math.min(7,Math.max(S.slots,cats.length-(calme?1:0))-3);
-  const isl=LAY.slots.findIndex(s=>s.p==='ilot'),free=LAY.slots.map((s,i)=>i).filter(i=>typeof LAY.slots[i].p==='number'&&LAY.slots[i].p<=u);
+  const isl=LAY.slots.findIndex(s=>s.p==='ilot'),free=LAY.slots.map((s,i)=>i).filter(i=>typeof LAY.slots[i].p==='number'&&LAY.slots[i].p<=u);SLOTS_VIS=free;
   for(const k in S.place)if(!cats.includes(k)||(k==='calme')!==(S.place[k]===isl)||!LAY.slots[S.place[k]]||LAY.slots[S.place[k]].p>u)delete S.place[k];
   if(calme)S.place.calme=isl;
   // L'îlot flottant se place par rapport à l'île telle qu'elle est aujourd'hui, à l'un des deux endroits choisis par l'utilisateur (02/12/2026) :
@@ -1628,13 +1642,17 @@ wxUI();
 // Les positions sont gardées dans S.decoPos, pour l'île en cours (S.decoLay). Celles des autres îles attendent dans S.decoIles : en revenant sur une île, on les retrouve.
 function decoFoot(d){const w=BW*d.l;return{w,rx:Math.max(16,w*.34),ry:Math.max(9,w*.17)}}
 // Le pont a sa propre carte : la rivière n'y est pas un obstacle, il peut donc l'enjamber (l'étang, lui, reste interdit).
+let SLOTS_VIS=[]; // emplacements visibles (calculés à chaque dessin de l'île)
 const decoG=(G,d)=>d.id==='pont'&&G===WALK.G0&&WALK.G0P?WALK.G0P:G;
 function decoFits(G,d,x,y,autres){
+  if(d.id==='pont'){const R=WALK.riv||[],RR=R.slice(0,Math.ceil(R.length*.8));if(!RR.some(q=>Math.hypot(q[0]-x,(q[1]-y)*1.6)<40))return false} // un pont sur l'herbe n'a pas de sens (5e campagne, V4)
   G=decoG(G,d);const f=decoFoot(d),kp=d.id==='pont'?.55:1; // le pont se glisse dans les passages étroits : seul son milieu doit reposer sur du sol
   for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx*kp,y+b*f.ry*kp);if(c<0||!G.m[c])return false}
   for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
   // jamais sur un emplacement de bâtiment, même libre : un bâtiment pourrait y venir et serait caché (4e campagne, N2)
   if(LAY)for(const s of LAY.slots){if(typeof s.p!=='number')continue;const dx=(x-s.x)/(BW*.45+f.rx),dy=(y-(s.y-6))/(BW*.25+f.ry);if(dx*dx+dy*dy<1)return false}
+  // juste devant un emplacement libre et visible : une grande décoration cacherait le bâtiment qui y sera construit (5e campagne, V3)
+  if(LAY&&d.id!=='pont'){const occ=Object.values(S.place);for(const i of SLOTS_VIS){if(occ.includes(i))continue;const s=LAY.slots[i];if(!s)continue;const h=y-s.y;if(h>0&&h<f.w*.55&&Math.abs(x-s.x)<BW*.32+f.w*.3)return false}}
   // juste derrière un bâtiment (plus haut à l'écran, dans sa largeur) : l'image du bâtiment la recouvrirait
   for(const i of Object.values(S.place)){const s=LAY&&LAY.slots[i];if(!s)continue;const h=s.y-y;if(h>0&&h<BW*.85&&Math.abs(x-s.x)<BW*.38+f.w*.15)return false}
   return true}
@@ -1773,6 +1791,7 @@ function shopDraw(){
         if(n>=DECO_MAX){toast('Tu as déjà '+DECO_MAX+' « '+d.nom+' » : c\'est le maximum pour un même objet.');return}
         if(!riche()&&S.shells<d.prix){toast('Il te manque '+(d.prix-S.shells)+' 🐚 pour « '+d.nom+' ».');return}
         if(d.id==='pont'&&!(WALK.riv&&WALK.riv.length)){toast('Le pont attend une rivière : elle apparaîtra quand ton île grandira.');return}
+        if(d.id==='pont'&&WALK.G0&&!decoAuto(WALK.G0,d,decoLayout(WALK.G0))){toast('Il n\'y a pas de place pour un pont au-dessus de la rivière de ton île.');return}
         if(WALK.G0&&!decoAuto(WALK.G0,d,decoLayout(WALK.G0))){toast('Il n\'y a plus de place pour « '+d.nom+' » sur ton île. Ton île s\'agrandit à chaque semaine active : réessaie après !');return}
         const k=decoNouvelleCle(d.id);if(!riche())S.shells-=d.prix;S.decos.push(k);S.decoOff.push(k); /* rangée tant qu'on ne l'a pas posée : « Annuler » la laisse dans la boutique */track('deco_buy',{id:d.id,prix:d.prix,n:n+1});save();render();confetti(40);
         if(placeStart(k,true))return; // on la pose tout de suite, où l'on veut
