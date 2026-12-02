@@ -25,7 +25,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 
 /* Île */
 /* .vp = la fenêtre (taille fixe) ; .island = le contenu qui se zoome et se déplace */
-.vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;overflow:clip;touch-action:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
+.vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;overflow:clip;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
 .island{position:absolute;inset:0;transform-origin:0 0;transition:filter 1.5s}
 .island.anim{transition:filter 1.5s,transform .35s}
 /* bâtiment choisi : la vue glisse vers lui, une copie du bâtiment passe devant tout (halo), l'île n'est pas assombrie au-dessus de la fiche */
@@ -1558,7 +1558,11 @@ function suggestions(){
 }
 
 // ---------- Zoom (pincer, molette, double-tap, boutons) ----------
-const vp=$('vp');let Z={s:1,x:0,y:0};const ptr=new Map();let pinch=null,lastTap=0;
+const vp=$('vp');let Z={s:1,x:0,y:0};
+// Un toucher (pas un glissé) : un doigt bouge et appuie plus longtemps qu'une souris (02/12/2026, téléphone Android : rien ne répondait)
+const estTap=(e,d,ms)=>Math.hypot(e.clientX-d.x,e.clientY-d.y)<(e.pointerType==='mouse'?8:18)&&Date.now()-d.t<(e.pointerType==='mouse'?(ms||500):900);
+// appui long sur une image : pas de menu « enregistrer l'image » ni de sélection, qui annulaient le toucher
+vp.addEventListener('contextmenu',e=>e.preventDefault());const ptr=new Map();let pinch=null,lastTap=0;
 function zApply(anim){const isl=$('island'),W=vp.offsetWidth,H=vp.offsetHeight;
   Z.s=Math.min(3,Math.max(1,Z.s));Z.x=Math.min(0,Math.max(W*(1-Z.s),Z.x));Z.y=Math.min(0,Math.max(H*(1-Z.s),Z.y));
   isl.classList.toggle('anim',!!anim);isl.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;vp.style.cursor=Z.s>1?'grab':'zoom-in'}
@@ -1847,8 +1851,9 @@ $('batNon').onclick=()=>batMoveEnd();
 let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fiche du bâtiment ne s'ouvre pas
 {let t0=null;const COUL={tropical:['#7cc24f','#5aa53a','#9bd56a'],zen:['#f78fb6','#ffc2d8','#ec6fa0'],hiver:['#ffffff','#e3f2ff','#cfe6f7'],espace:['#c7a6ff','#a98be8','#e0ceff']};
   vp.addEventListener('pointerdown',e=>{t0=ptr.size<=1?{x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
-  vp.addEventListener('pointerup',e=>{const d=t0;t0=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||Date.now()-d.t>450)return;
-    if(PLACE||BMOVE||FETE||document.body.classList.contains('calme')||$('mInfo').classList.contains('show'))return;
+  vp.addEventListener('pointerup',e=>{const d=t0;t0=null;if(!d||!estTap(e,d,450))return;
+    // le mode calme (ou « réduire les animations » du téléphone) coupe le vent, mais un arbre touché répond quand même : c'est la personne qui le demande
+    if(PLACE||BMOVE||FETE||$('mInfo').classList.contains('show'))return;
     // ce qui est le plus en avant sous le doigt réagit : un bâtiment ou une décoration devant l'arbre gardent la main
     const sous=document.elementsFromPoint(e.clientX,e.clientY),dev=sous.find(x=>{if(!x.matches||!x.matches('.bat[data-cat],.bslot,.deco[data-deco]'))return false;if(!x.matches('.bat'))return true;
       // les bords de l'image d'un bâtiment sont vides : seul le bâtiment dessiné compte
@@ -1896,11 +1901,11 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
 {let dep=null,tap=null;const w=$('world');
   w.addEventListener('pointerdown',e=>{tap=null;const t=e.target.closest?e.target:null,sl=t&&t.closest('.bslot'),bt=t&&t.closest('.bat[data-cat]');
     if(PLACE||!(sl||bt))return;tap={x:e.clientX,y:e.clientY,t:Date.now(),slot:sl?+sl.dataset.slot:null,cat:bt&&!sl?bt.dataset.cat:null}},true);
-  vp.addEventListener('pointerup',e=>{if(!tap)return;const d=tap,ok=Math.hypot(e.clientX-d.x,e.clientY-d.y)<8&&Date.now()-d.t<500;tap=null;if(!ok)return;
+  vp.addEventListener('pointerup',e=>{if(!tap)return;const d=tap,ok=estTap(e,d);tap=null;if(!ok)return;
     setTimeout(()=>{if(PLACE||Date.now()-ARBRE_PRIS<300)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batFiche(d.cat)},0)},true);
   w.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('.deco[data-deco]');dep=im&&!PLACE&&!BMOVE&&!FETE?{id:im.dataset.deco,x:e.clientX,y:e.clientY,t:Date.now()}:null});
   // le relâchement arrive sur la zone de l'île (elle capture le doigt pour le zoom) : c'est là qu'on l'écoute
-  vp.addEventListener('pointerup',e=>{if(!dep||PLACE)return;const ok=Math.hypot(e.clientX-dep.x,e.clientY-dep.y)<8&&Date.now()-dep.t<500,id=dep.id;dep=null;if(ok)setTimeout(()=>{if(!PLACE)placeStart(id,false)},0)})}
+  vp.addEventListener('pointerup',e=>{if(!dep||PLACE)return;const ok=estTap(e,dep),id=dep.id;dep=null;if(ok)setTimeout(()=>{if(!PLACE)placeStart(id,false)},0)})}
 
 // ---------- Boutique ----------
 function shopDraw(){
