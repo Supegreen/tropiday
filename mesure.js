@@ -35,7 +35,7 @@ function mesPaywall() {
     if (e.n === 'paywall_view') o.vues++; if (e.n === 'trial_start') o.essais++; if (e.n === 'purchase') o.achats++; if (e.n === 'paywall_close') { o.fermes++; o.ms.push(e.p.ms || 0); } }
   return by;
 }
-const PLACE_NOM = { accueil: 'Fin de l\'accueil', habitude_5: '5e habitude', ile_bonus: 'Île bonus', deco: 'Décoration Premium', demo: 'Menu démo' };
+const PLACE_NOM = { reglages: 'Réglages', accueil: 'Fin de l\'accueil', habitude_5: '5e habitude', ile_bonus: 'Île bonus', deco: 'Décoration Premium', demo: 'Menu démo' };
 function mesReport() {
   const f = mesFunnel(), pw = mesPaywall(), pct = v => Math.round(v * 100) + ' %', sec = ms => (ms / 1000).toFixed(1) + ' s';
   const cnt = n => MES.ev.filter(e => e.n === n).length;

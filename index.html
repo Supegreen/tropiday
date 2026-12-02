@@ -10,13 +10,14 @@
 :root{--bg:#fdf6ec;--card:#fff;--ink:#3b3226;--soft:#8a7b68;--accent:#f39a3d;--green:#52b26b;--blue:#4aa3df}
 html,body{height:100%}
 body{background:var(--bg);font-family:system-ui,"Segoe UI",sans-serif;color:var(--ink);display:flex;justify-content:center}
-#app{width:100%;max-width:430px;min-height:100%;position:relative;overflow-x:hidden;padding-bottom:90px}
+#app{width:100%;max-width:430px;min-height:100%;position:relative;overflow-x:hidden;overflow-x:clip;padding-bottom:90px}
 button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 
 /* Barre du haut */
 .top{display:flex;gap:8px;align-items:center;padding:12px 14px 6px}
 .pill{background:#fff;border-radius:20px;padding:6px 11px;font-weight:700;font-size:15px;box-shadow:0 2px 6px #0001;display:flex;gap:5px;align-items:center}
 .top .sp{flex:1}
+@media (max-width:400px){.top{gap:4px;padding:12px 8px 6px}.top .pill,.top button.pill{padding:6px 7px;font-size:14px;gap:3px}.top .wx-l{display:none}.top .demo-btn{font-size:18px;padding:4px 3px}}
 .pill .pi{width:22px;height:22px;margin:-3px 0}
 .habit .ic img{width:40px;height:40px}
 .visitor img{width:110px}
@@ -24,7 +25,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 
 /* Île */
 /* .vp = la fenêtre (taille fixe) ; .island = le contenu qui se zoome et se déplace */
-.vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;touch-action:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
+.vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;overflow:clip;touch-action:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
 .island{position:absolute;inset:0;transform-origin:0 0;transition:filter 1.5s}
 .island.anim{transition:filter 1.5s,transform .35s}
 /* monde : pièces d'île et bâtiments (sprites Meshy détourés) placés en unités « monde », cadrés par une caméra */
@@ -166,6 +167,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 6px 5px #0003) drop-shadow(0 0 7px #ffc56b88);animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 .wrap.sleep .mi img{animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.mi img{animation:none}}
+body.calme #world *:not(.bat):not(.fx),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
 .mi-b{background:#fff;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-top:4px}
 .wrap.sleep .mi.p0{bottom:64px}
 /* Motu change de place à chaque ouverture et à chaque nouveau jour : 4 endroits dans les coins de l'île, jamais au milieu ni sur les boutons */
@@ -245,9 +247,11 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .shop-2{display:flex;gap:4px;width:100%}
 .shop-2 .shop-bt{font-size:11.5px;padding:7px 0}
 .shop-2 .shop-bt.range{padding:5px 0}
+.top button.pill.pause{opacity:.7}.top button.pill.pause .pi{filter:grayscale(1)}.top .pill{white-space:nowrap;flex:none}
 .top button.pill#pShells{border:2px solid #f3cfa3;padding:4px 9px}
 .habit .mini.off{color:var(--soft);text-decoration:none;cursor:default}
 .habit .nm{overflow-wrap:anywhere}
+.hist{display:flex;gap:4px;margin-top:5px}.hist i{width:8px;height:8px;border-radius:50%;background:#eadfce}.hist i.on{background:var(--green)}.hist i.mi{background:#9fd4ae}.hist i.auj{outline:1.5px solid #cdbda6;outline-offset:1px}
 #list{padding-bottom:4px}
 .habit .mini{font-size:12px;color:var(--blue);text-decoration:underline;margin-top:3px;display:inline-block}
 .habit.done{opacity:.75}
@@ -268,6 +272,10 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .modal.show{display:flex}
 .sheet{background:var(--bg);width:100%;max-width:430px;border-radius:24px 24px 0 0;padding:20px 18px 26px;max-height:92vh;overflow:auto}
 .sheet h2{font-size:20px;margin-bottom:12px}
+.lien-regl{display:block;margin:14px auto 0;color:var(--soft);font-size:13px;font-weight:600;text-decoration:underline}
+#pPrem{font-weight:800;color:#b5702a}#pPrem[hidden]{display:none}
+.regl-tg{width:100%;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:10px 12px;text-align:left;font-size:13.5px}.regl-tg b{flex:none;width:42px;height:24px;border-radius:12px;background:#ddd2c2;position:relative;transition:background .2s}.regl-tg b:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}.regl-tg[aria-checked=true] b{background:var(--green)}.regl-tg[aria-checked=true] b:after{left:21px}
+.regl-ab{width:100%;background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:12px;text-align:left;font-size:14px}
 .sheet-x{position:sticky;top:0;float:right;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--soft);font-size:17px;box-shadow:0 1px 4px #0002;z-index:2;margin:-6px -4px 0 8px}
 .sheet label{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 6px}
 .sheet input{width:100%;padding:12px;border-radius:12px;border:2px solid #e8dccb;font:inherit;background:#fff}
@@ -309,6 +317,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <div class="top">
     <button class="pill" id="pShells" aria-label="Coquillages"><img class="pi" src="assets/icones/11.png" alt=""> <span id="shells">0</span></button>
     <button class="pill" id="pStreak" aria-label="Série"><img class="pi" src="assets/icones/12.png" alt=""> <span id="streak">0</span></button>
+    <button class="pill" id="pPrem" hidden aria-label="Mon abonnement">⭐</button>
     <button class="pill" id="pDay" aria-label="Jour"><img class="pi" src="assets/icones/13.png" alt=""> J<span id="day">1</span></button>
     <div class="sp"></div>
     <button class="pill" id="wxPill" title="Météo">📍 Météo</button>
@@ -333,6 +342,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <div class="slots" id="slots"></div>
   <div id="list"></div>
   <button class="add" id="addBtn">＋ Nouvelle habitude</button>
+  <button class="lien-regl" id="reglOpen">⚙️ Réglages · Mon île · Abonnement</button>
 </div>
 
 <!-- filtre du vent -->
@@ -390,6 +400,18 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <button class="ghost" data-close>Fermer</button>
 </div></div>
 
+<!-- Réglages -->
+<div class="modal" id="mRegl"><div class="sheet">
+  <button class="sheet-x" data-close aria-label="Fermer les réglages">✕</button>
+  <h2>⚙️ Réglages</h2>
+  <label>Mon île</label><div class="chips" id="rIles"></div>
+  <label>Mode calme</label>
+  <button class="regl-tg" id="rCalme" role="switch"><span>🌿 Moins d'animations : pas de confettis, île immobile, pas de pluie animée</span><b></b></button>
+  <label>Mon abonnement</label>
+  <button class="regl-ab" id="rAbo"></button>
+  <button class="ghost" data-close>Fermer</button>
+</div></div>
+
 <!-- Version mini : expliquée la première fois -->
 <div class="modal" id="mMini"><div class="sheet" style="text-align:center">
   <div style="font-size:54px">🌱</div>
@@ -432,7 +454,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 <!-- Fenêtre message (paliers, bilan) -->
 <div class="modal" id="mInfo"><div class="sheet" style="text-align:center">
   <div id="iBody"></div>
-  <button class="big" data-close>Super !</button>
+  <button class="big" id="iOk" data-close>Super !</button>
 </div></div>
 
 <!-- Accueil -->
@@ -586,6 +608,7 @@ function load(){
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
     if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};if(!obj(s.acquis))s.acquis={};
     s.decos=(Array.isArray(s.decos)?s.decos:[]).filter((id,i,a)=>typeof id==='string'&&DECOS.some(d=>d.id===id.split('#')[0])&&a.indexOf(id)===i);s.decoOff=(Array.isArray(s.decoOff)?s.decoOff:[]).filter(id=>s.decos.includes(id));
+    if(!obj(s.decoIles))s.decoIles={};if(s.theme!==undefined&&typeof s.theme!=='string')s.theme='tropical';s.calme=!!s.calme; // île inconnue : vérifiée dans render (THEMES n'existe pas encore ici)
     {const p=obj(s.decoPos)?s.decoPos:{};s.decoPos={};for(const id of s.decos){const q=p[id];if(obj(q)&&isFinite(q.x)&&isFinite(q.y))s.decoPos[id]={x:+q.x,y:+q.y}}if(typeof s.decoLay!=='string')s.decoLay=null}
     s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
     return s;
@@ -605,6 +628,8 @@ const $=id=>document.getElementById(id);
 // ---------- Règles ----------
 function val(h,d=S.day){return h.done[d]||0}
 function isDone(h,d=S.day){const v=val(h,d);return h.type==='qte'?v>=h.target:v>0}
+// mode calme : choisi dans les Réglages, ou demandé par le téléphone (« réduire les animations »)
+function calmeOn(){return!!S.calme||!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}
 function sleeping(){return S.missed>=2}
 // Taille visible du bâtiment selon les jours réussis (version mini = 0,5 jour)
 function growth(n){if(n<=0)return 0;if(n>=100)return 1;if(n>=30)return .9+.1*(n-30)/70;if(n>=7)return .7+.2*(n-7)/23;return .28+.42*(n-1)/6}
@@ -614,6 +639,9 @@ function catTotal(cat){return S.habits.filter(h=>h.cat===cat).reduce((a,h)=>a+h.
 // Le niveau affiché est cette étape : le texte et l'image disent toujours la même chose (01/12/2026).
 function etape(n){return n<=0?0:n<7?1:n<30?2:n<100?3:4}
 function level(n){return etape(n)}
+// prochain niveau du bâtiment : « · niv. 2 dans 4 j » (jours réussis de toute la catégorie ; une version mini compte pour ½)
+const NIV_PALIERS=[1,7,30,100];
+function prochain(cat){const n=catTotal(cat),e=etape(n);if(e<1||e>=4)return'';const r=Math.ceil(NIV_PALIERS[e]-n);return' · niv. '+(e+1)+' dans '+r+' j'}
 const nivTxt=n=>etape(n)?'niv. '+etape(n):'en chantier';
 const batF=cat=>['lecture','sommeil','calme'].includes(cat)?'e':''; // bâtiment féminin : accorder construit·e, devenu·e
 const tonBat=cat=>(['lecture','sommeil','calme'].includes(cat)?'Ta ':'Ton ')+CATS[cat].bat.charAt(0).toLowerCase()+CATS[cat].bat.slice(1);
@@ -629,7 +657,7 @@ const FETE_MOTS={
 let FETE=null;
 function feteBat(cat,de,a,fin){
   const im=document.querySelector('#world .bat[data-cat="'+cat+'"]'),wrap=$('wrap'),mots=(FETE_MOTS[a]||FETE_MOTS[1])(cat),mot=mots[Math.floor(Math.random()*mots.length)];
-  const calme=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const calme=calmeOn();
   const dire=d=>{motuDit(a>=3?'fier':a===0?'curieux':'content',mot,d||7000);if(a>0)confetti(a>=2?110:80)};
   if(!im||FETE||calme){dire();fin&&fin();return} // pas d'animation possible (ou mouvements réduits) : le mot de Motu et les confettis suffisent
   const img=n=>'assets/bat/'+BAT_DIR[cat]+'/0'+Math.min(4,n+1)+'.png',world=im.parentNode,T=[];
@@ -786,19 +814,28 @@ function motuJour(b){
   const h=new Date().getHours();
   motuDit('salue',(h<12?'Bonjour':h<18?'Coucou':'Bonsoir')+toi(' ')+' ! On commence par « '+esc(reste[0].name)+' » ?');
 }
+// alléger une habitude difficile : objectif divisé par 2 (quantité ou durée) ; sinon, rappel de la version mini
+function alleger(h){if(!h||!(h.type==='qte'||h.type==='duree')||h.target<2)return null;return Math.max(1,Math.ceil(h.target/2))}
+function allegerBloc(h){const n=alleger(h);return n?`<button class="big" id="wAlleger">Alléger « ${esc(h.name)} » : ${h.target} → ${n}${h.type==='duree'?' min':''}</button>`:`<p class="note">Les jours difficiles, touche <b>« Version mini »</b> sur « ${esc(h.name)} » : ça compte quand même.</p>`}
+function allegerBind(h){const b=$('wAlleger');if(b)b.onclick=()=>{const n=alleger(h);if(!n)return;const av=h.target;h.target=n;track('habit_lighten',{cat:h.cat});save();render();$('mInfo').classList.remove('show');toast('✅ « '+esc(h.name)+' » passe de '+av+' à '+n+'. Petit et tenu, c\'est parfait.')}}
 function weekly(annonce){
   const from=S.day-7;let lines='',worst=null,wr=1;
+  // semaine légère (moins de 4 jours actifs) : pas de note sur 7, pas de confettis, un mot doux et de quoi alléger
+  {let actifs=0,pire=null,pr=2;for(let d=from;d<S.day;d++)if(S.habits.some(h=>isDone(h,d)))actifs++;
+   for(const h of S.habits){let n=0;for(let d=from;d<S.day;d++)if(isDone(h,d))n++;if(n/7<pr){pr=n/7;pire=h}}
+   if(actifs<4){info(`<div style="font-size:50px">🌱</div><h2>Ta semaine</h2><p class="note">${actifs?`Tu as pris soin de ton île <b>${actifs} jour${actifs>1?'s':''}</b> cette semaine. Chaque jour compte, et ton île n'a rien perdu.`:'Une semaine plus calme. Ton île t\'a attendu·e : rien n\'est perdu.'}</p>${pire?'<p class="note">Une habitude plus légère, c\'est souvent plus facile à tenir.</p>'+allegerBloc(pire):''}${annonce?`<div class="warn" style="display:block;background:#effaf1;border-color:#bfe6c8;color:#2f6b3f">${annonce}</div>`:''}`);$('iOk').textContent='Merci Motu';allegerBind(pire);return}}
   for(const h of S.habits){let n=0;for(let d=from;d<S.day;d++)if(isDone(h,d))n++;lines+=`<p class="note">${CATS[h.cat].ic} ${esc(h.name)} : <b>${n}/7</b></p>`;if(n/7<wr){wr=n/7;worst=h}}
-  let tip=worst&&wr<.5?`<div class="warn" style="display:block">💡 « ${esc(worst.name)} » a été difficile cette semaine. Dans la vraie appli, on te proposerait de l'alléger (ex. 3 fois par semaine ou version mini).</div>`:'<p class="note">Belle semaine, continue comme ça 🌴</p>';
-  info(`<div style="font-size:50px">📊</div><h2>Bilan de la semaine</h2>${lines}${tip}${annonce?`<div class="warn" style="display:block;background:#effaf1;border-color:#bfe6c8;color:#2f6b3f">${annonce}</div>`:''}`);if(annonce)confetti(60);
+  let tip=worst&&wr<.5?`<div class="warn" style="display:block">💡 « ${esc(worst.name)} » a été difficile cette semaine.</div>`+allegerBloc(worst):'<p class="note">Belle semaine, continue comme ça 🌴</p>';
+  info(`<div style="font-size:50px">📊</div><h2>Bilan de la semaine</h2>${lines}${tip}${annonce?`<div class="warn" style="display:block;background:#effaf1;border-color:#bfe6c8;color:#2f6b3f">${annonce}</div>`:''}`);$('iOk').textContent='Super !';if(worst&&wr<.5)allegerBind(worst);if(annonce)confetti(60);
 }
 
 // ---------- Affichage ----------
 function render(){
-  $('shells').textContent=riche()?'∞':S.shells;$('streak').textContent=serieVue();$('day').textContent=S.day;
+  if(S.theme&&!THEMES[S.theme])S.theme='tropical';
+  $('shells').textContent=riche()?'∞':S.shells;{const n=serieVue(),pause=!n&&S.best>0,p=$('pStreak');$('streak').textContent=pause?S.best:n;p.classList.toggle('pause',pause);p.setAttribute('aria-label',pause?'Série en pause, record '+S.best+' jours':'Série : '+n+' jours')}$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
-  wrap.classList.toggle('sleep',sleeping());$('vp').dataset.theme=S.theme||'tropical';applyLook();
+  wrap.classList.toggle('sleep',sleeping());premUI();document.body.classList.toggle('calme',calmeOn());$('vp').dataset.theme=S.theme||'tropical';applyLook();
   {const bats=new Set(S.habits.map(h=>h.cat)).size,tot=Math.max(S.slots,bats);$('slots').textContent=`🏝️ ${bats}/${tot} emplacements occupés · une semaine active = un nouveau morceau de terre`}
   // liste
   const list=$('list');list.innerHTML='';
@@ -1293,13 +1330,14 @@ $('dShape').onclick=()=>{S.seed=1+Math.floor(Math.random()*99999);S.slots=10;S.p
 function row(h){
   const c=CATS[h.cat],d=isDone(h),el=document.createElement('div');
   el.className='habit'+(d?' done':'');
-  const info=`${c.bat} ${nivTxt(catTotal(h.cat))} · ${h.count} j`,nom=esc(h.name);
+  const info=`${c.bat} ${nivTxt(catTotal(h.cat))}${prochain(h.cat)}`,nom=esc(h.name);
+  let hist='';for(let j=S.day-6;j<=S.day;j++){if(j<1)continue;const f=isDone(h,j);hist+=`<i class="${f?(h.mini[j]?'mi':'on'):''}${j===S.day?' auj':''}"></i>`}
   let ctrl='';
   if(h.type==='qte')ctrl=`<div class="qty"><span>${val(h)}/${h.target}</span>${d?'<div class="ck on">✓</div>':`<button data-a="plus" aria-label="Ajouter 1 à ${nom}">＋</button>`}</div>`;
   else if(h.type==='duree'&&!d)ctrl=`<button class="timer" data-a="timer" data-timer="${h.id}" aria-label="Lancer le minuteur de ${nom}">${RUN[h.id]||'▶ '+h.target+' min'}</button>`;
   else ctrl=`<button class="ck${d?' on':''}" data-a="check" aria-pressed="${d?'true':'false'}" aria-label="${d?'Annuler':'Valider'} ${nom}">${d?'✓':''}</button>`;
   const canMini=!d&&h.type!=='qte';
-  el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div>${canMini?'<button class="mini" data-a="mini">Jour difficile ? Version mini</button>':h.type==='qte'?'':`<button class="mini off" disabled>${h.mini[S.day]?'✓ Fait en version mini':'✓ Fait aujourd\'hui'}</button>`}</div><button class="ed" data-a="edit" aria-label="Modifier ${esc(h.name)}">⋯</button>${ctrl}`;
+  el.innerHTML=`<div class="ic"><img src="${catIcon(h.cat)}" alt=""></div><div class="tx"><div class="nm">${esc(h.name)}${h.type==='stop'?' 🚫':''}</div><div class="sub">${info}</div><div class="hist" title="Tes 7 derniers jours">${hist}</div>${canMini?'<button class="mini" data-a="mini">Jour difficile ? Version mini</button>':h.type==='qte'?'':`<button class="mini off" disabled>${h.mini[S.day]?'✓ Fait en version mini':'✓ Fait aujourd\'hui'}</button>`}</div><button class="ed" data-a="edit" aria-label="Modifier ${esc(h.name)}">⋯</button>${ctrl}`;
   el.onclick=e=>{
     const a=e.target.closest('[data-a]')?.dataset.a;if(a==='edit'||(!a&&e.target.closest('.tx,.ic'))){openEdit(h);return}if(!a)return;
     if(a==='check'){if(d){uncomplete(h);h.done[S.day]=0;save();render()}else{h.done[S.day]=1;complete(h,false)}}
@@ -1326,10 +1364,10 @@ function pop(c,text){
   const r=document.createElement('div');r.className='ring';r.style.left=c.x+'%';r.style.top=c.y+'%';isl.appendChild(r);
   setTimeout(()=>{f.remove();r.remove()},1300);
 }
-function visitor(ic){const v=document.createElement('div');v.className='visitor';const vi={'⛵':'01','🐋':'02','🦅':'03'}[ic];if(vi)v.innerHTML=`<img src="assets/visiteurs/${vi}.png" alt="">`;else v.textContent=ic;$('island').appendChild(v);setTimeout(()=>v.remove(),5100)}
+function visitor(ic){if(calmeOn())return;const v=document.createElement('div');v.className='visitor';const vi={'⛵':'01','🐋':'02','🦅':'03'}[ic];if(vi)v.innerHTML=`<img src="assets/visiteurs/${vi}.png" alt="">`;else v.textContent=ic;$('island').appendChild(v);setTimeout(()=>v.remove(),5100)}
 let tt;function toast(m){const t=$('toast');t.innerHTML=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('show');tt=setTimeout(()=>{t.innerHTML=''},450)},3200)}
-function info(html){$('iBody').innerHTML=html;$('mInfo').classList.add('show')}
-function confetti(n){const cols=['#f39a3d','#52b26b','#4aa3df','#f25f7a','#ffd34d'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.6+'s';c.style.animationDuration=1.4+Math.random()+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3000)}}
+function info(html,ok){$('iBody').innerHTML=html;$('iOk').textContent=ok||'Super !';$('mInfo').classList.add('show')}
+function confetti(n){if(calmeOn())return;const cols=['#f39a3d','#52b26b','#4aa3df','#f25f7a','#ffd34d'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.6+'s';c.style.animationDuration=1.4+Math.random()+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3000)}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function newHabit(o){return{id:Date.now()+Math.random(),name:o.name,cat:o.cat,type:o.type,target:o.target||1,moment:o.moment,done:{},mini:{},count:0}}
 
@@ -1442,12 +1480,13 @@ vp.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=re
 ['pointerup','pointercancel'].forEach(t=>vp.addEventListener(t,e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null}));
 $('zIn').onclick=e=>{e.stopPropagation();const W=vp.offsetWidth;zoomAt(W/2,vp.offsetHeight/2,Z.s*1.5,true)};
 $('zOut').onclick=e=>{e.stopPropagation();const W=vp.offsetWidth;zoomAt(W/2,vp.offsetHeight/2,Z.s/1.5,true)};
-['zIn','zOut'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
+['zIn','zOut'].forEach(id=>$(id).addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()})); // pas de focus : la page ne défile pas
 
 // ---------- Vent dans la végétation ----------
 // le vent souffle plus ou moins fort selon la météo
 let windT=0,lastWind=0;const turb=$('turb'),disp=$('disp');
 function windLoop(t){requestAnimationFrame(windLoop);if(t-lastWind<50)return;lastWind=t;windT+=.05;
+  if(document.body.classList.contains('calme')){if(windLoop.c!==1){windLoop.c=1;disp.setAttribute('scale','0');$('world').style.setProperty('--wa','0deg');windLoop.wa=null}return}windLoop.c=0;
   const k=wxNow().wind,amp=1.2+Math.min(2.8,k/15),zs=Math.max(.08,WSC*(typeof Z!=='undefined'?Z.s:1));
   turb.setAttribute('baseFrequency',`${(.007+.0012*Math.sin(windT)).toFixed(4)} ${(.016+.002*Math.sin(windT*.7)).toFixed(4)}`);
   disp.setAttribute('scale',(amp/zs*(.75+.25*Math.sin(windT*1.3))).toFixed(2));
@@ -1502,7 +1541,7 @@ async function locate(force){
 }
 function wxUI(){
   const w=wxNow(),k=KINDS[w.kind];
-  $('wxPill').textContent=w.temp==null?'📍 Météo':`${w.day?k[0]:'🌙'} ${w.temp}°`;
+  if(w.temp==null)$('wxPill').innerHTML='📍<span class="wx-l"> Météo</span>';else $('wxPill').textContent=`${w.day?k[0]:'🌙'} ${w.temp}°`;
   $('wxStatus').innerHTML=w.forced?`Météo de test : <b>${k[1]}</b>${w.day?'':' (nuit)'}.`:WX?`Météo réelle près de chez toi : <b>${k[1]}, ${w.temp}°</b>, vent ${w.wind} km/h${w.day?'':', il fait nuit'}. Prévisions reçues à ${new Date(WX.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} : l'île suit l'heure en cours.`:'Ton île n\'a pas encore ta météo. Autorise ta position pour qu\'elle ait le même temps que toi.';
   $('wxCredit').textContent=WX&&!w.forced?'Météo : MET Norway':'';
   const box=$('wxForce');box.innerHTML='';
@@ -1564,7 +1603,7 @@ wxUI();
 //  - deux décorations ne se chevauchent pas ;
 //  - sa profondeur est celle de son pied, comme pour les arbres et les animaux : ce qui est plus bas à l'écran passe devant ;
 //  - une fois posée, son assise est retirée du sol des animaux : ils la contournent.
-// Les positions sont gardées dans S.decoPos, pour l'île en cours (S.decoLay). Si l'île change (autre thème, autre forme), on les replace.
+// Les positions sont gardées dans S.decoPos, pour l'île en cours (S.decoLay). Celles des autres îles attendent dans S.decoIles : en revenant sur une île, on les retrouve.
 function decoFoot(d){const w=BW*d.l;return{w,rx:Math.max(16,w*.34),ry:Math.max(9,w*.17)}}
 // Le pont a sa propre carte : la rivière n'y est pas un obstacle, il peut donc l'enjamber (l'étang, lui, reste interdit).
 const decoG=(G,d)=>d.id==='pont'&&G===WALK.G0&&WALK.G0P?WALK.G0P:G;
@@ -1577,6 +1616,8 @@ function decoFits(G,d,x,y,autres){
   return true}
 // meilleure place libre : loin des autres décorations, plutôt vers l'avant et le centre de l'île
 function decoAuto(G,d,autres,pres){
+  // le pont va d'abord au-dessus de la rivière, s'il y a de la place
+  if(d.id==='pont'&&!pres&&WALK.riv&&WALK.riv.length){const RR=WALK.riv;let q=null,bq=-1e9;for(const p of RR.slice(0,Math.ceil(RR.length*.8))){if(!decoFits(G,d,p[0],p[1],autres))continue;let dm=260;for(const o of autres)dm=Math.min(dm,Math.hypot(p[0]-o.x,(p[1]-o.y)*1.6));const sc=dm+p[1]*.06;if(sc>bq){bq=sc;q=[p[0],p[1]]}}if(q)return q}
   G=decoG(G,d);
   let best=null,bs=-1e9,cx=0,n=0;for(let c=0;c<G.W*G.H;c++)if(G.m[c]){cx+=G.pos(c)[0];n++}if(!n)return null;cx/=n;
   for(let c=0;c<G.W*G.H;c++){if(!G.m[c])continue;const[x,y]=G.pos(c);if(!decoFits(G,d,x,y,autres))continue;
@@ -1586,7 +1627,7 @@ function decoAuto(G,d,autres,pres){
   return best}
 // place toutes les décorations posées (sauf celle qu'on est en train de déplacer) ; répare une position devenue impossible
 function decoLayout(G){
-  let change=false;if(S.decoLay!==LAYSEED){if(Object.keys(S.decoPos).length)change=true;S.decoPos={};S.decoLay=LAYSEED;change=true}
+  let change=false;if(S.decoLay!==LAYSEED){S.decoIles=S.decoIles||{};if(S.decoLay&&Object.keys(S.decoPos).length)S.decoIles[S.decoLay]=S.decoPos;S.decoPos=S.decoIles[LAYSEED]||{};delete S.decoIles[LAYSEED];S.decoLay=LAYSEED;change=true}
   const out=[],attente=[];
   for(const k of decosPosees()){if(PLACE&&PLACE.id===k)continue;const d=decoDef(k);
     let p=S.decoPos[k];
@@ -1662,6 +1703,11 @@ $('decoOk').onclick=()=>placeEnd(true);$('decoNon').onclick=()=>placeEnd(false);
 // ---------- Déplacer un bâtiment ----------
 // Gratuit et sans limite (choix du 02/12/2026 : l'appli ne punit jamais). Les bâtiments restent sur les emplacements dessinés ;
 // si l'emplacement visé est occupé, les deux bâtiments échangent leur place. La fontaine zen garde son îlot flottant.
+// fiche d'un bâtiment : niveau, prochain niveau, habitudes qui le font grandir ; « Déplacer » ensuite
+function batFiche(cat){if(PLACE||FETE||BMOVE||!CATS[cat])return;const n=catTotal(cat),e=etape(n),hs=S.habits.filter(h=>h.cat===cat),pr=prochain(cat);
+  track('bat_sheet',{cat});
+  info('<img src="assets/bat/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+(Math.round(n*2)/2)+' jour'+(n>1?'s':'')+' réussi'+(n>1?'s':'')+(pr?'<br>Prochain niveau dans <b>'+pr.split(' dans ')[1]+'</b>':e>=4?'<br>Niveau maximum : il brille comme de l\'or ✨':'')+'</p>'+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
+  const b=$('bfMove');if(b)b.onclick=()=>{$('mInfo').classList.remove('show');batMoveStart(cat)}}
 function batMoveStart(cat){
   if(PLACE||FETE||BMOVE)return;
   if(cat==='calme'){toast('🧘 '+tonBat(cat)+' reste sur son îlot flottant : il est fait pour elle.');return}
@@ -1679,7 +1725,7 @@ $('batNon').onclick=()=>batMoveEnd();
   w.addEventListener('pointerdown',e=>{tap=null;const t=e.target.closest?e.target:null,sl=t&&t.closest('.bslot'),bt=t&&t.closest('.bat[data-cat]');
     if(PLACE||!(sl||bt))return;tap={x:e.clientX,y:e.clientY,t:Date.now(),slot:sl?+sl.dataset.slot:null,cat:bt&&!sl?bt.dataset.cat:null}},true);
   vp.addEventListener('pointerup',e=>{if(!tap)return;const d=tap,ok=Math.hypot(e.clientX-d.x,e.clientY-d.y)<8&&Date.now()-d.t<500;tap=null;if(!ok)return;
-    setTimeout(()=>{if(PLACE)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batMoveStart(d.cat)},0)},true);
+    setTimeout(()=>{if(PLACE)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batFiche(d.cat)},0)},true);
   w.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('.deco[data-deco]');dep=im&&!PLACE?{id:im.dataset.deco,x:e.clientX,y:e.clientY,t:Date.now()}:null});
   // le relâchement arrive sur la zone de l'île (elle capture le doigt pour le zoom) : c'est là qu'on l'écoute
   vp.addEventListener('pointerup',e=>{if(!dep||PLACE)return;const ok=Math.hypot(e.clientX-dep.x,e.clientY-dep.y)<8&&Date.now()-dep.t<500,id=dep.id;dep=null;if(ok)setTimeout(()=>{if(!PLACE)placeStart(id,false)},0)})}
@@ -1711,9 +1757,32 @@ function shopDraw(){
     g.appendChild(el);
   }
 }
+// ---------- Abonnement et réglages ----------
+// Essai : 7 jours à partir de S.premium.jour. À la fin, la vraie appli encaisserait le 1er paiement : ici, l'essai devient un abonnement.
+function essaiReste(){const p=S.premium;if(!p||!p.essai)return 0;return Math.max(0,7-(S.day-(p.jour??S.day)))}
+function premUI(){const b=$('pPrem'),p=S.premium;b.hidden=!p;if(!p)return;if(p.essai&&!essaiReste()){p.essai=false;save()}
+  const r=essaiReste();b.textContent=r?'⭐ J-'+r:'⭐';b.title=r?'Essai Premium : encore '+r+' jour'+(r>1?'s':''):'Premium';b.setAttribute('aria-label',(r?'Essai Premium, encore '+r+' jours. ':'Premium. ')+'Mon abonnement')}
+function aboTexte(){const p=S.premium;if(!p)return'Version gratuite · 4 habitudes, île tropicale. <b>Voir Premium ›</b>';
+  const o=(typeof OFFRES!=='undefined'?OFFRES:[]).find(x=>x.id===p.plan)||{t:p.plan,prix:''},r=essaiReste();
+  if(r)return'⭐ <b>Essai Premium</b> ('+o.t+') : encore <b>'+r+' jour'+(r>1?'s':'')+'</b> gratuit'+(r>1?'s':'')+'.'+(r>2?' Je te préviens 2 jours avant la fin.':' Tu peux encore annuler sans payer.')+' <b>Gérer ›</b>';
+  return p.plan==='vie'?'⭐ <b>Premium à vie</b> · tout est débloqué.':'⭐ <b>Premium '+o.t+'</b> · '+o.prix+'. <b>Gérer ›</b>'}
+function aboOuvrir(){const p=S.premium;$('mRegl').classList.remove('show');
+  if(!p){paywall('reglages',ok=>{if(ok)reglOpen()});return}
+  if(p.plan==='vie'){toast('⭐ Premium à vie : tout est débloqué, pour toujours.');return}
+  const r=essaiReste(),o=(typeof OFFRES!=='undefined'?OFFRES:[]).find(x=>x.id===p.plan)||{t:p.plan,prix:''};
+  info('<div style="font-size:46px">⭐</div><h2>Mon abonnement</h2><p class="note">'+(r?'Essai gratuit du plan <b>'+o.t+'</b> : encore <b>'+r+' jour'+(r>1?'s':'')+'</b>. Premier paiement ('+o.prix+') dans '+r+' jour'+(r>1?'s':'')+', sauf si tu annules avant.':'Plan <b>'+o.t+'</b> · '+o.prix+'. Tu peux résilier à tout moment : tu gardes Premium jusqu\'à la fin de la période payée.')+'</p><button class="ghost" id="aboStop" style="color:#c0483a">'+(r?'Annuler l\'essai (aucun paiement)':'Résilier l\'abonnement')+'</button><p class="pw-legal">Maquette : aucun paiement réel. Dans la vraie appli, ceci ouvre la gestion des abonnements du téléphone.</p>','Fermer');
+  $('aboStop').onclick=()=>{track(r?'trial_cancel':'sub_cancel',{plan:p.plan,jour:S.day-(p.jour||S.day)});S.premium=null;if(S.theme&&S.theme!=='tropical')S.theme='tropical';save();render();$('mInfo').classList.remove('show');toast(r?'Essai annulé : aucun paiement. Tu restes sur la version gratuite, ton île est gardée.':'Abonnement résilié. Ton île est gardée.')}}
+function reglOpen(){
+  const t=S.theme||'tropical';$('rIles').innerHTML=Object.keys(THEMES).map(k=>'<button class="chip'+(k===t?' on':'')+'" data-ile="'+k+'">'+THEMES[k].nom+(k!=='tropical'&&!S.premium?' ⭐':'')+'</button>').join('');
+  $('rIles').querySelectorAll('[data-ile]').forEach(b=>b.onclick=()=>{const k=b.dataset.ile;if(k===(S.theme||'tropical'))return;
+    const va=()=>{S.theme=k;track('island_change',{ile:k});save();render();reglOpen();toast('🏝️ Bienvenue sur ton île '+THEMES[k].nom+' !')};
+    if(k!=='tropical'&&!S.premium){$('mRegl').classList.remove('show');paywall('ile_bonus',ok=>{if(ok)va();else reglOpen()});return}va()});
+  $('rCalme').setAttribute('aria-checked',S.calme?'true':'false');$('rAbo').innerHTML=aboTexte();$('mRegl').classList.add('show')}
+$('reglOpen').onclick=reglOpen;$('pPrem').onclick=aboOuvrir;$('rAbo').onclick=aboOuvrir;
+$('rCalme').onclick=()=>{S.calme=!S.calme;save();render();$('rCalme').setAttribute('aria-checked',S.calme?'true':'false');track('calm_mode',{on:S.calme?1:0})};
 function shopOpen(){track('shop_open',{coquillages:Math.min(9999,S.shells),possedees:S.decos.length});shopDraw();$('mShop').classList.add('show')}
 $('pShells').onclick=shopOpen;
-$('pStreak').onclick=()=>{const w=Math.floor((S.day-1)/7),n=serieVue();toast('🔥 Série : '+n+' jour'+(n>1?'s':'')+' d\'affilée · record '+Math.max(S.best||0,n)+'<br>😌 Jour de repos de la semaine : '+(S.restWeek===w?'déjà utilisé':'disponible'))};
+$('pStreak').onclick=()=>{const w=Math.floor((S.day-1)/7),n=serieVue();if(!n&&S.best>0)return toast('⏸️ Ta série fait une pause. Ton record de <b>'+S.best+' jour'+(S.best>1?'s':'')+'</b> est gardé, et ton île n\'a rien perdu.<br>Coche une habitude aujourd\'hui pour repartir.');toast('🔥 Série : '+n+' jour'+(n>1?'s':'')+' d\'affilée · record '+Math.max(S.best||0,n)+'<br>😌 Jour de repos de la semaine : '+(S.restWeek===w?'déjà utilisé':'disponible'))};
 $('pDay').onclick=()=>toast('📅 Jour '+S.day+' de ton île · '+S.active+' jour'+(S.active>1?'s':'')+' actif'+(S.active>1?'s':''));
 $('motuIle').onclick=()=>{const b=$('motuIle');if(b.classList.contains('tu'))motuJour();else b.classList.add('tu')};
 $('aNote').dataset.base=$('aNote').innerHTML;
