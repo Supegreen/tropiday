@@ -56,27 +56,21 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   background:repeating-linear-gradient(90deg,#b07a45 0 9px,#8a5a2e 9px 11px);box-shadow:0 -3px 0 #6b4424 inset,0 3px 0 #6b4424 inset,0 5px 6px #0003}
 #world .mobw{position:absolute;font-size:34px;transform:translate(-50%,-90%);animation:hop2 3s infinite ease-in-out;pointer-events:none;filter:drop-shadow(0 3px 2px #0005)}
 @keyframes hop2{50%{transform:translate(-50%,-110%)}}
-/* vent : copie de la végétation seule, déformée doucement par un filtre SVG */
-#world .wind{filter:url(#windf)}
-/* balancement au vent : l'arbre pivote autour de son pied (--ox --oy), à son rythme (--sd, --sl) ; --wa = force du vent (réglée par l'appli) */
-#world .sway{transform-origin:var(--ox,50%) var(--oy,100%);animation:sway var(--sd,8.5s) ease-in-out var(--sl,0s) infinite}
-#world .obj.sway>b{position:absolute;inset:0;display:block}
-@keyframes sway{0%{rotate:calc(var(--wa,1.4deg)*-.75)}22%{rotate:calc(var(--wa,1.4deg)*.35)}45%{rotate:var(--wa,1.4deg)}63%{rotate:calc(var(--wa,1.4deg)*.3)}82%{rotate:calc(var(--wa,1.4deg)*.62)}100%{rotate:calc(var(--wa,1.4deg)*-.75)}}
-@media (prefers-reduced-motion:reduce){#world .sway{animation:none}}
-/* arbre ou palmier tapoté : il se secoue (en plus de son balancement), des feuilles ou une noix de coco tombent */
-#world .sway.secoue{animation:sway var(--sd,8.5s) ease-in-out var(--sl,0s) infinite,secoue .9s ease-out}
-@keyframes secoue{0%{transform:scaleX(var(--fx,1)) rotate(0)}14%{transform:scaleX(var(--fx,1)) rotate(4.5deg)}32%{transform:scaleX(var(--fx,1)) rotate(-3.4deg)}52%{transform:scaleX(var(--fx,1)) rotate(2.1deg)}72%{transform:scaleX(var(--fx,1)) rotate(-1deg)}100%{transform:scaleX(var(--fx,1)) rotate(0)}}
-#world .feuille{position:absolute;pointer-events:none;border-radius:80% 0 80% 0;box-shadow:inset -1px -1px 0 #0003,inset 1px 1px 0 #fff8;filter:drop-shadow(0 1.5px 1px #0004);animation:feuille var(--t,2s) cubic-bezier(.35,.1,.6,1) forwards}
-@keyframes feuille{0%{transform:translate(0,0) rotate(var(--r0,0deg));opacity:0}10%{opacity:1}30%{transform:translate(calc(var(--dx)*.45),calc(var(--dy)*.3)) rotate(calc(var(--r0,0deg) + 120deg))}55%{transform:translate(calc(var(--dx)*-.15),calc(var(--dy)*.6)) rotate(calc(var(--r0,0deg) + 40deg))}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r0,0deg) + 200deg));opacity:0}}
-#world .sway.frisson{animation:sway var(--sd,8.5s) ease-in-out var(--sl,0s) infinite,frisson .6s ease-out}
-@keyframes frisson{0%,100%{transform:scaleX(var(--fx,1)) rotate(0) scaleY(1)}15%{transform:scaleX(var(--fx,1)) rotate(3deg) scaleY(.94)}30%{transform:scaleX(var(--fx,1)) rotate(-3deg) scaleY(1.03)}45%{transform:scaleX(var(--fx,1)) rotate(2.2deg) scaleY(.97)}60%{transform:scaleX(var(--fx,1)) rotate(-1.6deg) scaleY(1.01)}80%{transform:scaleX(var(--fx,1)) rotate(.7deg)}}
-#world .feuille.saute{animation:saute var(--t,1.3s) forwards}
-@keyframes saute{0%{transform:translate(0,0) rotate(var(--r0,0deg));opacity:0;animation-timing-function:cubic-bezier(.2,.7,.4,1)}12%{opacity:1}35%{transform:translate(calc(var(--dx)*.5),var(--up)) rotate(calc(var(--r0,0deg) + 140deg));animation-timing-function:cubic-bezier(.5,0,.8,.6)}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r0,0deg) + 260deg));opacity:0}}
+/* Arbres, buissons, palmiers : immobiles au repos (image nette). Touchés, ils jouent leur animation faite dans Blender
+   (squelette : le pied reste fixe, le tronc plie, le feuillage suit) — images dans assets/anim/ (02/12/2026). */
+#world .obj.sway>b,#world .obj.sway>i{position:absolute;display:block;background-repeat:no-repeat;pointer-events:none}
+#world .obj.sway>i{visibility:hidden}
+/* feuilles et pétales en 3D (rendus dans Blender, 16 images) : ils tournent sur eux-mêmes en tombant en zigzag */
+#world .feuille{position:absolute;pointer-events:none;background:var(--img) 0 0/1600% 100% no-repeat;filter:drop-shadow(0 1.5px 1px #0003);animation:feuille var(--t,2s) cubic-bezier(.35,.1,.6,1) forwards,tourne var(--tr,.8s) steps(16) infinite}
+@keyframes tourne{to{background-position-x:calc(var(--fw) * -16)}}
+@keyframes feuille{0%{transform:translate(0,0) rotate(var(--r0,0deg));opacity:0}8%{opacity:1}25%{transform:translate(calc(var(--dx)*.55),calc(var(--dy)*.22)) rotate(calc(var(--r0,0deg) + 25deg))}50%{transform:translate(calc(var(--dx)*-.1),calc(var(--dy)*.55)) rotate(calc(var(--r0,0deg) - 20deg))}75%{transform:translate(calc(var(--dx)*.7),calc(var(--dy)*.82)) rotate(calc(var(--r0,0deg) + 15deg))}88%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r0,0deg));opacity:0}}
+#world .feuille.saute{animation:saute var(--t,1.3s) forwards,tourne var(--tr,.6s) steps(16) infinite}
+@keyframes saute{0%{transform:translate(0,0) rotate(var(--r0,0deg));opacity:0;animation-timing-function:cubic-bezier(.2,.7,.4,1)}12%{opacity:1}35%{transform:translate(calc(var(--dx)*.5),var(--up)) rotate(calc(var(--r0,0deg) + 40deg));animation-timing-function:cubic-bezier(.5,0,.8,.6)}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r0,0deg) - 20deg));opacity:0}}
 #world .rond{position:absolute;pointer-events:none;border-radius:50%;border:2.5px solid #ffffffd9;box-shadow:0 0 0 1px #4aa8d855,inset 0 0 0 1px #4aa8d833;animation:rond 1.3s ease-out forwards}
 @keyframes rond{0%{transform:scale(.15);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}
 #world .goutte{position:absolute;pointer-events:none;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff,#bfe6fb 45%,#5cb3e0);animation:goutte var(--t,.8s) forwards}
 @keyframes goutte{0%{transform:translate(0,0) scale(.6);opacity:1;animation-timing-function:cubic-bezier(.2,.7,.4,1)}45%{transform:translate(calc(var(--dx)*.55),var(--up)) scale(1)}90%{opacity:1}100%{transform:translate(var(--dx),0) scale(.7);opacity:0}}
-#world .coco{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8743f,#6b4220 55%,#3e2410);box-shadow:0 1px 0 #0003;animation:coco 1.9s forwards}
+#world .coco{position:absolute;pointer-events:none;background:url(assets/anim/feuilles/coco.webp) center/contain no-repeat;filter:drop-shadow(0 1px 1px #0004);animation:coco 1.9s forwards}
 @keyframes coco{0%{transform:translate(0,0) rotate(0);animation-timing-function:cubic-bezier(.5,0,1,1)}42%{transform:translate(calc(var(--dx)*.6),var(--dy)) rotate(160deg);animation-timing-function:cubic-bezier(0,0,.5,1)}56%{transform:translate(calc(var(--dx)*.8),calc(var(--dy) - 14px)) rotate(230deg);animation-timing-function:cubic-bezier(.5,0,1,1)}68%{transform:translate(var(--dx),var(--dy)) rotate(290deg);opacity:1}100%{transform:translate(calc(var(--dx) + 4px),var(--dy)) rotate(310deg);opacity:0}}
 /* petite île du Calme qui flotte doucement */
 #world .bob{animation:bob 4.5s ease-in-out infinite}
@@ -187,12 +181,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 6px 5px #0003) drop-shadow(0 0 7px #ffc56b88);animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 .wrap.sleep .mi img{animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.mi img{animation:none}}
-body.calme #world *:not(.bat):not(.fx):not(.sway):not(.feuille):not(.coco):not(.rond):not(.goutte):not(.secoue):not(.frisson),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
-body.calme:not(.doux) #world .sway:not(.secoue):not(.frisson){animation:none!important}
-/* téléphone réglé sur « réduire les animations » : vent léger et lent seulement (le Mode calme des Réglages reste immobile) */
-body.calme.doux #world .sway:not(.secoue):not(.frisson){animation:sway calc(var(--sd,8.5s)*1.5) ease-in-out var(--sl,0s) infinite!important}
-/* mode calme : pas de vent, mais un arbre, un buisson ou l'eau touchés répondent quand même (c'est la personne qui le demande) */
-body.calme #world .sway.secoue{animation:secoue .9s ease-out!important}body.calme #world .sway.frisson{animation:frisson .6s ease-out!important}
+body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.goutte),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
 .mi-b{background:#fff;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-top:4px}
 .wrap.sleep .mi.p0{bottom:64px}
 /* Motu change de place à chaque ouverture et à chaque nouveau jour : 4 endroits dans les coins de l'île, jamais au milieu ni sur les boutons */
@@ -371,11 +360,6 @@ body.calme #world .sway.secoue{animation:secoue .9s ease-out!important}body.calm
   <button class="lien-regl" id="reglOpen">⚙️ Réglages · Mon île · Abonnement</button>
 </div>
 
-<!-- filtre du vent -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="windf" x="-12%" y="-12%" width="124%" height="124%">
-  <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="4" result="n"/>
-  <feDisplacementMap id="disp" in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
-</filter></svg>
 
 <!-- Météo -->
 <div class="modal" id="mWx"><div class="sheet">
@@ -899,7 +883,7 @@ function renderBrut(){
   $('shells').textContent=riche()?'∞':S.shells;{const n=serieVue(),pause=!n&&S.best>0,p=$('pStreak');$('streak').textContent=pause?S.best:n;p.classList.toggle('pause',pause);p.setAttribute('aria-label',pause?'Série en pause, record '+S.best+' jours':'Série : '+n+' jours')}$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
-  wrap.classList.toggle('sleep',sleeping());premUI();document.body.classList.toggle('calme',calmeOn());document.body.classList.toggle('doux',calmeOn()&&!S.calme);$('vp').dataset.theme=S.theme||'tropical';applyLook();
+  wrap.classList.toggle('sleep',sleeping());premUI();document.body.classList.toggle('calme',calmeOn());$('vp').dataset.theme=S.theme||'tropical';applyLook();
   {const bats=new Set(S.habits.map(h=>h.cat)).size,tot=Math.max(S.slots,bats);$('slots').textContent=`🏝️ ${bats}/${tot} emplacements occupés · une semaine active = un nouveau morceau de terre`}
   // liste
   const list=$('list'),hautListe=list.offsetHeight,defil=window.scrollY;list.style.minHeight=hautListe+'px';list.innerHTML='';requestAnimationFrame(()=>{list.style.minHeight='';if(Math.abs(window.scrollY-defil)>2)window.scrollTo(0,defil)});
@@ -1148,9 +1132,10 @@ function drawWorld(){
   addObjects(world,vis,new Set(Object.values(S.place)));
   // palmiers décoratifs (île tropicale) : ils bougent au vent et servent de perchoirs
   const palms=LAY.palms.filter(q=>q.i<=u);
-  for(const q of palms)for(const wind of[false,true]){const im=document.createElement('img'),src='assets/deco1/01.png',h0=Math.abs(Math.round(q.x*3+q.y*7));im.className='land sway'+(wind?' wind':'');
-    im.style.cssText=`left:${q.x-.5*q.w}px;top:${q.y-.97*q.h}px;width:${q.w}px;height:${q.h}px;z-index:${depthZ(q.y,isBack(q.i))};--ox:50%;--oy:97%;--sd:${(8+h0%28/10).toFixed(1)}s;--sl:${(-(h0%80)/10).toFixed(1)}s${q.flip?';--fx:-1':''}`;
-    im.src=wind?prep('deco1/01','vent'):prep('deco1/01','sol');world.appendChild(im)} // fixe = tronc seul, au vent = feuillage (pas de feuilles en double)
+  for(const q of palms){const el=document.createElement('div');el.className='obj sway';el.dataset.palm=1;
+    el.style.cssText=`left:${q.x-.5*q.w}px;top:${q.y-.97*q.h}px;width:${q.w}px;height:${q.h}px;z-index:${depthZ(q.y,isBack(q.i))}`;
+    animEl(el,'palmier',q.w/PALM_W/2,q.flip);world.appendChild(el)}
+  animPrecharge();
   // bâtiments (le plus bas à l'écran passe devant)
   const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
   for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=catTotal(k),lv=batSprite(n),im=document.createElement('img');im.dataset.cat=k;
@@ -1320,15 +1305,32 @@ function landZ(p){const SZ=window.PLANS_DATA.START_Z;if(p===LAY.P[0])return 2100
 // Ils viennent de la fiche du morceau : chaque objet est un petit rectangle découpé dans l'image « objets » du morceau,
 // posé exactement à sa place, à la profondeur de son pied. Un arbre = un bloc qui bouge au vent ;
 // un muret = de fines tranches, chacune avec son pied (le mur du fond passe derrière un bâtiment, celui de devant passe devant).
+// Animations « toucher » faites dans Blender : [largeur, hauteur, marge gauche, marge haut (px de l'image), images, colonnes, lignes]
+// <id>.repos.webp = position de repos (nette, toujours affichée) ; <id>.webp = toutes les images en grille (chargée en fond).
+const ANIM=/*ANIM*/{'depart-01-0': [268, 152, 27, 16, 25, 4, 7], 'zen-01-61': [528, 390, 59, 31, 32, 5, 7], palmier: [558, 640, 92, 46, 39, 7, 6], 'depart-01-1': [250, 278, 43, 24, 39, 7, 6], 'depart-01-2': [204, 150, 24, 15, 25, 5, 5], 'depart-01-3': [172, 118, 21, 13, 25, 5, 5], 'depart-01-4': [98, 66, 13, 10, 25, 5, 5], 'zen-01-1': [456, 348, 53, 28, 32, 5, 7], 'zen-01-2': [258, 234, 37, 21, 32, 6, 6], 'zen-01-11': [244, 216, 34, 20, 32, 6, 6], 'zen-01-45': [474, 356, 54, 29, 32, 5, 7], 'zen-01-116': [462, 342, 52, 28, 32, 5, 7], 'zen-01-140': [252, 206, 32, 19, 32, 6, 6], 'zen-01-153': [238, 194, 31, 18, 32, 6, 6], 'zen-01-154': [346, 274, 40, 22, 32, 6, 6], 'zen-02-0': [430, 328, 50, 27, 32, 5, 7], 'zen-02-1': [352, 284, 44, 24, 32, 6, 6], 'zen-03-0': [384, 302, 46, 25, 32, 6, 6], 'zen-03-1': [226, 190, 31, 18, 32, 6, 6], 'zen-04-0': [406, 316, 48, 26, 32, 5, 7], 'zen-04-1': [250, 212, 34, 19, 32, 6, 6], 'zen-04-2': [330, 274, 42, 23, 32, 6, 6], 'zen-05-0': [382, 318, 49, 26, 32, 6, 6]}/*FIN*/,ANIM_FPS=24,PALM_W=187,ANIM_IMG={};
+function animEl(el,id,s,flip){const a=ANIM[id];el.dataset.anim=id;const box=`left:${-a[2]*s}px;top:${-a[3]*s}px;width:${a[0]*s}px;height:${a[1]*s}px${flip?';transform:scaleX(-1)':''}`;
+  el.innerHTML=`<b style="${box};background-image:url(assets/anim/${id}.repos.webp);background-size:100% 100%"></b><i style="${box};background-size:${a[5]*100}% ${a[6]*100}%"></i>`}
+function animCharge(id){if(!ANIM_IMG[id]){const im=new Image();im.src='assets/anim/'+id+'.webp';ANIM_IMG[id]=im.decode?im.decode().then(()=>im,()=>im):new Promise(r=>{im.onload=im.onerror=()=>r(im)})}return ANIM_IMG[id]}
+// les animations des objets présents se chargent quand l'appli est tranquille : le premier toucher est immédiat
+function animPrecharge(){clearTimeout(animPrecharge.t);animPrecharge.t=setTimeout(()=>{new Set([...$('world').querySelectorAll('[data-anim]')].map(e=>e.dataset.anim)).forEach(animCharge)},2500)}
+function joue(el){const id=el.dataset.anim,a=ANIM[id];if(!a||el._joue)return;el._joue=1;
+  animCharge(id).then(()=>{const b=el.querySelector('b'),i=el.querySelector('i');if(!b||!i){el._joue=0;return}
+    i.style.backgroundImage=`url(assets/anim/${id}.webp)`;i.style.backgroundPosition='0 0';i.style.visibility='visible';
+    const t0=performance.now();let cache=0;
+    const pas=now=>{const f=Math.floor((now-t0)/1000*ANIM_FPS);
+      if(f>=a[4]||!el.isConnected){b.style.visibility='';requestAnimationFrame(()=>{i.style.visibility='hidden';el._joue=0});return}
+      if(!cache&&f>0){b.style.visibility='hidden';cache=1} // l'image de repos s'efface une fois l'animation affichée : jamais de trou
+      i.style.backgroundPosition=`${(f%a[5])/((a[5]-1)||1)*100}% ${Math.floor(f/a[5])/((a[6]-1)||1)*100}%`;requestAnimationFrame(pas)};
+    requestAnimationFrame(pas)})}
 function addObjects(world,vis,occ){vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F||!F.objs||!F.objs.length)return;const k=p.w/F.w,src=prep(p.t.f,'obj'),back=isBack(i);
-  for(const[u0,v0,cw,ch,ax,ay,foot,wind,g]of F.objs){if(i===0&&g>=0&&occ&&occ.has(g))continue; // muret d'un petit emplacement occupé : le socle du bâtiment le remplace
+  for(const ob of F.objs){const[u0,v0,cw,ch,ax,ay,foot,wind,g]=ob;if(i===0&&g>=0&&occ&&occ.has(g))continue; // muret d'un petit emplacement occupé : le socle du bâtiment le remplace
     const el=document.createElement('div'),x=p.flip?p.bx+(F.w-u0-cw)*k:p.bx+u0*k,bg=`background:url(${src}) ${-ax*k}px ${-ay*k}px / ${F.aw*k}px ${F.ah*k}px no-repeat${p.flip?';transform:scaleX(-1)':''}`;
     let css=`left:${x}px;top:${p.by+v0*k}px;width:${cw*k}px;height:${ch*k}px;z-index:${depthZ(p.by+foot*k,back)}`;
     if(wind){ // arbre ou buisson : il pivote autour du pied de son tronc
-      const t=(F.arbres||[]).find(a=>a[1]===foot&&a[0]>=u0-2&&a[0]<=u0+cw+2),ox=t?(t[0]-u0)/cw:.5,h0=u0*7+v0*13+i*29;
+      const t=(F.arbres||[]).find(a=>a[1]===foot&&a[0]>=u0-2&&a[0]<=u0+cw+2);
       // sans tronc repéré, ou nettement plus large que haut : c'est un buisson (tous les arbres peints ont hauteur ≥ 0,87 × largeur)
-      el.className='obj sway';if(!t||ch<cw*.86)el.dataset.buisson=1;el.style.cssText=css+`;--ox:${((p.flip?1-ox:ox)*100).toFixed(1)}%;--oy:${((foot-v0)/ch*100).toFixed(1)}%;--sd:${(7.5+h0%30/10).toFixed(1)}s;--sl:${(-(h0%80)/10).toFixed(1)}s`;
-      el.innerHTML=`<b class="wind" style="${bg}"></b>`}
+      el.className='obj sway';if(!t||ch<cw*.86)el.dataset.buisson=1;el.style.cssText=css;
+      const id=p.t.f.replace('/','-')+'-'+F.objs.indexOf(ob);if(ANIM[id])animEl(el,id,k/2,p.flip);else el.innerHTML=`<b style="inset:0;${bg}"></b>`}
     else{el.className='obj';el.style.cssText=css+';'+bg}
     world.appendChild(el)}})}
 
@@ -1585,17 +1587,6 @@ $('zIn').onclick=e=>{e.stopPropagation();const W=vp.offsetWidth;zoomAt(W/2,vp.of
 $('zOut').onclick=e=>{e.stopPropagation();const W=vp.offsetWidth;zoomAt(W/2,vp.offsetHeight/2,Z.s/1.5,true)};
 ['zIn','zOut'].forEach(id=>$(id).addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault()})); // pas de focus : la page ne défile pas
 
-// ---------- Vent dans la végétation ----------
-// le vent souffle plus ou moins fort selon la météo
-let windT=0,lastWind=0;const turb=$('turb'),disp=$('disp');
-function windLoop(t){requestAnimationFrame(windLoop);if(t-lastWind<50)return;lastWind=t;const bc=document.body.classList,doux=bc.contains('doux');windT+=doux?.03:.05;
-  if(bc.contains('calme')&&!doux){if(windLoop.c!==1){windLoop.c=1;disp.setAttribute('scale','0');$('world').style.setProperty('--wa','0deg');windLoop.wa=null}return}windLoop.c=0;
-  const k=wxNow().wind,amp=1.2+Math.min(2.8,k/15),zs=Math.max(.08,WSC*(typeof Z!=='undefined'?Z.s:1));
-  turb.setAttribute('baseFrequency',`${(.007+.0012*Math.sin(windT)).toFixed(4)} ${(.016+.002*Math.sin(windT*.7)).toFixed(4)}`);
-  const f=doux?.35:1; // vent léger quand le téléphone demande moins d'animations
-  disp.setAttribute('scale',(f*amp/zs*(.75+.25*Math.sin(windT*1.3))).toFixed(2));
-  const wa=(f*(1.1+Math.min(2.2,k/16))).toFixed(2)+'deg';if(wa!==windLoop.wa){windLoop.wa=wa;$('world').style.setProperty('--wa',wa)}}
-requestAnimationFrame(windLoop);
 
 // ---------- Météo réelle (MET Norway, api.met.no) ----------
 // Gratuit, y compris pour une appli commerciale, à condition de citer « MET Norway » et de respecter leur cache.
@@ -1855,7 +1846,9 @@ $('batNon').onclick=()=>batMoveEnd();
 // Toucher un arbre ou un palmier (sans glisser) : il se secoue, des feuilles tombent (une noix de coco pour un palmier) — 02/12/2026.
 // Rien en mode calme. On repère l'arbre par sa forme (haut de l'image, sans les bords vides), le plus en avant gagne.
 let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fiche du bâtiment ne s'ouvre pas
-{let t0=null;const COUL={tropical:['#7cc24f','#5aa53a','#9bd56a'],zen:['#f78fb6','#ffc2d8','#ec6fa0'],hiver:['#ffffff','#e3f2ff','#cfe6f7'],espace:['#c7a6ff','#a98be8','#e0ceff']};
+{let t0=null;// feuilles et pétales 3D (rendus dans Blender) selon le thème
+  const COUL={tropical:['feuille-verte','feuille-claire','feuille-verte'],zen:['petale-rose','petale-pale','petale-rose'],hiver:['petale-blanc','petale-blanc','petale-pale'],espace:['petale-lilas','petale-lilas','petale-pale']};
+  const feuilleImg=n=>`--img:url(assets/anim/feuilles/${n}.webp)`;
   vp.addEventListener('pointerdown',e=>{t0=ptr.size<=1?{x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
   vp.addEventListener('pointerup',e=>{const d=t0;t0=null;if(!d||!estTap(e,d,450))return;
     // le mode calme (ou « réduire les animations » du téléphone) coupe le vent, mais un arbre touché répond quand même : c'est la personne qui le demande
@@ -1864,7 +1857,7 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
     const sous=document.elementsFromPoint(e.clientX,e.clientY),dev=sous.find(x=>{if(!x.matches||!x.matches('.bat[data-cat],.bslot,.deco[data-deco]'))return false;if(!x.matches('.bat'))return true;
       // les bords de l'image d'un bâtiment sont vides : seul le bâtiment dessiné compte
       const q=x.getBoundingClientRect();return e.clientX>q.left+q.width*.14&&e.clientX<q.right-q.width*.14&&e.clientY>q.top+q.height*.06&&e.clientY<q.bottom-q.height*.12});
-    let best=null,bz=-1;for(const el of $('world').querySelectorAll('.obj.sway,img.land.sway:not(.wind)')){const r=el.getBoundingClientRect(),z=+el.style.zIndex||0;
+    let best=null,bz=-1;for(const el of $('world').querySelectorAll('.obj.sway')){const r=el.getBoundingClientRect(),z=+el.style.zIndex||0;
       if(e.clientX>r.left+r.width*.18&&e.clientX<r.right-r.width*.18&&e.clientY>r.top+r.height*.04&&e.clientY<r.top+r.height*.82&&z>bz){best=el;bz=z}}
     if(best&&(!dev||(+dev.style.zIndex||0)<bz)){ARBRE_PRIS=Date.now();if(best.dataset.buisson)buissonSecoue(best);else arbreSecoue(best);return}
     if(!dev&&!best)eauTouchee(e.clientX,e.clientY)});
@@ -1882,17 +1875,16 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
     for(let i=0;i<5;i++){const g=document.createElement('div'),sz=9+Math.random()*5,t=.65+Math.random()*.35;g.className='goutte';
       g.style.cssText=`left:${x-sz/2}px;top:${y-sz}px;width:${sz}px;height:${sz*1.2}px;z-index:${z+1};--dx:${(Math.random()-.5)*90}px;--up:${-(30+Math.random()*28)}px;--t:${t.toFixed(2)}s`;w.appendChild(g);setTimeout(()=>g.remove(),(t+.2)*1000)}}
   // Toucher un buisson : il frémit et quelques feuilles (ou fleurs) sautent en l'air puis retombent
-  const FLEUR={tropical:['#ff7aa8','#ffd23f','#7cc24f','#5aa53a'],zen:['#f78fb6','#ffc2d8','#7fb069'],hiver:['#ffffff','#e3f2ff','#3f8f5a'],espace:['#c7a6ff','#7af0ff','#e0ceff']};
+  const FLEUR={tropical:['feuille-claire','petale-rose','feuille-verte','feuille-claire'],zen:['petale-rose','petale-pale','feuille-claire'],hiver:['petale-blanc','petale-pale','feuille-verte'],espace:['petale-lilas','petale-pale','petale-lilas']};
   function buissonSecoue(el){if(el._sec&&Date.now()-el._sec<600)return;el._sec=Date.now();const w=$('world');
-    el.classList.remove('frisson');void el.offsetWidth;el.classList.add('frisson');setTimeout(()=>el.classList.remove('frisson'),650);
+    joue(el);
     if(typeof vibre==='function')vibre(8);
     const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height),z=(+el.style.zIndex||0)+1,coul=FLEUR[S.theme]||FLEUR.tropical;
-    for(let i=0;i<5;i++){const f=document.createElement('div'),sz=Math.max(13,W*.13)*(.8+Math.random()*.4),fx=x0+W*(.25+Math.random()*.5),fy=y0+H*(.15+Math.random()*.3),t=1.1+Math.random()*.4;
-      f.className='feuille saute';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz*.6}px;z-index:${z};background:${coul[i%coul.length]};--dx:${(Math.random()-.5)*W*1.1}px;--up:${-(Math.max(30,H*.45)+Math.random()*Math.max(20,H*.35))}px;--dy:${y0+H*.92-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.05).toFixed(2)}s`;
+    for(let i=0;i<5;i++){const f=document.createElement('div'),sz=Math.max(16,W*.16)*(.8+Math.random()*.4),fx=x0+W*(.25+Math.random()*.5),fy=y0+H*(.15+Math.random()*.3),t=1.1+Math.random()*.4;
+      f.className='feuille saute';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz}px;z-index:${z};${feuilleImg(coul[i%coul.length])};--fw:${sz}px;--tr:${(.45+Math.random()*.3).toFixed(2)}s;--dx:${(Math.random()-.5)*W*1.1}px;--up:${-(Math.max(30,H*.45)+Math.random()*Math.max(20,H*.35))}px;--dy:${y0+H*.92-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.05).toFixed(2)}s`;
       w.appendChild(f);setTimeout(()=>f.remove(),(t+.4)*1000)}}
-  function arbreSecoue(el){if(el._sec&&Date.now()-el._sec<700)return;el._sec=Date.now();const palm=el.tagName==='IMG',w=$('world');
-    const lot=[el];if(palm)for(const o of w.querySelectorAll('img.land.sway.wind'))if(o.style.left===el.style.left&&o.style.top===el.style.top)lot.push(o);
-    lot.forEach(o=>{o.classList.remove('secoue');void o.offsetWidth;o.classList.add('secoue');setTimeout(()=>o.classList.remove('secoue'),950)});
+  function arbreSecoue(el){if(el._sec&&Date.now()-el._sec<700)return;el._sec=Date.now();const palm=!!el.dataset.palm,w=$('world');
+    joue(el);
     if(typeof vibre==='function')vibre(10);
     const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height),z=(+el.style.zIndex||0)+1;
     if(palm){ // une noix de coco tombe du haut du tronc jusqu'au pied, rebondit et disparaît
@@ -1900,8 +1892,8 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
       c.style.cssText=`left:${cx-sz/2}px;top:${cy}px;width:${sz}px;height:${sz*.92}px;z-index:${z};--dx:${(Math.random()-.5)*W*.5}px;--dy:${H*.97-H*.3-sz}px`;
       w.appendChild(c);setTimeout(()=>c.remove(),2000)}
     const coul=COUL[S.theme]||COUL.tropical,n=palm?3:5+Math.floor(Math.random()*3);
-    for(let i=0;i<n;i++){const f=document.createElement('div'),sz=W*(palm?.085:.07)*(.8+Math.random()*.4),fx=x0+W*(.2+Math.random()*.6),fy=y0+H*(palm?.12+Math.random()*.2:.1+Math.random()*.35),t=1.7+Math.random()*1;
-      f.className='feuille';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz*.6}px;z-index:${z};background:${coul[i%coul.length]};--dx:${(Math.random()-.5)*W*.7}px;--dy:${y0+H*.95-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.07).toFixed(2)}s`;
+    for(let i=0;i<n;i++){const f=document.createElement('div'),sz=W*(palm?.13:.10)*(.8+Math.random()*.4),fx=x0+W*(.2+Math.random()*.6),fy=y0+H*(palm?.12+Math.random()*.2:.1+Math.random()*.35),t=1.7+Math.random()*1;
+      f.className='feuille';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz}px;z-index:${z};${feuilleImg(palm&&S.theme!=='zen'?'foliole':coul[i%coul.length])};--fw:${sz}px;--tr:${(.7+Math.random()*.5).toFixed(2)}s;--dx:${(Math.random()-.5)*W*.7}px;--dy:${y0+H*.95-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.07).toFixed(2)}s`;
       w.appendChild(f);setTimeout(()=>f.remove(),(t+.6)*1000)}}}
 // toucher (sans glisser) un bâtiment, un emplacement allumé ou une décoration posée
 {let dep=null,tap=null;const w=$('world');
