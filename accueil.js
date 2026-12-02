@@ -155,7 +155,7 @@ const ECRANS = [
   { id: 'accord', face: () => O.prenom ? 'content' : 'curieux', say: () => (O.prenom ? 'Enchanté, <b>' + esc(O.prenom) + '</b> ! ' : '') + 'Une petite question avant de commencer.',
     body: () => `<h1>On améliore Tropiday ensemble ?</h1><p>Je note, <b>de façon anonyme</b>, les écrans que tu utilises : ça m'aide à rendre l'appli plus simple. Jamais ton nom, jamais ton e-mail, jamais ce que tu écris. Si tu refuses, rien ne change pour toi.</p>
       <div class="ob-list"><button class="ob-opt${O.accord === 'oui' ? ' on' : ''}" data-v="oui">👍 D'accord</button><button class="ob-opt${O.accord === 'non' ? ' on' : ''}" data-v="non">Non merci</button></div>`,
-    bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); go(); }), cta: null, rep: () => O.accord },
+    bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); if (O.accord === 'non') mesClear(); go(); }), cta: null, rep: () => O.accord },
   { id: 'objectif', face: () => objTour() < 0 ? 'curieux' : FACES_OBJ[objTour() % 3],
     say: () => { const r = REPLIQUES[O.goals[0]], n = objTour(); return r && n >= 0 ? r[n % r.length] : 'Dis-moi : qu\'est-ce que tu aimerais changer <b>en premier</b> ?'; },
     body: () => `<h1>Ton objectif principal</h1><p>Un seul pour l'instant. On verra les autres juste après.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals[0] === o.id ? ' on' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
@@ -303,9 +303,9 @@ function paywall(place, then) {
       <div class="pw-av"><div><span>♾️</span>Habitudes illimitées <small>(4 en gratuit)</small></div><div><span>🏝️</span>Îles bonus : zen, hiver, espace</div><div><span>🧭</span>Routines pas à pas, matin et soir <small>(bientôt)</small></div><div><span>📈</span>Statistiques détaillées <small>(bientôt)</small></div></div>
       ${o.essai ? `<div class="pw-frise"><div><b>Aujourd'hui</b><small>Accès complet, 0 €</small></div><div><b>Jour 5</b><small>Je te préviens</small></div><div><b>Jour 7</b><small>Premier paiement</small></div></div>` : ''}
       <div class="pw-plans">${OFFRES.map(x => `<button class="pw-plan${x.id === plan ? ' on' : ''}" data-plan="${x.id}">${x.tag ? `<em>${x.tag}</em>` : ''}<b>${x.t}</b><span>${x.prix}</span><small>${x.sous}</small></button>`).join('')}</div>
-      <button class="big" id="pwGo">${o.essai ? 'Commencer mes 7 jours gratuits' : 'Débloquer à vie · 59,99 €'}</button>
+      <div class="pw-pied"><button class="big" id="pwGo">${o.essai ? 'Commencer mes 7 jours gratuits' : 'Débloquer à vie · 59,99 €'}</button>
       <p class="pw-legal">${o.essai ? '7 jours gratuits. ' : ''}${o.suite} ${o.essai ? 'Renouvellement automatique, annulable à tout moment avant la fin de l\'essai.' : ''}</p>
-      <button class="ghost" id="pwFree">Continuer gratuitement</button>
+      <button class="ghost" id="pwFree">Continuer gratuitement</button></div>
       <p class="pw-legal">Maquette : aucun paiement réel n'est effectué.</p></div>`;
     pw.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { plan = b.dataset.plan; track('paywall_plan_select', { place, plan }); draw(); });
     $('pwGo').onclick = () => { const o2 = OFFRES.find(x => x.id === plan); S.premium = { plan, essai: o2.essai, jour: S.day }; save(); track(o2.essai ? 'trial_start' : 'purchase', { place, plan, ms: Date.now() - t0 }); confetti(80); toast(o2.essai ? '⭐ Essai Premium démarré : 7 jours gratuits' : '⭐ Premium à vie débloqué'); end(true); };
@@ -362,6 +362,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #pw{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;justify-content:center;overflow:auto}#pw.show{display:flex}
 #pw .in{width:100%;max-width:430px;padding:14px 20px 26px;position:relative}
 #pw h1{font-size:25px;line-height:1.2;margin-bottom:12px}
+#pw .pw-pied{position:sticky;bottom:0;background:var(--bg);margin:0 -20px;padding:8px 20px 6px;box-shadow:0 -6px 12px -8px #0003;z-index:2}
+#pw .pw-pied .ghost{margin-top:4px}
 .pw-x{position:absolute;right:14px;top:10px;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--soft);font-size:16px;box-shadow:0 1px 4px #0002;z-index:1}
 #pw .motu{margin-right:40px}
 .pw-av{background:#fff;border-radius:16px;padding:6px 14px;box-shadow:0 2px 8px #0001}.pw-av div{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:600;border-bottom:1px solid #f2e9dc}.pw-av div:last-child{border:0}.pw-av span{font-size:20px}.pw-av small{color:var(--soft);font-weight:500}

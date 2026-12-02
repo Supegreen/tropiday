@@ -11,6 +11,7 @@ const MES = {
   consent: () => { try { return localStorage.getItem('tropiday-accord'); } catch (e) { return null; } },              // 'oui', 'non' ou null (pas encore demandé)
 };
 function track(name, props) {
+  if (MES.consent() === 'non') return; // « Non merci » : plus rien n'est enregistré
   MES.ev.push({ n: name, t: Date.now(), s: MES.sid, r: MES.run, c: MES.consent() === 'oui' ? 1 : 0, p: props || {} });
   if (MES.ev.length > MES_MAX) MES.ev.splice(0, MES.ev.length - MES_MAX);
   try { localStorage.setItem(MES_KEY, JSON.stringify(MES.ev)); } catch (e) { }

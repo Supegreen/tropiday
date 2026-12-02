@@ -248,7 +248,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .top button.pill#pShells{border:2px solid #f3cfa3;padding:4px 9px}
 .habit .mini.off{color:var(--soft);text-decoration:none;cursor:default}
 .habit .nm{overflow-wrap:anywhere}
-#list{padding-bottom:92px}
+#list{padding-bottom:4px}
 .habit .mini{font-size:12px;color:var(--blue);text-decoration:underline;margin-top:3px;display:inline-block}
 .habit.done{opacity:.75}
 .habit.done .nm{text-decoration:line-through}
@@ -261,13 +261,14 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .slots{font-size:12px;color:var(--soft);text-align:center;margin-top:4px}
 
 /* Bouton ajouter */
-.add{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-weight:800;font-size:16px;padding:14px 26px;border-radius:30px;box-shadow:0 6px 16px #f39a3d66;z-index:5;white-space:nowrap}
+.add{display:block;margin:6px auto 0;background:var(--accent);color:#fff;font-weight:800;font-size:16px;padding:14px 26px;border-radius:30px;box-shadow:0 6px 16px #f39a3d66;z-index:5;white-space:nowrap}
 
 /* Fenêtres */
 .modal{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:20}
 .modal.show{display:flex}
 .sheet{background:var(--bg);width:100%;max-width:430px;border-radius:24px 24px 0 0;padding:20px 18px 26px;max-height:92vh;overflow:auto}
 .sheet h2{font-size:20px;margin-bottom:12px}
+.sheet-x{position:sticky;top:0;float:right;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--soft);font-size:17px;box-shadow:0 1px 4px #0002;z-index:2;margin:-6px -4px 0 8px}
 .sheet label{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 6px}
 .sheet input{width:100%;padding:12px;border-radius:12px;border:2px solid #e8dccb;font:inherit;background:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
@@ -381,6 +382,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 
 <!-- Boutique de décorations -->
 <div class="modal" id="mShop"><div class="sheet">
+  <button class="sheet-x" data-close aria-label="Fermer la boutique">✕</button>
   <h2>🐚 Boutique de l'île</h2>
   <p class="note" id="shopInfo" style="margin-top:0"></p>
   <div class="shop" id="shopGrid"></div>
@@ -404,7 +406,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
   <p class="note" style="margin-top:0">C'est une version de test. Merci de ton aide !</p>
   <label>Un mot sur ce qui t'a plu ou gêné (facultatif)</label>
   <textarea id="aTxt" rows="4" maxlength="600" placeholder="Ex. je n'ai pas compris à quoi servent les coquillages…"></textarea>
-  <p class="note">Ton message part avec un petit résumé de ton utilisation : les écrans vus et le temps passé. <b>Jamais le nom de tes habitudes.</b> Tu choisis toi-même à qui l'envoyer.</p>
+  <p class="note" id="aNote">Ton message part avec un petit résumé de ton utilisation : les écrans vus et le temps passé. <b>Jamais le nom de tes habitudes.</b> Tu choisis toi-même à qui l'envoyer.</p>
   <button class="big" id="aSend">Envoyer mon avis</button>
   <button class="ghost" data-close>Fermer</button>
 </div></div>
@@ -613,14 +615,15 @@ function catTotal(cat){return S.habits.filter(h=>h.cat===cat).reduce((a,h)=>a+h.
 function etape(n){return n<=0?0:n<7?1:n<30?2:n<100?3:4}
 function level(n){return etape(n)}
 const nivTxt=n=>etape(n)?'niv. '+etape(n):'en chantier';
+const batF=cat=>['lecture','sommeil','calme'].includes(cat)?'e':''; // bâtiment féminin : accorder construit·e, devenu·e
 const tonBat=cat=>(['lecture','sommeil','calme'].includes(cat)?'Ta ':'Ton ')+CATS[cat].bat.charAt(0).toLowerCase()+CATS[cat].bat.slice(1);
 // ---------- Fête d'un bâtiment : zoom sur le bâtiment, chantier, nouveau bâtiment, mot de Motu, confettis ----------
 // de → a = étapes avant et après (de = -1 : le chantier vient d'être posé). fin() est appelé quand tout est terminé.
 const FETE_MOTS={
-  0:c=>['Un nouveau chantier ! '+tonBat(c)+' arrive bientôt.','Oh, des travaux ! Fais ton habitude une fois et '+tonBat(c).toLowerCase()+' sera debout.'],
-  1:c=>['Bravo'+toi(' ')+' ! '+tonBat(c)+' est debout. C\'est toi qui l\'as construit !','Regarde ça ! '+tonBat(c)+' est construit. Je suis fier de toi !','Et voilà ! '+tonBat(c)+' est là, grâce à toi.'],
+  0:c=>['Un nouveau chantier ! '+tonBat(c)+' arrive bientôt.','Oh, des travaux ! Réussis ton habitude une journée et '+tonBat(c).toLowerCase()+' sera debout.'],
+  1:c=>['Bravo'+toi(' ')+' ! '+tonBat(c)+' est debout. C\'est toi qui l\'as construit'+batF(c)+' !','Regarde ça ! '+tonBat(c)+' est construit'+batF(c)+'. Je suis fier de toi !','Et voilà ! '+tonBat(c)+' est là, grâce à toi.'],
   2:c=>[tonBat(c)+' s\'agrandit ! 7 jours réussis, bravo. +30 🐚','Waouh, '+tonBat(c).toLowerCase()+' grandit ! Une semaine entière, chapeau. +30 🐚'],
-  3:c=>[tonBat(c)+' est magnifique ! 30 jours réussis. +30 🐚','30 jours ! Regarde comme '+tonBat(c).toLowerCase()+' est devenu beau. +30 🐚'],
+  3:c=>[tonBat(c)+' est magnifique ! 30 jours réussis. +30 🐚','30 jours ! Regarde comme '+tonBat(c).toLowerCase()+' est '+(batF(c)?'devenue belle':'devenu beau')+'. +30 🐚'],
   4:c=>['100 jours ! '+tonBat(c)+' brille comme de l\'or. Tu es incroyable'+toi(', ')+' ! +30 🐚']
 };
 let FETE=null;
@@ -680,7 +683,7 @@ function complete(h,mini){
   if(grandit){} // Motu félicite pour le bâtiment : ses autres phrases attendent
   else if(wasSleep)setTimeout(()=>motuDit('content','On est réveillés ! Merci d\'être revenu·e'+toi(', ')+'.'),900);
   else if(S.habits.every(x=>isDone(x)))setTimeout(()=>motuDit('fier','Tout est fait pour aujourd\'hui'+toi(', ')+'. À demain !'),900);
-  if(!grandit&&Math.random()<.12){const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
+  if(!grandit&&h.visite!==S.day&&Math.random()<.12){h.visite=S.day;const v=VISITEURS[Math.floor(Math.random()*VISITEURS.length)];S.shells+=15;visitor(v[0]);setTimeout(()=>toast(v[1]),1500)}
   save();render();
   if(grandit)feteBat(h.cat,etAvant,etape(after));
 }
@@ -718,14 +721,14 @@ function nextDay(silent,lot){
 // ---------- Vrai changement de jour ----------
 // Le jour de l'île suit la date du téléphone. La journée bascule à 3 h du matin (les couche-tard gardent leur soirée).
 // S.date = la date réelle à laquelle S.day a été mis à jour pour la dernière fois. À l'ouverture, on rattrape les jours passés.
-// Si l'horloge recule (voyage, réglage), on ne revient jamais en arrière : on attend simplement que la date rattrape.
+// Si l'horloge recule (voyage, réglage), on ne revient jamais en arrière : on recale S.date sur la nouvelle date, pour que le jour suivant arrive normalement.
 const HEURE_BASCULE=3;
 function jourReel(t){const d=new Date((t||Date.now())-HEURE_BASCULE*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function ecartJours(a,b){const p=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)}
 function rattrape(maintenant){
   if(!S.onb)return 0;const auj=jourReel(maintenant);
   if(!S.date){S.date=auj;save();return 0}
-  const n=ecartJours(S.date,auj);if(n<=0)return 0;
+  const n=ecartJours(S.date,auj);if(n<0){S.date=auj;save()}if(n<=0)return 0;
   const bilan={jours:n,repos:false,pause:0,dort:false,habitants:[],terre:false,faitHier:false};let annonces=[];
   const k=Math.min(n,400);
   for(let i=0;i<k;i++){
@@ -1383,7 +1386,8 @@ $('addBtn').onclick=()=>{F={cat:'lecture',type:'oui',moment:'matin',manual:false
 $('fSave').onclick=()=>{
   // version gratuite : 4 habitudes. À la 5e, on propose Premium ; si la personne continue gratuitement, rien n'est ajouté.
   if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes. Touche une habitude pour la modifier ou la remplacer.')});return}
-  const name=$('fName').value.trim()||CATS[F.cat].nom;
+  const name=$('fName').value.trim();
+  if(!name){$('fWarn').textContent='Donne un nom à ton habitude (ou touche un modèle tout prêt).';$('fName').focus();return}
   const target=Math.max(1,Math.min(120,parseInt($('fTarget').value)||1));
   const dejaLa=S.habits.some(h=>h.cat===F.cat);
   S.habits.push(newHabit({name,cat:F.cat,type:F.type,target,moment:F.moment}));
@@ -1392,6 +1396,8 @@ $('fSave').onclick=()=>{
   if(dejaLa)toast('✅ Habitude ajoutée : elle fait grandir '+tonBat(F.cat).toLowerCase()+'.');else if(catTotal(F.cat)>0)toast('🏠 '+tonBat(F.cat)+' est de retour sur ton île.');else feteBat(F.cat,-1,0);
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('show'));
+// la boutique se ferme aussi en touchant à côté
+$('mShop').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('show')});
 
 // ---------- Démo ----------
 $('demoOpen').onclick=()=>$('mDemo').classList.add('show');
@@ -1550,7 +1556,6 @@ if(navigator.permissions&&navigator.permissions.query)navigator.permissions.quer
 
 window.addEventListener('resize',()=>{render();zApply()});
 wxUI();
-render();
 // compteurs du haut : un toucher explique à quoi ils servent
 // ---------- Décorations libres ----------
 // Une décoration se pose où la personne veut, sur l'herbe visible. Règles (vérifiées sur la carte du sol G0, 1 case = 8 unités) :
@@ -1567,6 +1572,8 @@ function decoFits(G,d,x,y,autres){
   G=decoG(G,d);const f=decoFoot(d),kp=d.id==='pont'?.55:1; // le pont se glisse dans les passages étroits : seul son milieu doit reposer sur du sol
   for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx*kp,y+b*f.ry*kp);if(c<0||!G.m[c])return false}
   for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
+  // juste derrière un bâtiment (plus haut à l'écran, dans sa largeur) : l'image du bâtiment la recouvrirait
+  for(const i of Object.values(S.place)){const s=LAY&&LAY.slots[i];if(!s)continue;const h=s.y-y;if(h>0&&h<BW*.85&&Math.abs(x-s.x)<BW*.38+f.w*.15)return false}
   return true}
 // meilleure place libre : loin des autres décorations, plutôt vers l'avant et le centre de l'île
 function decoAuto(G,d,autres,pres){
@@ -1630,8 +1637,8 @@ function placeEnd(valide,ranger){
   else if(valide){S.decoPos[id]={x:PLACE.lx,y:PLACE.ly};track('deco_place',{id})}
   else{if(PLACE.av)S.decoPos[id]=PLACE.av;else if(!PLACE.neuf)delete S.decoPos[id];if(PLACE.off&&!S.decoOff.includes(id))S.decoOff.push(id)}
   const neuf=PLACE.neuf;PLACE=null;$('wrap').classList.remove('placing');save();render();
-  if(valide&&!ranger){toast('🎉 « '+d.nom+' » est posée !');if(neuf)setTimeout(()=>motuDit('content','Oh, « '+d.nom+' » ! Ton île est encore plus jolie.'),700)}
-  else if(ranger)toast('« '+d.nom+' » est rangée. Tu la retrouves dans la boutique.')}
+  if(valide&&!ranger){toast('🎉 « '+d.nom+' » est en place !');if(neuf)setTimeout(()=>motuDit('content','Oh, « '+d.nom+' » ! Ton île est encore plus jolie.'),700)}
+  else if(ranger)toast('« '+d.nom+' » retourne dans la boutique : tu peux la ressortir quand tu veux.')}
 // le doigt (ou la souris) sur l'île → position dans le monde
 function placePoint(e){const r=vp.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top-(e.pointerType==='touch'?34:0);
   return[((px-Z.x)/Z.s-WT.tx)/WT.sc,((py-Z.y)/Z.s-WT.ty)/WT.sc]}
@@ -1686,7 +1693,7 @@ function shopDraw(){
   for(const d of DECOS){if(!decoIci(d))continue;
     // on peut acheter le même objet plusieurs fois : le bouton du prix reste toujours là ; « Poser » sort un exemplaire rangé
     const cles=decoCles(d.id),n=cles.length,range=cles.filter(k=>S.decoOff.includes(k)||DECO_ATTENTE.includes(k)),sansPlace=range.length&&range.every(k=>DECO_ATTENTE.includes(k)),el=document.createElement('div');el.className='shop-it'+(n?' a':'');
-    let bt=d.premium&&!S.premium&&!riche()?'<button class="shop-bt prem" data-a="premium">⭐ Premium</button>':`<button class="shop-bt${!riche()&&S.shells<d.prix?' cher':''}" data-a="acheter">${n?'＋ ':''}${d.prix} 🐚</button>`;
+    let bt=d.premium&&!S.premium&&!riche()?'<button class="shop-bt prem" data-a="premium">⭐ Premium · '+d.prix+' 🐚</button>':`<button class="shop-bt${!riche()&&S.shells<d.prix?' cher':''}" data-a="acheter">${n?'＋ ':''}${d.prix} 🐚</button>`;
     if(range.length)bt+=`<button class="shop-bt pose" data-a="poser">${sansPlace?'Pas de place':'Poser'}${range.length>1?' ('+range.length+')':''}</button>`;
     el.innerHTML=`${n?'<i class="shop-n">×'+n+'</i>':''}<img src="assets/${d.f}.png" alt=""><b>${d.nom}</b>${bt}`;
     el.querySelectorAll('button').forEach(b=>b.onclick=e=>{
@@ -1709,17 +1716,18 @@ $('pShells').onclick=shopOpen;
 $('pStreak').onclick=()=>{const w=Math.floor((S.day-1)/7),n=serieVue();toast('🔥 Série : '+n+' jour'+(n>1?'s':'')+' d\'affilée · record '+Math.max(S.best||0,n)+'<br>😌 Jour de repos de la semaine : '+(S.restWeek===w?'déjà utilisé':'disponible'))};
 $('pDay').onclick=()=>toast('📅 Jour '+S.day+' de ton île · '+S.active+' jour'+(S.active>1?'s':'')+' actif'+(S.active>1?'s':''));
 $('motuIle').onclick=()=>{const b=$('motuIle');if(b.classList.contains('tu'))motuJour();else b.classList.add('tu')};
+$('aNote').dataset.base=$('aNote').innerHTML;
 // Menu démo : pour le propriétaire seulement (sur le PC, ou avec ?demo=1 dans l'adresse). Les testeurs voient « 💬 Ton avis ».
 const DEMO=(()=>{try{const q=new URLSearchParams(location.search).get('demo');if(q==='1')localStorage.setItem('tropiday-demo','1');if(q==='0')localStorage.removeItem('tropiday-demo');
   return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.hostname.endsWith('.localhost')?q!=='0':localStorage.getItem('tropiday-demo')==='1'}catch(e){return false}})();
 if(!DEMO){
-  const d=$('demoOpen');d.textContent='💬';d.title='Ton avis';d.setAttribute('aria-label','Donner mon avis');d.onclick=()=>{$('aTxt').value='';$('mAvis').classList.add('show')};
+  const d=$('demoOpen');d.textContent='💬';d.title='Ton avis';d.setAttribute('aria-label','Donner mon avis');d.onclick=()=>{$('aTxt').value='';$('aNote').innerHTML=MES.consent()==='non'?'Tu as refusé les mesures : <b>seul ton message part</b>, sans aucun résumé. Tu choisis toi-même à qui l\'envoyer.':$('aNote').dataset.base;$('mAvis').classList.add('show')};
   const f=$('wxForce');f.style.display='none';if(f.previousElementSibling)f.previousElementSibling.style.display='none';
 }
 $('aSend').onclick=()=>{
   const mot=$('aTxt').value.trim();
   const etat='état : jour '+S.day+', '+S.habits.length+' habitude(s), série '+serieVue()+', record '+(S.best||0)+', '+S.active+' jour(s) actif(s), '+(S.premium?'premium '+S.premium.plan:'gratuit')+(sleeping()?', île endormie':'');
-  const texte='Tropiday — avis de test\n'+(mot?'« '+mot+' »\n':'')+'\n'+etat+'\n'+mesResume();
+  const texte='Tropiday — avis de test\n'+(mot?'« '+mot+' »\n':'')+(MES.consent()==='non'?'\n(mesures refusées : seul ce message part)':'\n'+etat+'\n'+mesResume());
   track('feedback_send',{mot:mot?1:0});
   const fin=m=>{$('mAvis').classList.remove('show');toast(m)};
   if(navigator.share)navigator.share({title:'Tropiday — avis de test',text:texte}).then(()=>fin('Merci ! 💛')).catch(()=>{});
@@ -1729,6 +1737,8 @@ $('aSend').onclick=()=>{
 function tic(){const premier=!tic.vu;tic.vu=1;const n=rattrape();if(premier||n)motuPlace();if(premier&&!n&&S.onb)motuJour()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tic()});
 setInterval(tic,30000);setTimeout(tic,1200);
+// premier dessin de l'île : à la toute fin, quand tout est défini (sinon les décorations et les animaux manquent à l'ouverture)
+render();
 // l'accueil démarre depuis accueil.js (chargé juste après)
 </script>
 <script src="accueil.js"></script>
