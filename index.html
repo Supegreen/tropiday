@@ -276,7 +276,8 @@ body.calme #world *:not(.bat):not(.fx),body.calme .mi img,body.calme .mob,body.c
 #pPrem{font-weight:800;color:#b5702a}#pPrem[hidden]{display:none}
 .regl-tg{width:100%;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:10px 12px;text-align:left;font-size:13.5px}.regl-tg b{flex:none;width:42px;height:24px;border-radius:12px;background:#ddd2c2;position:relative;transition:background .2s}.regl-tg b:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}.regl-tg[aria-checked=true] b{background:var(--green)}.regl-tg[aria-checked=true] b:after{left:21px}
 .regl-ab{width:100%;background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:12px;text-align:left;font-size:14px}
-.sheet-x{position:sticky;top:0;float:right;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--soft);font-size:17px;box-shadow:0 1px 4px #0002;z-index:2;margin:-6px -4px 0 8px}
+.sheet-tete{position:sticky;top:-20px;background:var(--bg);margin:-20px -18px 0;padding:20px 18px 2px;z-index:3}
+.sheet-x{float:right;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--soft);font-size:17px;box-shadow:0 1px 4px #0002;z-index:2;margin:-6px -4px 0 8px}
 .sheet label{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 6px}
 .sheet input{width:100%;padding:12px;border-radius:12px;border:2px solid #e8dccb;font:inherit;background:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
@@ -392,8 +393,8 @@ body.calme #world *:not(.bat):not(.fx),body.calme .mi img,body.calme .mob,body.c
 
 <!-- Boutique de décorations -->
 <div class="modal" id="mShop"><div class="sheet">
-  <button class="sheet-x" data-close aria-label="Fermer la boutique">✕</button>
-  <h2>🐚 Boutique de l'île</h2>
+  <div class="sheet-tete"><button class="sheet-x" data-close aria-label="Fermer la boutique">✕</button>
+  <h2>🐚 Boutique de l'île</h2></div>
   <p class="note" id="shopInfo" style="margin-top:0"></p>
   <div class="shop" id="shopGrid"></div>
   <p class="note">Tu gagnes 5 coquillages par habitude cochée, 3 en version mini.</p>
@@ -604,9 +605,9 @@ function load(){
     const o=JSON.parse(raw);if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('forme');
     const b=blank(),s=Object.assign(blank(),o),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
     if(typeof s.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s.date))s.date=null;
-    for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed','best'])if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k];
+    for(const k of['day','shells','streak','active','missed','restWeek','slots','lastSlotAt','seed','best']){if(typeof s[k]==='string'&&s[k].trim()!==''&&isFinite(+s[k]))s[k]=+s[k];if(typeof s[k]!=='number'||!isFinite(s[k]))s[k]=b[k]}
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
-    if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};if(!obj(s.acquis))s.acquis={};
+    if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};{const a=obj(s.acquis)?s.acquis:{};s.acquis={};for(const c in a){const v=+a[c];if(CATS[c]&&isFinite(v)&&v>0)s.acquis[c]=v}}
     s.decos=(Array.isArray(s.decos)?s.decos:[]).filter((id,i,a)=>typeof id==='string'&&DECOS.some(d=>d.id===id.split('#')[0])&&a.indexOf(id)===i);s.decoOff=(Array.isArray(s.decoOff)?s.decoOff:[]).filter(id=>s.decos.includes(id));
     if(!obj(s.decoIles))s.decoIles={};if(s.theme!==undefined&&typeof s.theme!=='string')s.theme='tropical';s.calme=s.calme===true;
     // anciennes clés d'île écrites avec un thème vide (« …/undefined/… ») : même île que la tropicale
@@ -618,8 +619,8 @@ function load(){
     // habitants connus, sans doublon ; un emplacement par bâtiment
     s.habitants=s.habitants.filter((a,i,t)=>HABITANTS.includes(a)&&t.indexOf(a)===i);
     {const vu=new Set(),pl={};for(const c in s.place){const v=s.place[c];if(CATS[c]&&Number.isInteger(v)&&v>=0&&!vu.has(v)){vu.add(v);pl[c]=v}}s.place=pl} // île inconnue : vérifiée dans render (THEMES n'existe pas encore ici)
-    {const p=obj(s.decoPos)?s.decoPos:{};s.decoPos={};for(const id of s.decos){const q=p[id];if(obj(q)&&isFinite(q.x)&&isFinite(q.y))s.decoPos[id]={x:+q.x,y:+q.y}}if(typeof s.decoLay!=='string')s.decoLay=null}
-    s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
+    {const p=obj(s.decoPos)?s.decoPos:{};s.decoPos={};for(const id of s.decos){const q=p[id];if(obj(q)&&isFinite(q.x)&&isFinite(q.y)&&Math.abs(q.x)<1e5&&Math.abs(q.y)<1e5)s.decoPos[id]={x:+q.x,y:+q.y}}if(typeof s.decoLay!=='string')s.decoLay=null}
+    s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),gain:obj(h.gain)?Object.fromEntries(Object.entries(h.gain).filter(([,v])=>typeof v==='number'&&v>=0&&v<=50)):{},target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
     return s;
   }catch(e){try{localStorage.setItem(KEY+'-secours',raw)}catch(_){}return blank()}
 }
@@ -651,6 +652,7 @@ function level(n){return etape(n)}
 // prochain niveau du bâtiment : « · niv. 2 dans 4 j » (jours réussis de toute la catégorie ; une version mini compte pour ½)
 const NIV_PALIERS=[1,7,30,100];
 function prochain(cat){const n=catTotal(cat),e=etape(n);if(e<1||e>=4)return'';const r=Math.ceil(NIV_PALIERS[e]-n);return' · niv. '+(e+1)+' dans '+r+' j'}
+const nbj=n=>String(Math.round(n*2)/2).replace('.',','); // 1,5 jour (virgule française)
 const nivTxt=n=>etape(n)?'niv. '+etape(n):'en chantier';
 const batF=cat=>['lecture','sommeil','calme'].includes(cat)?'e':''; // bâtiment féminin : accorder construit·e, devenu·e
 const tonBat=cat=>(['lecture','sommeil','calme'].includes(cat)?'Ta ':'Ton ')+CATS[cat].bat.charAt(0).toLowerCase()+CATS[cat].bat.slice(1);
@@ -668,7 +670,8 @@ function feteBat(cat,de,a,fin){
   const im=document.querySelector('#world .bat[data-cat="'+cat+'"]'),wrap=$('wrap'),mots=(FETE_MOTS[a]||FETE_MOTS[1])(cat),mot=mots[Math.floor(Math.random()*mots.length)];
   const calme=calmeOn();
   const dire=d=>{motuDit(a>=3?'fier':a===0?'curieux':'content',mot,d||7000);if(a>0)confetti(a>=2?110:80)};
-  if(!im||FETE||calme){dire();fin&&fin();return} // pas d'animation possible (ou mouvements réduits) : le mot de Motu et les confettis suffisent
+  if(FETE&&im&&!calme){const att=()=>FETE?setTimeout(att,400):feteBat(cat,de,a,fin);setTimeout(att,400);return} // une fête en cours : la suivante attend son tour
+  if(!im||calme){dire();fin&&fin();return} // pas d'animation possible (ou mouvements réduits) : le mot de Motu et les confettis suffisent
   const img=n=>'assets/bat/'+BAT_DIR[cat]+'/0'+Math.min(4,n+1)+'.png',world=im.parentNode,T=[];
   const tard=(f,ms)=>T.push(setTimeout(()=>{if(im.isConnected)f();else stop()},ms));
   const stop=()=>{if(FETE!==me)return;T.forEach(clearTimeout);FETE=null;wrap.classList.remove('fete');Z={s:1,x:0,y:0};zApply(true);fin&&fin()};
@@ -724,6 +727,12 @@ function complete(h,mini){
   save();render();
   if(grandit)feteBat(h.cat,etAvant,etape(after));
 }
+// après un changement d'objectif : « fait aujourd'hui » et « compté aujourd'hui » doivent dire la même chose.
+// Monter l'objectif au-dessus de ce qui est fait retire la journée (et ses coquillages) ; l'atteindre à nouveau la redonne une seule fois.
+function resync(h){const compte=!!(h.gain&&h.gain[S.day]!=null),fait=isDone(h);
+  if(fait&&!compte){complete(h,false);return true}
+  if(!fait&&compte){uncomplete(h);toast('Nouvel objectif : la journée comptera quand tu atteindras '+h.target+'.')}
+  return false}
 function uncomplete(h){
   h.count=Math.max(0,h.count-(h.mini[S.day]?.5:1));delete h.mini[S.day];S.shells=Math.max(0,S.shells-((h.gain&&h.gain[S.day])||5));h.gain={};
 }
@@ -787,7 +796,7 @@ function rattrape(maintenant){
 const MOTU_FACE={salue:'01',curieux:'02',content:'03',fier:'04',surpris:'05',dort:'06'};
 // Prénom (ou surnom) donné pendant l'accueil : facultatif, gardé sur l'appareil, jamais envoyé dans les mesures.
 // Motu ne le dit qu'aux moments forts (bonjour, construction, retour, journée finie) pour que ça reste naturel.
-const prenomPropre=v=>{v=String(v||'').replace(/[<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,20);return v?v.charAt(0).toUpperCase()+v.slice(1):''};
+const prenomPropre=v=>{v=String(v||'').replace(/<[^>]*>/g,'').replace(/[<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,20);return v?v.charAt(0).toUpperCase()+v.slice(1):''};
 const prenom=()=>typeof S.prenom==='string'&&S.prenom?esc(prenomPropre(S.prenom)):'';
 const toi=(avant,apres)=>prenom()?(avant||'')+prenom()+(apres||''):''; // « , Léa » seulement si on connaît le prénom
 let motuT;
@@ -827,21 +836,21 @@ function motuJour(b){
 // alléger une habitude difficile : objectif divisé par 2 (quantité ou durée) ; sinon, rappel de la version mini
 function alleger(h){if(!h||!(h.type==='qte'||h.type==='duree')||h.target<2)return null;return Math.max(1,Math.ceil(h.target/2))}
 function allegerBloc(h){const n=alleger(h);return n?`<button class="big" id="wAlleger">Alléger « ${esc(h.name)} » : ${h.target} → ${n}${h.type==='duree'?' min':''}</button>`:`<p class="note">Les jours difficiles, touche <b>« Version mini »</b> sur « ${esc(h.name)} » : ça compte quand même.</p>`}
-function allegerBind(h){const b=$('wAlleger');if(b)b.onclick=()=>{const n=alleger(h);if(!n)return;const av=h.target;h.target=n;h.name=h.name.replace(new RegExp('(^|\\D)'+av+'(?=\\D|$)'),'$1'+n);track('habit_lighten',{cat:h.cat});save();render();$('mInfo').classList.remove('show');toast('✅ « '+esc(h.name)+' » passe de '+av+' à '+n+'. Petit et tenu, c\'est parfait.')}}
+function allegerBind(h){const b=$('wAlleger');if(b)b.onclick=()=>{const n=alleger(h);if(!n)return;const av=h.target;h.target=n;h.name=h.name.replace(new RegExp('(^|\\D)'+av+'(?=\\D|$)'),'$1'+n);track('habit_lighten',{cat:h.cat});$('mInfo').classList.remove('show');if(!resync(h)){save();render()}toast('✅ « '+esc(h.name)+' » passe de '+av+' à '+n+'. Petit et tenu, c\'est parfait.')}}
 function weekly(annonce){
   const from=S.day-7;let lines='',worst=null,wr=1;
   // semaine légère (moins de 4 jours actifs) : pas de note sur 7, pas de confettis, un mot doux et de quoi alléger
   {let actifs=0,pire=null,pr=2;for(let d=from;d<S.day;d++)if(S.habits.some(h=>isDone(h,d)))actifs++;
-   for(const h of S.habits){let n=0;for(let d=from;d<S.day;d++)if(isDone(h,d))n++;if(n/7<pr){pr=n/7;pire=h}}
+   for(const h of S.habits){if(h.cree>from)continue;let n=0;for(let d=from;d<S.day;d++)if(isDone(h,d))n++;if(n/7<pr){pr=n/7;pire=h}}
    if(actifs<4){info(`<div style="font-size:50px">🌱</div><h2>Ta semaine</h2><p class="note">${actifs?`Tu as pris soin de ton île <b>${actifs} jour${actifs>1?'s':''}</b> cette semaine. Chaque jour compte, et ton île n'a rien perdu.`:'Une semaine plus calme. Ton île t\'a attendu·e : rien n\'est perdu.'}</p>${pire?'<p class="note">Une habitude plus légère, c\'est souvent plus facile à tenir.</p>'+allegerBloc(pire):''}${annonce?`<div class="warn" style="display:block;background:#effaf1;border-color:#bfe6c8;color:#2f6b3f">${annonce}</div>`:''}`);$('iOk').textContent='Merci Motu';allegerBind(pire);return}}
-  for(const h of S.habits){let n=0;for(let d=from;d<S.day;d++)if(isDone(h,d))n++;lines+=`<p class="note">${CATS[h.cat].ic} ${esc(h.name)} : <b>${n}/7</b></p>`;if(n/7<wr){wr=n/7;worst=h}}
+  for(const h of S.habits){const neuve=h.cree>from,de=neuve?h.cree:from,nj=S.day-de;let n=0;for(let d=de;d<S.day;d++)if(isDone(h,d))n++;lines+=`<p class="note">${CATS[h.cat].ic} ${esc(h.name)} : <b>${n}/${nj}</b>${neuve?' <span style="color:var(--soft)">(nouvelle)</span>':''}</p>`;if(!neuve&&n/7<wr){wr=n/7;worst=h}}
   let tip=worst&&wr<.5?`<div class="warn" style="display:block">💡 « ${esc(worst.name)} » a été difficile cette semaine.</div>`+allegerBloc(worst):'<p class="note">Belle semaine, continue comme ça 🌴</p>';
   info(`<div style="font-size:50px">📊</div><h2>Bilan de la semaine</h2>${lines}${tip}${annonce?`<div class="warn" style="display:block;background:#effaf1;border-color:#bfe6c8;color:#2f6b3f">${annonce}</div>`:''}`);$('iOk').textContent='Super !';if(worst&&wr<.5)allegerBind(worst);if(annonce)confetti(60);
 }
 
 // ---------- Affichage ----------
 function render(){
-  if(S.theme&&!THEMES[S.theme])S.theme='tropical';
+  if(S.theme&&(!THEMES[S.theme]||S.theme!=='tropical'&&!S.premium&&!riche()))S.theme='tropical'; // île bonus sans Premium (sauvegarde abîmée) : retour à la tropicale
   $('shells').textContent=riche()?'∞':S.shells;{const n=serieVue(),pause=!n&&S.best>0,p=$('pStreak');$('streak').textContent=pause?S.best:n;p.classList.toggle('pause',pause);p.setAttribute('aria-label',pause?'Série en pause, record '+S.best+' jours':'Série : '+n+' jours')}$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
@@ -1361,12 +1370,15 @@ function row(h){
 // minuteur accéléré (10 min jouées en 3 s pour la démo)
 // L'état « en cours » est gardé par habitude (RUN), pas sur le bouton : la liste peut être redessinée sans relancer le minuteur.
 // Le jour crédité est celui du départ ; si l'habitude a été validée entre-temps (version mini), le minuteur ne compte pas en plus.
-const RUN={};
+const RUN={},RUNI={};
 function runTimer(btn,h){
-  if(RUN[h.id]||isDone(h))return;const jour=S.day;let t=h.target*60;const step=t/30;
-  const txt=()=>'⏳ '+Math.max(0,Math.ceil(t/60))+' min';RUN[h.id]=txt();btn.textContent=RUN[h.id];
-  const it=setInterval(()=>{t-=step;RUN[h.id]=txt();const b=document.querySelector('[data-timer="'+h.id+'"]');if(b)b.textContent=RUN[h.id];
-    if(t<=0){clearInterval(it);delete RUN[h.id];if(!S.habits.includes(h)||h.done[jour]){render();return}h.done[jour]=1;complete(h,false)}},100);
+  if(isDone(h))return;
+  // un toucher sur un minuteur en cours l'arrête : un lancement par erreur ne coche jamais l'habitude (4e campagne, N6)
+  if(RUN[h.id]){clearInterval(RUNI[h.id]);delete RUN[h.id];delete RUNI[h.id];render();toast('⏹️ Minuteur arrêté : rien n\'est coché.');return}
+  const jour=S.day;let t=h.target*60;const step=t/30;
+  const txt=()=>'⏳ '+Math.max(0,Math.ceil(t/60))+' min ✕';RUN[h.id]=txt();btn.textContent=RUN[h.id];btn.setAttribute('aria-label','Arrêter le minuteur');
+  const it=RUNI[h.id]=setInterval(()=>{t-=step;RUN[h.id]=txt();const b=document.querySelector('[data-timer="'+h.id+'"]');if(b)b.textContent=RUN[h.id];
+    if(t<=0){clearInterval(it);delete RUN[h.id];delete RUNI[h.id];if(!S.habits.includes(h)||h.done[jour]){render();return}h.done[jour]=1;complete(h,false)}},100);
 }
 function pop(c,text){
   const isl=$('island');
@@ -1379,7 +1391,7 @@ let tt;function toast(m){const t=$('toast');t.innerHTML=m;t.classList.add('show'
 function info(html,ok){$('iBody').innerHTML=html;$('iOk').textContent=ok||'Super !';$('mInfo').classList.add('show')}
 function confetti(n){if(calmeOn())return;const cols=['#f39a3d','#52b26b','#4aa3df','#f25f7a','#ffd34d'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.6+'s';c.style.animationDuration=1.4+Math.random()+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3000)}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function newHabit(o){return{id:Date.now()+Math.random(),name:o.name,cat:o.cat,type:o.type,target:o.target||1,moment:o.moment,done:{},mini:{},count:0}}
+function newHabit(o){return{id:Date.now()+Math.random(),name:o.name,cat:o.cat,type:o.type,target:o.target||1,moment:o.moment,done:{},mini:{},count:0,cree:S.day}}
 
 // ---------- Ajouter une habitude ----------
 let F={};
@@ -1408,7 +1420,7 @@ function fillAdd(){
 let E=null; // {h, moment, sur} : habitude ouverte, moment choisi, suppression demandée une première fois
 function openEdit(h){
   E={h,moment:h.moment,sur:false};const c=CATS[h.cat];
-  $('eName').value=h.name;$('eInfo').innerHTML=`${c.ic} ${c.nom} · ${c.bat} · ${TYPES[h.type]} · ${h.count} jour${h.count>1?'s':''} réussi${h.count>1?'s':''}`;
+  $('eName').value=h.name;$('eInfo').innerHTML=`${c.ic} ${c.nom} · ${c.bat} · ${TYPES[h.type]} · ${nbj(h.count)} jour${h.count>=2?'s':''} réussi${h.count>=2?'s':''}`;
   const t=h.type==='qte'||h.type==='duree';$('eTargetBox').style.display=t?'block':'none';$('eTargetLbl').textContent=h.type==='qte'?'Combien de fois par jour ?':'Combien de minutes ?';$('eTarget').value=h.target;
   $('eWarn').style.display='none';$('eDel').textContent='Supprimer cette habitude';
   editMoments();$('mEdit').classList.add('show');
@@ -1417,8 +1429,8 @@ function editMoments(){const b=$('eMoment');b.innerHTML='';for(const k in MOMENT
 $('eSave').onclick=()=>{
   if(!E)return;const h=E.h,name=$('eName').value.trim();
   if(name)h.name=name;h.moment=E.moment;
-  if(h.type==='qte'||h.type==='duree')h.target=Math.max(1,Math.min(120,parseInt($('eTarget').value)||h.target));
-  track('habit_edit',{cat:h.cat,type:h.type});save();$('mEdit').classList.remove('show');render();toast('✏️ Habitude modifiée');
+  const avant=h.target;if(h.type==='qte'||h.type==='duree')h.target=Math.max(1,Math.min(120,parseInt($('eTarget').value)||h.target));
+  track('habit_edit',{cat:h.cat,type:h.type});$('mEdit').classList.remove('show');if(h.target!==avant&&resync(h))return;save();render();toast('✏️ Habitude modifiée');
 };
 $('eDel').onclick=()=>{
   if(!E)return;const h=E.h,c=CATS[h.cat];
@@ -1433,9 +1445,9 @@ $('eDel').onclick=()=>{
 $('addBtn').onclick=()=>{F={cat:'lecture',type:'oui',moment:'matin',manual:false};$('fName').value='';$('fFound').innerHTML='';$('fTarget').value=10;fillAdd();$('mAdd').classList.add('show')};
 $('fSave').onclick=()=>{
   // version gratuite : 4 habitudes. À la 5e, on propose Premium ; si la personne continue gratuitement, rien n'est ajouté.
-  if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes. Touche une habitude pour la modifier ou la remplacer.')});return}
   const name=$('fName').value.trim();
-  if(!name){$('fWarn').textContent='Donne un nom à ton habitude (ou touche un modèle tout prêt).';$('fName').focus();return}
+  if(!name){const w=$('fWarn');w.style.display='block';w.innerHTML='✏️ <b>Donne un nom à ton habitude</b> (ou touche un modèle tout prêt).';w.scrollIntoView({block:'nearest'});$('fName').focus();return}
+  if(S.habits.length>=4&&!S.premium){track('limit_hit',{limite:'habitudes'});$('mAdd').classList.remove('show');paywall('habitude_5',ok=>{if(ok)$('mAdd').classList.add('show');else toast('La version gratuite compte 4 habitudes. Touche une habitude pour la modifier ou la remplacer.')});return}
   const target=Math.max(1,Math.min(120,parseInt($('fTarget').value)||1));
   const dejaLa=S.habits.some(h=>h.cat===F.cat);
   S.habits.push(newHabit({name,cat:F.cat,type:F.type,target,moment:F.moment}));
@@ -1621,6 +1633,8 @@ function decoFits(G,d,x,y,autres){
   G=decoG(G,d);const f=decoFoot(d),kp=d.id==='pont'?.55:1; // le pont se glisse dans les passages étroits : seul son milieu doit reposer sur du sol
   for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx*kp,y+b*f.ry*kp);if(c<0||!G.m[c])return false}
   for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
+  // jamais sur un emplacement de bâtiment, même libre : un bâtiment pourrait y venir et serait caché (4e campagne, N2)
+  if(LAY)for(const s of LAY.slots){if(typeof s.p!=='number')continue;const dx=(x-s.x)/(BW*.45+f.rx),dy=(y-(s.y-6))/(BW*.25+f.ry);if(dx*dx+dy*dy<1)return false}
   // juste derrière un bâtiment (plus haut à l'écran, dans sa largeur) : l'image du bâtiment la recouvrirait
   for(const i of Object.values(S.place)){const s=LAY&&LAY.slots[i];if(!s)continue;const h=s.y-y;if(h>0&&h<BW*.85&&Math.abs(x-s.x)<BW*.38+f.w*.15)return false}
   return true}
@@ -1629,7 +1643,7 @@ function decoAuto(G,d,autres,pres){
   // le pont va d'abord au-dessus de la rivière, s'il y a de la place
   if(d.id==='pont'&&!pres&&WALK.riv&&WALK.riv.length){const RR=WALK.riv;let q=null,bq=-1e9;for(const p of RR.slice(0,Math.ceil(RR.length*.8))){if(!decoFits(G,d,p[0],p[1],autres))continue;let dm=260;for(const o of autres)dm=Math.min(dm,Math.hypot(p[0]-o.x,(p[1]-o.y)*1.6));const sc=dm+p[1]*.06;if(sc>bq){bq=sc;q=[p[0],p[1]]}}if(q)return q}
   G=decoG(G,d);
-  let best=null,bs=-1e9,cx=0,n=0;for(let c=0;c<G.W*G.H;c++)if(G.m[c]){cx+=G.pos(c)[0];n++}if(!n)return null;cx/=n;
+  let best=null,bs=-Infinity,cx=0,n=0;for(let c=0;c<G.W*G.H;c++)if(G.m[c]){cx+=G.pos(c)[0];n++}if(!n)return null;cx/=n;
   for(let c=0;c<G.W*G.H;c++){if(!G.m[c])continue;const[x,y]=G.pos(c);if(!decoFits(G,d,x,y,autres))continue;
     let sc;if(pres)sc=-Math.hypot(x-pres[0],(y-pres[1])*1.6);
     else{let dm=260;for(const o of autres)dm=Math.min(dm,Math.hypot(x-o.x,(y-o.y)*1.6));sc=dm+y*.06-Math.abs(x-cx)*.05}
@@ -1671,13 +1685,13 @@ function decoDraw(world,G,poses){
 function placeShow(){const G=WALK.G0,d=PLACE&&decoDef(PLACE.id),im=$('decoFant'),om=$('decoOmbre');if(!G||!d||!im)return;
   const f=decoFoot(d);decoStyle(im,G,d,PLACE.x,PLACE.y);im.style.zIndex=9000;im.classList.toggle('ko',!PLACE.ok);
   om.style.cssText=`left:${PLACE.x-f.rx}px;top:${PLACE.y-f.ry}px;width:${f.rx*2}px;height:${f.ry*2}px`;om.classList.toggle('ko',!PLACE.ok);
-  $('decoTxt').innerHTML=PLACE.ok?'Fais glisser <b>« '+d.nom+' »</b> où tu veux, sur le vert.':'<b>Pas ici.</b> Pose-la sur une zone verte.'}
+  $('decoTxt').innerHTML=PLACE.ok?'Fais glisser <b>« '+d.nom+' »</b> où tu veux, sur le vert.':'<b>Pas ici.</b> Choisis une zone verte.'}
 // entre dans le mode placement (achat, bouton « Déplacer », ou toucher une décoration sur l'île)
 function placeStart(id,neuf){
   const d=decoDef(id),G=WALK.G0;if(!d||!G)return false;
   const autres=decoLayout(G).filter(p=>p.k!==id),av=S.decoPos[id]?{...S.decoPos[id]}:null,off=S.decoOff.includes(id);
   let q=av&&decoFits(G,d,av.x,av.y,autres)?[av.x,av.y]:decoAuto(G,d,autres,av?[av.x,av.y]:null);
-  if(!q){toast('Il n\'y a pas assez de place libre sur ton île pour « '+d.nom+' » pour l\'instant. Elle t\'attend dans la boutique.');return false}
+  if(!q){toast('Il n\'y a pas assez de place libre sur ton île pour l\'instant. « '+d.nom+' » t\'attend dans la boutique (bouton « Poser »).');return false}
   S.decoOff=S.decoOff.filter(x=>x!==id);
   PLACE={id,x:q[0],y:q[1],lx:q[0],ly:q[1],ok:true,neuf:!!neuf,av,off,drag:null};
   $('mShop').classList.remove('show');$('wrap').classList.add('placing');Z={s:Z.s,x:Z.x,y:Z.y};render();
@@ -1689,7 +1703,7 @@ function placeEnd(valide,ranger){
   else{if(PLACE.av)S.decoPos[id]=PLACE.av;else if(!PLACE.neuf)delete S.decoPos[id];if((PLACE.off||PLACE.neuf&&!PLACE.av)&&!S.decoOff.includes(id))S.decoOff.push(id)}
   const neuf=PLACE.neuf;PLACE=null;$('wrap').classList.remove('placing');save();render();
   if(valide&&!ranger){toast('🎉 « '+d.nom+' » est en place !');if(neuf)setTimeout(()=>motuDit('content','Oh, « '+d.nom+' » ! Ton île est encore plus jolie.'),700)}
-  else if(ranger||neuf)toast('« '+d.nom+' » '+(ranger?'retourne':'t\'attend')+' dans la boutique : tu peux la ressortir quand tu veux.')}
+  else if(ranger||neuf)toast('« '+d.nom+' » '+(ranger?'retourne':'t\'attend')+' dans la boutique : touche « Poser » quand tu veux.')}
 // le doigt (ou la souris) sur l'île → position dans le monde
 function placePoint(e){const r=vp.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top-(e.pointerType==='touch'?34:0);
   return[((px-Z.x)/Z.s-WT.tx)/WT.sc,((py-Z.y)/Z.s-WT.ty)/WT.sc]}
@@ -1701,7 +1715,7 @@ function placeMove(e){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;let[x
 // au lâcher : si l'endroit n'est pas bon, elle glisse vers la place libre la plus proche (ou revient où elle était)
 function placeDrop(){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;
   if(!PLACE.ok){const q=decoAuto(G,d,PLACE.autres||[],[PLACE.x,PLACE.y]);
-    if(q&&Math.hypot(q[0]-PLACE.x,(q[1]-PLACE.y)*1.6)<150){PLACE.lx=q[0];PLACE.ly=q[1]}
+    if(q&&Math.hypot(q[0]-PLACE.x,(q[1]-PLACE.y)*1.6)<150){PLACE.lx=q[0];PLACE.ly=q[1]}else toast('Pas de place ici : « '+d.nom+' » revient à sa dernière place libre.')
     PLACE.x=PLACE.lx;PLACE.y=PLACE.ly;PLACE.ok=true}
   const im=$('decoFant');if(im){im.classList.add('pose');setTimeout(()=>im.classList.remove('pose'),260)}placeShow()}
 // en mode placement, un doigt sur l'île déplace la décoration (le zoom par les boutons + et − reste possible)
@@ -1716,7 +1730,7 @@ $('decoOk').onclick=()=>placeEnd(true);$('decoNon').onclick=()=>placeEnd(false);
 // fiche d'un bâtiment : niveau, prochain niveau, habitudes qui le font grandir ; « Déplacer » ensuite
 function batFiche(cat){if(PLACE||FETE||BMOVE||!CATS[cat])return;const n=catTotal(cat),e=etape(n),hs=S.habits.filter(h=>h.cat===cat),pr=prochain(cat);
   track('bat_sheet',{cat});
-  info('<img src="assets/bat/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+(Math.round(n*2)/2)+' jour'+(n>1?'s':'')+' réussi'+(n>1?'s':'')+(pr?'<br>Prochain niveau dans <b>'+pr.split(' dans ')[1]+'</b>':e>=4?'<br>Niveau maximum : il brille comme de l\'or ✨':'')+'</p>'+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
+  info('<img src="assets/bat/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+nbj(n)+' jour'+(n>=2?'s':'')+' réussi'+(n>=2?'s':'')+(pr?'<br>Prochain niveau dans <b>'+pr.split(' dans ')[1]+'</b>':e>=4?'<br>Niveau maximum : il brille comme de l\'or ✨':'')+'</p>'+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
   const b=$('bfMove');if(b)b.onclick=()=>{$('mInfo').classList.remove('show');batMoveStart(cat)}}
 function batMoveStart(cat){
   if(PLACE||FETE||BMOVE)return;
@@ -1758,6 +1772,7 @@ function shopDraw(){
       if(act==='acheter'){
         if(n>=DECO_MAX){toast('Tu as déjà '+DECO_MAX+' « '+d.nom+' » : c\'est le maximum pour un même objet.');return}
         if(!riche()&&S.shells<d.prix){toast('Il te manque '+(d.prix-S.shells)+' 🐚 pour « '+d.nom+' ».');return}
+        if(d.id==='pont'&&!(WALK.riv&&WALK.riv.length)){toast('Le pont attend une rivière : elle apparaîtra quand ton île grandira.');return}
         if(WALK.G0&&!decoAuto(WALK.G0,d,decoLayout(WALK.G0))){toast('Il n\'y a plus de place pour « '+d.nom+' » sur ton île. Ton île s\'agrandit à chaque semaine active : réessaie après !');return}
         const k=decoNouvelleCle(d.id);if(!riche())S.shells-=d.prix;S.decos.push(k);S.decoOff.push(k); /* rangée tant qu'on ne l'a pas posée : « Annuler » la laisse dans la boutique */track('deco_buy',{id:d.id,prix:d.prix,n:n+1});save();render();confetti(40);
         if(placeStart(k,true))return; // on la pose tout de suite, où l'on veut

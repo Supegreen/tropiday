@@ -284,11 +284,11 @@ function obFinish(premium) {
 // Règles (ONBOARDING.md) : essai mis en avant, frise de l'essai, « Continuer gratuitement » toujours visible, aucun faux compte à rebours.
 const OFFRES = [
   { id: 'an', t: 'Annuel', prix: '29,99 € / an', sous: 'soit 2,50 € par mois', tag: '−50 %', essai: true, suite: 'Puis 29,99 € par an.' },
-  { id: 'mois', t: 'Mensuel', prix: '4,99 € / mois', sous: 'sans engagement', essai: true, suite: 'Puis 4,99 € par mois.' },
+  { id: 'mois', t: 'Mensuel', prix: '4,99 € / mois', sous: 'résiliable à tout moment', essai: true, suite: 'Puis 4,99 € par mois.' },
   { id: 'vie', t: 'À vie', prix: '59,99 €', sous: 'un seul paiement', essai: false, suite: 'Paiement unique, pas d\'abonnement.' },
 ];
 const PW_TITRE = { reglages: 'Essaie tout gratuitement pendant 7 jours', accueil: 'Essaie tout gratuitement pendant 7 jours', habitude_5: 'Ta 5e habitude t\'attend', ile_bonus: 'Cette île fait partie de Premium', deco: 'Cette décoration fait partie de Premium', demo: 'Essaie tout gratuitement pendant 7 jours' };
-const PW_MOTU = { reglages: 'Tout ce que Premium débloque, sans engagement.', accueil: 'Ton île est prête ! Tu veux lui offrir toutes ses chances ?', habitude_5: 'Tu es lancé·e ! La version gratuite s\'arrête à 4 habitudes.', ile_bonus: 'Jolie, hein ? Elle t\'attend avec Premium.', deco: 'Elle te plaît ? Les décorations rares t\'attendent avec Premium.', demo: 'Voici l\'offre, comme la verra un nouvel utilisateur.' };
+const PW_MOTU = { reglages: 'Tout ce que Premium débloque. Tu peux annuler à tout moment.', accueil: 'Ton île est prête ! Tu veux lui offrir toutes ses chances ?', habitude_5: 'Tu es lancé·e ! La version gratuite s\'arrête à 4 habitudes.', ile_bonus: 'Jolie, hein ? Elle t\'attend avec Premium.', deco: 'Elle te plaît ? Les décorations rares t\'attendent avec Premium.', demo: 'Voici l\'offre, comme la verra un nouvel utilisateur.' };
 function paywall(place, then) {
   let pw = $('pw'); if (!pw) { pw = document.createElement('div'); pw.id = 'pw'; document.body.appendChild(pw); }
   const t0 = Date.now(); let plan = 'an'; track('paywall_view', { place, ile: place === 'accueil' && typeof O !== 'undefined' ? (O.reve || 'tropical') : '' });
@@ -308,7 +308,7 @@ function paywall(place, then) {
       <button class="ghost" id="pwFree">Continuer gratuitement</button></div>
       <p class="pw-legal">Maquette : aucun paiement réel n'est effectué.</p></div>`;
     pw.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { plan = b.dataset.plan; track('paywall_plan_select', { place, plan }); draw(); });
-    $('pwGo').onclick = () => { const o2 = OFFRES.find(x => x.id === plan); S.premium = { plan, essai: o2.essai, jour: S.day }; save(); track(o2.essai ? 'trial_start' : 'purchase', { place, plan, ms: Date.now() - t0 }); confetti(80); toast(o2.essai ? '⭐ Essai Premium démarré : 7 jours gratuits' : '⭐ Premium à vie débloqué'); end(true); };
+    $('pwGo').onclick = () => { const o2 = OFFRES.find(x => x.id === plan); S.premium = { plan, essai: o2.essai, jour: S.day }; save(); track(o2.essai ? 'trial_start' : 'purchase', { place, plan, ms: Date.now() - t0 }); confetti(80); toast(o2.essai ? '⭐ Essai Premium démarré : 7 jours gratuits' : '⭐ Premium à vie débloqué'); if (typeof premUI === 'function') premUI(); end(true); };
     const close = how => { track('paywall_close', { place, how, ms: Date.now() - t0 }); end(false); };
     $('pwFree').textContent = rv ? 'Continuer gratuitement sur l\'île tropicale' : 'Continuer gratuitement'; $('pwFree').onclick = () => close('gratuit'); $('pwX').onclick = () => close('croix'); };
   draw(); pw.classList.add('show'); pw.scrollTop = 0;
