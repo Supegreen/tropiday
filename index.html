@@ -17,7 +17,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .top{display:flex;gap:8px;align-items:center;padding:12px 14px 6px}
 .pill{background:#fff;border-radius:20px;padding:6px 11px;font-weight:700;font-size:15px;box-shadow:0 2px 6px #0001;display:flex;gap:5px;align-items:center}
 .top .sp{flex:1}
-@media (max-width:400px){.top{gap:4px;padding:12px 8px 6px}.top .pill,.top button.pill{padding:6px 7px;font-size:14px;gap:3px}.top .wx-l{display:none}.top .demo-btn{font-size:18px;padding:4px 3px}}
+@media (max-width:400px){.top{gap:3px;padding:12px 6px 6px}.top .pill,.top button.pill{padding:5px 6px;font-size:13.5px;gap:2px}.top .pill .pi{width:17px;height:17px}.top .wx-l{display:none}.top .demo-btn{font-size:18px;padding:4px 3px}}
 .pill .pi{width:22px;height:22px;margin:-3px 0}
 .habit .ic img{width:40px;height:40px}
 .visitor img{width:110px}
@@ -608,7 +608,16 @@ function load(){
     s.day=Math.max(1,Math.floor(s.day));s.slots=Math.min(10,Math.max(3,Math.floor(s.slots)));s.shells=Math.max(0,s.shells);
     if(!Array.isArray(s.habitants))s.habitants=[];if(!obj(s.place))s.place={};if(!obj(s.acquis))s.acquis={};
     s.decos=(Array.isArray(s.decos)?s.decos:[]).filter((id,i,a)=>typeof id==='string'&&DECOS.some(d=>d.id===id.split('#')[0])&&a.indexOf(id)===i);s.decoOff=(Array.isArray(s.decoOff)?s.decoOff:[]).filter(id=>s.decos.includes(id));
-    if(!obj(s.decoIles))s.decoIles={};if(s.theme!==undefined&&typeof s.theme!=='string')s.theme='tropical';s.calme=!!s.calme; // île inconnue : vérifiée dans render (THEMES n'existe pas encore ici)
+    if(!obj(s.decoIles))s.decoIles={};if(s.theme!==undefined&&typeof s.theme!=='string')s.theme='tropical';s.calme=s.calme===true;
+    // anciennes clés d'île écrites avec un thème vide (« …/undefined/… ») : même île que la tropicale
+    {const fx=k=>typeof k==='string'?k.replace('/undefined/','/tropical/'):k;s.decoLay=fx(s.decoLay);const di={};for(const k in s.decoIles)if(obj(s.decoIles[k]))di[fx(k)]=s.decoIles[k];s.decoIles=di}
+    // paliers déjà payés : { catégorie: [nombres] }
+    {const p=obj(s.paliers)?s.paliers:{};s.paliers={};for(const c in p)if(CATS[c]&&Array.isArray(p[c]))s.paliers[c]=p[c].filter(x=>typeof x==='number'&&isFinite(x))}
+    // Premium : plan connu, sinon gratuit
+    if(s.premium!=null){const p=s.premium;s.premium=obj(p)&&['an','mois','vie'].includes(p.plan)?{plan:p.plan,essai:p.essai===true&&p.plan!=='vie',jour:typeof p.jour==='number'&&isFinite(p.jour)?p.jour:s.day}:null}
+    // habitants connus, sans doublon ; un emplacement par bâtiment
+    s.habitants=s.habitants.filter((a,i,t)=>HABITANTS.includes(a)&&t.indexOf(a)===i);
+    {const vu=new Set(),pl={};for(const c in s.place){const v=s.place[c];if(CATS[c]&&Number.isInteger(v)&&v>=0&&!vu.has(v)){vu.add(v);pl[c]=v}}s.place=pl} // île inconnue : vérifiée dans render (THEMES n'existe pas encore ici)
     {const p=obj(s.decoPos)?s.decoPos:{};s.decoPos={};for(const id of s.decos){const q=p[id];if(obj(q)&&isFinite(q.x)&&isFinite(q.y))s.decoPos[id]={x:+q.x,y:+q.y}}if(typeof s.decoLay!=='string')s.decoLay=null}
     s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
     return s;
@@ -738,7 +747,7 @@ function nextDay(silent,lot){
     if(nouveau){S.habitants.push(nouveau);r.habitant=nouveau;msg='🎉 Une semaine active ! '+nouveau+' vient vivre sur ton île.'}
   }
   if(any&&S.active-S.lastSlotAt>=7&&S.slots<10){S.slots++;S.lastSlotAt=S.active;r.terre=true;msg+=(msg?'<br>':'')+'🏝️ Un nouveau morceau de terre est sorti de la mer : tu peux ajouter une habitude.'}
-  S.day++;r.msg=msg;
+  S.day++;r.msg=msg;{const b=$('motuIle');if(b)b.classList.add('tu')}
   if(!silent){
     if(S.day%7===1&&S.habits.length)weekly(msg);
     else if(msg)toast(msg);
@@ -749,14 +758,15 @@ function nextDay(silent,lot){
 // ---------- Vrai changement de jour ----------
 // Le jour de l'île suit la date du téléphone. La journée bascule à 3 h du matin (les couche-tard gardent leur soirée).
 // S.date = la date réelle à laquelle S.day a été mis à jour pour la dernière fois. À l'ouverture, on rattrape les jours passés.
-// Si l'horloge recule (voyage, réglage), on ne revient jamais en arrière : on recale S.date sur la nouvelle date, pour que le jour suivant arrive normalement.
+// Si l'horloge recule (voyage, réglage), on ne revient jamais en arrière et S.date ne bouge pas : l'île attend que la vraie date la rattrape.
+// (Recaler S.date sur une date plus ancienne permettait de gagner un jour à chaque aller-retour d'horloge : 3e campagne, bug R1.)
 const HEURE_BASCULE=3;
 function jourReel(t){const d=new Date((t||Date.now())-HEURE_BASCULE*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function ecartJours(a,b){const p=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)}
 function rattrape(maintenant){
   if(!S.onb)return 0;const auj=jourReel(maintenant);
   if(!S.date){S.date=auj;save();return 0}
-  const n=ecartJours(S.date,auj);if(n<0){S.date=auj;save()}if(n<=0)return 0;
+  const n=ecartJours(S.date,auj);if(n<=0)return 0;
   const bilan={jours:n,repos:false,pause:0,dort:false,habitants:[],terre:false,faitHier:false};let annonces=[];
   const k=Math.min(n,400);
   for(let i=0;i<k;i++){
@@ -817,7 +827,7 @@ function motuJour(b){
 // alléger une habitude difficile : objectif divisé par 2 (quantité ou durée) ; sinon, rappel de la version mini
 function alleger(h){if(!h||!(h.type==='qte'||h.type==='duree')||h.target<2)return null;return Math.max(1,Math.ceil(h.target/2))}
 function allegerBloc(h){const n=alleger(h);return n?`<button class="big" id="wAlleger">Alléger « ${esc(h.name)} » : ${h.target} → ${n}${h.type==='duree'?' min':''}</button>`:`<p class="note">Les jours difficiles, touche <b>« Version mini »</b> sur « ${esc(h.name)} » : ça compte quand même.</p>`}
-function allegerBind(h){const b=$('wAlleger');if(b)b.onclick=()=>{const n=alleger(h);if(!n)return;const av=h.target;h.target=n;track('habit_lighten',{cat:h.cat});save();render();$('mInfo').classList.remove('show');toast('✅ « '+esc(h.name)+' » passe de '+av+' à '+n+'. Petit et tenu, c\'est parfait.')}}
+function allegerBind(h){const b=$('wAlleger');if(b)b.onclick=()=>{const n=alleger(h);if(!n)return;const av=h.target;h.target=n;h.name=h.name.replace(new RegExp('(^|\\D)'+av+'(?=\\D|$)'),'$1'+n);track('habit_lighten',{cat:h.cat});save();render();$('mInfo').classList.remove('show');toast('✅ « '+esc(h.name)+' » passe de '+av+' à '+n+'. Petit et tenu, c\'est parfait.')}}
 function weekly(annonce){
   const from=S.day-7;let lines='',worst=null,wr=1;
   // semaine légère (moins de 4 jours actifs) : pas de note sur 7, pas de confettis, un mot doux et de quoi alléger
@@ -838,7 +848,7 @@ function render(){
   wrap.classList.toggle('sleep',sleeping());premUI();document.body.classList.toggle('calme',calmeOn());$('vp').dataset.theme=S.theme||'tropical';applyLook();
   {const bats=new Set(S.habits.map(h=>h.cat)).size,tot=Math.max(S.slots,bats);$('slots').textContent=`🏝️ ${bats}/${tot} emplacements occupés · une semaine active = un nouveau morceau de terre`}
   // liste
-  const list=$('list');list.innerHTML='';
+  const list=$('list'),hautListe=list.offsetHeight,defil=window.scrollY;list.style.minHeight=hautListe+'px';list.innerHTML='';requestAnimationFrame(()=>{list.style.minHeight='';if(Math.abs(window.scrollY-defil)>2)window.scrollTo(0,defil)});
   if(!S.habits.length){list.innerHTML='<div class="empty">Ajoute ta première habitude pour lancer un chantier 🚧</div>';return}
   for(const m in MOMENTS){
     const hs=S.habits.filter(h=>h.moment===m);if(!hs.length)continue;
@@ -1015,7 +1025,7 @@ function batSprite(n){return n<=0?1:n<7?2:n<30?3:4}
 const FICHE=f=>(window.FICHES||{})[f]||null,prep=(f,kind)=>'assets/prep/'+f.replace('/','-')+'.'+kind+'.png';
 let LAY=null,LAYSEED=null,shownPieces=-1;
 function drawWorld(){
-  if(LAYSEED!==S.seed+'/'+S.theme+'/'+JSON.stringify(S.forme||0)){LAY=layout(S.seed);LAYSEED=S.seed+'/'+S.theme+'/'+JSON.stringify(S.forme||0);shownPieces=-1;WSTATE.length=0}
+  const cle=S.seed+'/'+(S.theme||'tropical')+'/'+JSON.stringify(S.forme||0);if(LAYSEED!==cle){LAY=layout(S.seed);LAYSEED=cle;shownPieces=-1;WSTATE.length=0}
   const world=$('world'),W=$('vp').offsetWidth||360,Hh=$('vp').offsetHeight||W*1.25,TH=THEMES[S.theme]||THEMES.tropical,PD=window.PLANS_DATA,rf=TH.ring||1; // zone de l'île plus haute que large (mobile)
   const cats=[...new Set(S.habits.map(h=>h.cat))],calme=cats.includes('calme');
   // nombre de morceaux de terre visibles : 1 par semaine active, ou plus si la personne a déjà plus de catégories (le Calme a sa petite île à part)
@@ -1447,7 +1457,7 @@ $('dMonth').onclick=()=>{close();perfect(30);toast('🚀 30 jours parfaits simul
 function checkPaliers(){const h=S.habits.reduce((a,b)=>b.count>(a?.count||0)?b:a,null);if(h&&h.count>=7){info(`<div style="font-size:60px">${CATS[h.cat].ic}</div><h2>${CATS[h.cat].bat} niveau ${level(catTotal(h.cat))} !</h2><p class="note">Habitants arrivés : ${S.habitants.join(' ')||'aucun'}<br>Emplacements : ${S.slots}</p>`);confetti(80)}}
 $('dRiche').onclick=()=>{try{localStorage.removeItem('tropiday-riche')}catch(e){}S.shells+=5000;save();close();render();confetti(60);toast('🐚 +5 000 coquillages ! Tu en as '+S.shells+'.')};
 try{localStorage.removeItem('tropiday-riche')}catch(e){}
-$('dForget').onclick=()=>{close();S.restWeek=Math.floor((S.day-1)/7);for(let i=0;i<3;i++){for(const h of S.habits){if(isDone(h)){h.count=Math.max(0,h.count-1)}h.done[S.day]=0}nextDay(true)}toast('💤 3 jours oubliés : ton île dort. Coche une habitude pour la réveiller.');render()};
+$('dForget').onclick=()=>{close();nextDay(true);S.restWeek=Math.floor((S.day-1)/7);for(let i=0;i<3;i++)nextDay(true);toast('💤 3 jours oubliés : ton île dort. Coche une habitude pour la réveiller.');render()};
 $('dReset').onclick=()=>{if(confirm('Tout effacer et revenir à l\'accueil ?')){localStorage.removeItem(KEY);S=blank();close();render();onboarding(true)}};
 
 // ---------- Accueil ----------
@@ -1676,10 +1686,10 @@ function placeEnd(valide,ranger){
   if(!PLACE)return;const id=PLACE.id,d=decoDef(id);
   if(ranger){if(!S.decoOff.includes(id))S.decoOff.push(id);track('deco_store',{id})}
   else if(valide){S.decoPos[id]={x:PLACE.lx,y:PLACE.ly};track('deco_place',{id})}
-  else{if(PLACE.av)S.decoPos[id]=PLACE.av;else if(!PLACE.neuf)delete S.decoPos[id];if(PLACE.off&&!S.decoOff.includes(id))S.decoOff.push(id)}
+  else{if(PLACE.av)S.decoPos[id]=PLACE.av;else if(!PLACE.neuf)delete S.decoPos[id];if((PLACE.off||PLACE.neuf&&!PLACE.av)&&!S.decoOff.includes(id))S.decoOff.push(id)}
   const neuf=PLACE.neuf;PLACE=null;$('wrap').classList.remove('placing');save();render();
   if(valide&&!ranger){toast('🎉 « '+d.nom+' » est en place !');if(neuf)setTimeout(()=>motuDit('content','Oh, « '+d.nom+' » ! Ton île est encore plus jolie.'),700)}
-  else if(ranger)toast('« '+d.nom+' » retourne dans la boutique : tu peux la ressortir quand tu veux.')}
+  else if(ranger||neuf)toast('« '+d.nom+' » '+(ranger?'retourne':'t\'attend')+' dans la boutique : tu peux la ressortir quand tu veux.')}
 // le doigt (ou la souris) sur l'île → position dans le monde
 function placePoint(e){const r=vp.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top-(e.pointerType==='touch'?34:0);
   return[((px-Z.x)/Z.s-WT.tx)/WT.sc,((py-Z.y)/Z.s-WT.ty)/WT.sc]}
@@ -1726,7 +1736,7 @@ $('batNon').onclick=()=>batMoveEnd();
     if(PLACE||!(sl||bt))return;tap={x:e.clientX,y:e.clientY,t:Date.now(),slot:sl?+sl.dataset.slot:null,cat:bt&&!sl?bt.dataset.cat:null}},true);
   vp.addEventListener('pointerup',e=>{if(!tap)return;const d=tap,ok=Math.hypot(e.clientX-d.x,e.clientY-d.y)<8&&Date.now()-d.t<500;tap=null;if(!ok)return;
     setTimeout(()=>{if(PLACE)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batFiche(d.cat)},0)},true);
-  w.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('.deco[data-deco]');dep=im&&!PLACE?{id:im.dataset.deco,x:e.clientX,y:e.clientY,t:Date.now()}:null});
+  w.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('.deco[data-deco]');dep=im&&!PLACE&&!BMOVE&&!FETE?{id:im.dataset.deco,x:e.clientX,y:e.clientY,t:Date.now()}:null});
   // le relâchement arrive sur la zone de l'île (elle capture le doigt pour le zoom) : c'est là qu'on l'écoute
   vp.addEventListener('pointerup',e=>{if(!dep||PLACE)return;const ok=Math.hypot(e.clientX-dep.x,e.clientY-dep.y)<8&&Date.now()-dep.t<500,id=dep.id;dep=null;if(ok)setTimeout(()=>{if(!PLACE)placeStart(id,false)},0)})}
 
@@ -1748,7 +1758,8 @@ function shopDraw(){
       if(act==='acheter'){
         if(n>=DECO_MAX){toast('Tu as déjà '+DECO_MAX+' « '+d.nom+' » : c\'est le maximum pour un même objet.');return}
         if(!riche()&&S.shells<d.prix){toast('Il te manque '+(d.prix-S.shells)+' 🐚 pour « '+d.nom+' ».');return}
-        const k=decoNouvelleCle(d.id);if(!riche())S.shells-=d.prix;S.decos.push(k);track('deco_buy',{id:d.id,prix:d.prix,n:n+1});save();render();confetti(40);
+        if(WALK.G0&&!decoAuto(WALK.G0,d,decoLayout(WALK.G0))){toast('Il n\'y a plus de place pour « '+d.nom+' » sur ton île. Ton île s\'agrandit à chaque semaine active : réessaie après !');return}
+        const k=decoNouvelleCle(d.id);if(!riche())S.shells-=d.prix;S.decos.push(k);S.decoOff.push(k); /* rangée tant qu'on ne l'a pas posée : « Annuler » la laisse dans la boutique */track('deco_buy',{id:d.id,prix:d.prix,n:n+1});save();render();confetti(40);
         if(placeStart(k,true))return; // on la pose tout de suite, où l'on veut
         shopDraw();return}
       if(act==='poser'){const k=range.find(x=>!DECO_ATTENTE.includes(x))||range[0];if(k&&placeStart(k,false))return;shopDraw();return}
