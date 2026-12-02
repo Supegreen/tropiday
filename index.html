@@ -63,6 +63,13 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 #world .obj.sway>b{position:absolute;inset:0;display:block}
 @keyframes sway{0%{rotate:calc(var(--wa,1.4deg)*-.75)}22%{rotate:calc(var(--wa,1.4deg)*.35)}45%{rotate:var(--wa,1.4deg)}63%{rotate:calc(var(--wa,1.4deg)*.3)}82%{rotate:calc(var(--wa,1.4deg)*.62)}100%{rotate:calc(var(--wa,1.4deg)*-.75)}}
 @media (prefers-reduced-motion:reduce){#world .sway{animation:none}}
+/* arbre ou palmier tapoté : il se secoue (en plus de son balancement), des feuilles ou une noix de coco tombent */
+#world .sway.secoue{animation:sway var(--sd,8.5s) ease-in-out var(--sl,0s) infinite,secoue .9s ease-out}
+@keyframes secoue{0%{transform:scaleX(var(--fx,1)) rotate(0)}14%{transform:scaleX(var(--fx,1)) rotate(4.5deg)}32%{transform:scaleX(var(--fx,1)) rotate(-3.4deg)}52%{transform:scaleX(var(--fx,1)) rotate(2.1deg)}72%{transform:scaleX(var(--fx,1)) rotate(-1deg)}100%{transform:scaleX(var(--fx,1)) rotate(0)}}
+#world .feuille{position:absolute;pointer-events:none;border-radius:80% 0 80% 0;box-shadow:inset -1px -1px 0 #0003,inset 1px 1px 0 #fff8;filter:drop-shadow(0 1.5px 1px #0004);animation:feuille var(--t,2s) cubic-bezier(.35,.1,.6,1) forwards}
+@keyframes feuille{0%{transform:translate(0,0) rotate(var(--r0,0deg));opacity:0}10%{opacity:1}30%{transform:translate(calc(var(--dx)*.45),calc(var(--dy)*.3)) rotate(calc(var(--r0,0deg) + 120deg))}55%{transform:translate(calc(var(--dx)*-.15),calc(var(--dy)*.6)) rotate(calc(var(--r0,0deg) + 40deg))}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r0,0deg) + 200deg));opacity:0}}
+#world .coco{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8743f,#6b4220 55%,#3e2410);box-shadow:0 1px 0 #0003;animation:coco 1.9s forwards}
+@keyframes coco{0%{transform:translate(0,0) rotate(0);animation-timing-function:cubic-bezier(.5,0,1,1)}42%{transform:translate(calc(var(--dx)*.6),var(--dy)) rotate(160deg);animation-timing-function:cubic-bezier(0,0,.5,1)}56%{transform:translate(calc(var(--dx)*.8),calc(var(--dy) - 14px)) rotate(230deg);animation-timing-function:cubic-bezier(.5,0,1,1)}68%{transform:translate(var(--dx),var(--dy)) rotate(290deg);opacity:1}100%{transform:translate(calc(var(--dx) + 4px),var(--dy)) rotate(310deg);opacity:0}}
 /* petite île du Calme qui flotte doucement */
 #world .bob{animation:bob 4.5s ease-in-out infinite}
 @keyframes bob{50%{translate:0 -14px}}
@@ -1127,7 +1134,7 @@ function drawWorld(){
   const palms=LAY.palms.filter(q=>q.i<=u);
   for(const q of palms)for(const wind of[false,true]){const im=document.createElement('img'),src='assets/deco1/01.png',h0=Math.abs(Math.round(q.x*3+q.y*7));im.className='land sway'+(wind?' wind':'');
     im.style.cssText=`left:${q.x-.5*q.w}px;top:${q.y-.97*q.h}px;width:${q.w}px;height:${q.h}px;z-index:${depthZ(q.y,isBack(q.i))};--ox:50%;--oy:97%;--sd:${(8+h0%28/10).toFixed(1)}s;--sl:${(-(h0%80)/10).toFixed(1)}s${q.flip?';--fx:-1':''}`;
-    im.src=wind?prep('deco1/01','vent'):src;world.appendChild(im)}
+    im.src=wind?prep('deco1/01','vent'):prep('deco1/01','sol');world.appendChild(im)} // fixe = tronc seul, au vent = feuillage (pas de feuilles en double)
   // bâtiments (le plus bas à l'écran passe devant)
   const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
   for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=catTotal(k),lv=batSprite(n),im=document.createElement('img');im.dataset.cat=k;
@@ -1823,12 +1830,39 @@ function batMoveEnd(k){
     track('bat_move',{cat,echange:autre?1:0});save();toast(autre?'🔄 '+tonBat(cat)+' et '+tonBat(autre).toLowerCase()+' ont échangé leur place.':'✅ '+tonBat(cat)+' a changé de place.')}
   render()}
 $('batNon').onclick=()=>batMoveEnd();
+// Toucher un arbre ou un palmier (sans glisser) : il se secoue, des feuilles tombent (une noix de coco pour un palmier) — 02/12/2026.
+// Rien en mode calme. On repère l'arbre par sa forme (haut de l'image, sans les bords vides), le plus en avant gagne.
+let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fiche du bâtiment ne s'ouvre pas
+{let t0=null;const COUL={tropical:['#7cc24f','#5aa53a','#9bd56a'],zen:['#f78fb6','#ffc2d8','#ec6fa0'],hiver:['#ffffff','#e3f2ff','#cfe6f7'],espace:['#c7a6ff','#a98be8','#e0ceff']};
+  vp.addEventListener('pointerdown',e=>{t0=ptr.size<=1?{x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
+  vp.addEventListener('pointerup',e=>{const d=t0;t0=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||Date.now()-d.t>450)return;
+    if(PLACE||BMOVE||FETE||document.body.classList.contains('calme')||$('mInfo').classList.contains('show'))return;
+    // ce qui est le plus en avant sous le doigt réagit : un bâtiment ou une décoration devant l'arbre gardent la main
+    const sous=document.elementsFromPoint(e.clientX,e.clientY),dev=sous.find(x=>{if(!x.matches||!x.matches('.bat[data-cat],.bslot,.deco[data-deco]'))return false;if(!x.matches('.bat'))return true;
+      // les bords de l'image d'un bâtiment sont vides : seul le bâtiment dessiné compte
+      const q=x.getBoundingClientRect();return e.clientX>q.left+q.width*.14&&e.clientX<q.right-q.width*.14&&e.clientY>q.top+q.height*.06&&e.clientY<q.bottom-q.height*.12});
+    let best=null,bz=-1;for(const el of $('world').querySelectorAll('.obj.sway,img.land.sway:not(.wind)')){const r=el.getBoundingClientRect(),z=+el.style.zIndex||0;
+      if(e.clientX>r.left+r.width*.18&&e.clientX<r.right-r.width*.18&&e.clientY>r.top+r.height*.04&&e.clientY<r.top+r.height*.82&&z>bz){best=el;bz=z}}
+    if(best&&(!dev||(+dev.style.zIndex||0)<bz)){ARBRE_PRIS=Date.now();arbreSecoue(best)}});
+  function arbreSecoue(el){if(el._sec&&Date.now()-el._sec<700)return;el._sec=Date.now();const palm=el.tagName==='IMG',w=$('world');
+    const lot=[el];if(palm)for(const o of w.querySelectorAll('img.land.sway.wind'))if(o.style.left===el.style.left&&o.style.top===el.style.top)lot.push(o);
+    lot.forEach(o=>{o.classList.remove('secoue');void o.offsetWidth;o.classList.add('secoue');setTimeout(()=>o.classList.remove('secoue'),950)});
+    if(typeof vibre==='function')vibre(10);
+    const x0=parseFloat(el.style.left),y0=parseFloat(el.style.top),W=parseFloat(el.style.width),H=parseFloat(el.style.height),z=(+el.style.zIndex||0)+1;
+    if(palm){ // une noix de coco tombe du haut du tronc jusqu'au pied, rebondit et disparaît
+      const c=document.createElement('div'),sz=W*.16,cx=x0+W*(.42+Math.random()*.16),cy=y0+H*.3;c.className='coco';
+      c.style.cssText=`left:${cx-sz/2}px;top:${cy}px;width:${sz}px;height:${sz*.92}px;z-index:${z};--dx:${(Math.random()-.5)*W*.5}px;--dy:${H*.97-H*.3-sz}px`;
+      w.appendChild(c);setTimeout(()=>c.remove(),2000)}
+    const coul=COUL[S.theme]||COUL.tropical,n=palm?3:5+Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++){const f=document.createElement('div'),sz=W*(palm?.14:.12)*(.8+Math.random()*.4),fx=x0+W*(.2+Math.random()*.6),fy=y0+H*(palm?.12+Math.random()*.2:.1+Math.random()*.35),t=1.7+Math.random()*1;
+      f.className='feuille';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz*.6}px;z-index:${z};background:${coul[i%coul.length]};--dx:${(Math.random()-.5)*W*.7}px;--dy:${y0+H*.95-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.07).toFixed(2)}s`;
+      w.appendChild(f);setTimeout(()=>f.remove(),(t+.6)*1000)}}}
 // toucher (sans glisser) un bâtiment, un emplacement allumé ou une décoration posée
 {let dep=null,tap=null;const w=$('world');
   w.addEventListener('pointerdown',e=>{tap=null;const t=e.target.closest?e.target:null,sl=t&&t.closest('.bslot'),bt=t&&t.closest('.bat[data-cat]');
     if(PLACE||!(sl||bt))return;tap={x:e.clientX,y:e.clientY,t:Date.now(),slot:sl?+sl.dataset.slot:null,cat:bt&&!sl?bt.dataset.cat:null}},true);
   vp.addEventListener('pointerup',e=>{if(!tap)return;const d=tap,ok=Math.hypot(e.clientX-d.x,e.clientY-d.y)<8&&Date.now()-d.t<500;tap=null;if(!ok)return;
-    setTimeout(()=>{if(PLACE)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batFiche(d.cat)},0)},true);
+    setTimeout(()=>{if(PLACE||Date.now()-ARBRE_PRIS<300)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batFiche(d.cat)},0)},true);
   w.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('.deco[data-deco]');dep=im&&!PLACE&&!BMOVE&&!FETE?{id:im.dataset.deco,x:e.clientX,y:e.clientY,t:Date.now()}:null});
   // le relâchement arrive sur la zone de l'île (elle capture le doigt pour le zoom) : c'est là qu'on l'écoute
   vp.addEventListener('pointerup',e=>{if(!dep||PLACE)return;const ok=Math.hypot(e.clientX-dep.x,e.clientY-dep.y)<8&&Date.now()-dep.t<500,id=dep.id;dep=null;if(ok)setTimeout(()=>{if(!PLACE)placeStart(id,false)},0)})}
