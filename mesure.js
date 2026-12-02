@@ -15,7 +15,54 @@ function track(name, props) {
   MES.ev.push({ n: name, t: Date.now(), s: MES.sid, r: MES.run, c: MES.consent() === 'oui' ? 1 : 0, p: props || {} });
   if (MES.ev.length > MES_MAX) MES.ev.splice(0, MES.ev.length - MES_MAX);
   try { localStorage.setItem(MES_KEY, JSON.stringify(MES.ev)); } catch (e) { }
+  PH.plus();
 }
+
+// ---------- Envoi vers PostHog (hébergé en Europe) — 02/12/2026 ----------
+// Envoyé SEULEMENT si la personne a dit oui à l'écran « On améliore Tropiday ensemble ? ». Les événements d'avant sa réponse
+// (les 2 premiers écrans) restent sur l'appareil et partent au moment du « oui » ; un « non » efface tout, rien ne part.
+// Pas de bibliothèque externe : de simples envois, sans cookie, sans capture automatique des clics ni des textes.
+// Identifiant = un tirage au hasard gardé sur l'appareil (aucun nom, aucun e-mail). Rien n'est envoyé depuis un PC de test
+// (localhost) sauf avec ?ph=1, pour ne pas fausser les chiffres.
+const PH_KEY = 'phc_vYuYP4FiqoDwYJgQS4hPqAZyVnUGSRcg9WpgRC5p3d2M'; // clé publique du projet PostHog (commence par phc_) — faite pour être dans l'appli
+const PH_HOST = 'https://eu.i.posthog.com';
+const PH_VERSION = '2026-12-02';
+const PH = (() => {
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const local = /(^|\.)localhost$|^127\.|^\[::1\]$/.test(location.hostname), force = /[?&]ph=1/.test(location.search);
+  const actif = () => !!PH_KEY && (!local || force) && MES.consent() === 'oui';
+  let id = ls('tropiday-id'); if (!id) { id = 'anon-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); ls('tropiday-id', id); }
+  // D'où vient la personne : enregistré une seule fois, à la toute première ouverture (liens marqués utm_ et site d'arrivée)
+  let origine = null; try { origine = JSON.parse(ls('tropiday-origine') || 'null'); } catch (e) { }
+  if (!origine) { const q = new URLSearchParams(location.search), o = { premiere_visite: new Date().toISOString().slice(0, 10) };
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'ref']) { const v = q.get(k); if (v) o[k] = v.slice(0, 60); }
+    let site = ''; try { site = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { } // le site seulement, jamais l'adresse complète
+    o.site_arrivee = site && site !== location.hostname ? site : '(direct)';
+    o.source = o.utm_source || o.ref || (o.site_arrivee !== '(direct)' ? o.site_arrivee : 'direct');
+    origine = o; ls('tropiday-origine', JSON.stringify(o)); }
+  const ua = navigator.userAgent, plateforme = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : 'ordinateur';
+  const commun = () => ({ plateforme, langue: (navigator.language || '').slice(0, 5), fuseau: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), version: PH_VERSION,
+    installee: matchMedia('(display-mode: standalone)').matches, source: origine.source, $lib: 'tropiday-maquette' });
+  let envoyeJusqua = +(ls('tropiday-ph-envoye') || 0), minuterie = null;
+  function lot() { // événements de l'appareil pas encore envoyés
+    const ev = MES.ev.filter(e => e.t > envoyeJusqua).slice(0, 200); if (!ev.length) return null;
+    const c = commun(), premier = !ls('tropiday-ph-personne');
+    const batch = ev.map((e, i) => ({ event: e.n, timestamp: new Date(e.t).toISOString(),
+      properties: Object.assign({}, c, e.p, { distinct_id: id, visite: e.s, passage: e.r || undefined },
+        i === 0 && premier ? { $set_once: origine, $set: { plateforme, langue: c.langue } } : {}) }));
+    return { ev, corps: JSON.stringify({ api_key: PH_KEY, batch }) };
+  }
+  function envoyer(fin) {
+    if (!actif()) return; const l = lot(); if (!l) return; const dernier = l.ev[l.ev.length - 1].t, ok = () => { envoyeJusqua = dernier; ls('tropiday-ph-envoye', String(dernier)); ls('tropiday-ph-personne', '1'); };
+    if (fin && navigator.sendBeacon) { if (navigator.sendBeacon(PH_HOST + '/batch/', new Blob([l.corps], { type: 'text/plain' }))) ok(); return; }
+    fetch(PH_HOST + '/batch/', { method: 'POST', body: l.corps, headers: { 'Content-Type': 'application/json' }, keepalive: true })
+      .then(r => { if (r.ok) { ok(); if (MES.ev.some(e => e.t > envoyeJusqua)) plus(); } }).catch(() => { }); // pas de réseau : on réessaiera plus tard
+  }
+  function plus() { if (!actif() || minuterie) return; minuterie = setTimeout(() => { minuterie = null; envoyer(false); }, 4000); }
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') envoyer(true); });
+  addEventListener('pagehide', () => envoyer(true));
+  return { plus, envoyer, origine, id, actif };
+})();
 const mesClear = () => { MES.ev = []; localStorage.removeItem(MES_KEY); };
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
 
