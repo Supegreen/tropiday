@@ -1813,6 +1813,8 @@ function batViseFin(vite){if(!VISE)return;const{im,voiles,avant}=VISE;VISE=null;
   const isl=$('island');Z={...avant};if(vite){isl.classList.remove('vise');zApply()}else{zApply();setTimeout(()=>isl.classList.remove('vise'),600)}}
 // la fiche se ferme (bouton, « Déplacer », autre fenêtre…) : tout revient
 new MutationObserver(()=>{if(VISE&&!$('mInfo').classList.contains('show'))batViseFin()}).observe($('mInfo'),{attributes:true,attributeFilter:['class']});
+// fiche d'un bâtiment : toucher l'île (au-dessus de la fiche) la ferme aussi
+$('mInfo').addEventListener('click',e=>{if(e.target===$('mInfo')&&$('mInfo').classList.contains('vue-bat'))$('mInfo').classList.remove('show')});
 function batMoveStart(cat){
   if(PLACE||FETE||BMOVE)return;
   if(cat==='calme'){toast('🧘 '+tonBat(cat)+' reste sur son îlot flottant : il est fait pour elle.');return}

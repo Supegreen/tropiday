@@ -157,7 +157,7 @@ const ECRANS = [
       <div class="ob-list"><button class="ob-opt${O.accord === 'oui' ? ' on' : ''}" data-v="oui">👍 D'accord</button><button class="ob-opt${O.accord === 'non' ? ' on' : ''}" data-v="non">Non merci</button></div>`,
     bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); if (O.accord === 'non') mesClear(); go(); }), cta: null, rep: () => O.accord },
   { id: 'objectif', face: () => objTour() < 0 ? 'curieux' : FACES_OBJ[objTour() % 3],
-    say: () => { const r = REPLIQUES[O.goals[0]], n = objTour(); return r && n >= 0 ? r[n % r.length] : 'Dis-moi : qu\'est-ce que tu aimerais changer <b>en premier</b> ?'; },
+    say: () => { const r = REPLIQUES[O.goals[0]], n = objTour(); return r && n >= 0 ? r[n % r.length] : 'Dis-moi' + obToi(', ') + ' : qu\'est-ce que tu aimerais changer <b>en premier</b> ?'; },
     body: () => `<h1>Ton objectif principal</h1><p>Un seul pour l'instant. On verra les autres juste après.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals[0] === o.id ? ' on' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; O.objN = O.objN || {}; O.objN[g] = (O.objN[g] || 0) + 1; O.goals = [g, ...O.goals.slice(1).filter(x => x !== g)]; redraw(); }),
     ok: () => O.goals.length ? true : 'Choisis ton objectif principal', rep: () => O.goals[0] },
@@ -174,7 +174,7 @@ const ECRANS = [
     say: () => { const r = REPLIQUES_FREIN[O.frein], n = freinTour(); return r && n >= 0 ? r[n % r.length] : 'Et les autres fois… qu\'est-ce qui t\'a fait arrêter ?'; },
     body: () => `<h1>Qu'est-ce qui a coincé avant ?</h1><p>Sois honnête, je ne juge pas. Ça m'aide à préparer ton île.</p><div class="ob-list">${FREINS.map(f => `<button class="ob-opt${O.frein === f.id ? ' on' : ''}" data-v="${f.id}">${f.t}</button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = b.dataset.v; O.freinN = O.freinN || {}; O.freinN[v] = (O.freinN[v] || 0) + 1; O.frein = v; redraw(); }), ok: () => O.frein ? true : 'Choisis une réponse', rep: () => O.frein },
-  { id: 'rassure', face: 'content', say: () => 'Alors tu vas te plaire ici !',
+  { id: 'rassure', face: 'content', say: () => 'Alors tu vas te plaire ici' + obToi(', ') + ' !',
     body: () => `<div class="ob-card"><p>${(FREINS.find(f => f.id === O.frein) || FREINS[5]).r}</p></div><img class="ob-hero small" src="visuels/ile-10-nuit.png" alt=""><p style="text-align:center">Une île qui dort ne perd rien. Elle t'attend.</p>`, cta: 'Ça me rassure' },
   { id: 'temps', face: () => faceDe('temps', O.time, 'curieux'), say: () => repliqueDe('temps', O.time, REPLIQUES_TEMPS, 'Combien de temps tu peux m\'accorder par jour ?'),
     body: () => `<h1>Ton temps par jour</h1><p>Mieux vaut petit et tenu que grand et abandonné.</p><div class="ob-list">${TEMPS.map(t => `<button class="ob-opt${O.time === t.id ? ' on' : ''}" data-v="${t.id}"><b>${t.t}</b><small>${t.s}</small></button>`).join('')}</div>`,
@@ -182,12 +182,12 @@ const ECRANS = [
   { id: 'moment', face: () => faceDe('moment', O.moment, 'curieux'), say: () => repliqueDe('moment', O.moment, REPLIQUES_MOMENT, 'Et tu préfères quel moment de la journée ?'),
     body: () => `<h1>Ton meilleur moment</h1><p>C'est là que je placerai ta première habitude.</p><div class="ob-list">${MOMENTS_OB.map(t => `<button class="ob-opt${O.moment === t.id ? ' on' : ''}" data-v="${t.id}">${t.t}</button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.moment = b.dataset.v; compte('moment', O.moment); redraw(); }), ok: () => O.moment ? true : 'Choisis un moment', rep: () => O.moment },
-  { id: 'habitudes', face: () => O.facileN ? 'curieux' : 'fier', say: () => O.facileN ? ['Et celle-ci, elle te plaît ?', 'Ou alors celle-là ?', 'On peut continuer longtemps, tu sais ! Prends celle qui te fait sourire.'][Math.min(O.facileN, 3) - 1] : 'Voilà ce que je te propose pour démarrer.',
+  { id: 'habitudes', face: () => O.facileN ? 'curieux' : 'fier', say: () => O.facileN ? ['Et celle-ci, elle te plaît ?', 'Ou alors celle-là ?', 'On peut continuer longtemps, tu sais ! Prends celle qui te fait sourire.'][Math.min(O.facileN, 3) - 1] : 'Voilà ce que je te propose pour démarrer' + obToi(', ') + '.',
     body: () => { const sug = obSuggestions(); return `<h1>On commence petit</h1><p><b>« ${sug[0].name} »</b> est volontairement très facile : c'est par elle que tu commences. Les autres sont au choix : touche-les pour les retirer.</p><div style="margin-top:14px">${sug.map((s, i) => `${i === 1 ? '<button class="ob-autre" id="obAutre">🔄 Une autre idée facile</button>' : ''}<div class="sug${O.picks.includes(i) ? ' on' : ''}" data-p="${i}"><span style="font-size:26px">${CATS[s.cat].ic}</span><div>${s.name}${i === 0 ? ' <span class="ob-tag">très facile</span>' : ''}<small>${CATS[s.cat].bat}</small></div></div>`).join('')}</div>`; },
     bind: (box, go, redraw) => { const au = box.querySelector('#obAutre'); if (au) au.onclick = () => { O.facile = ((O.facile || 0) + 1) % ((FACILES[O.goals[0]] || []).length + 1); O.facileN = (O.facileN || 0) + 1; redraw(); };
       box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; if (i === 0) return toast('Celle-ci, on la garde, mais tu peux la changer avec « Une autre idée facile » 😉'); O.picks = O.picks.includes(i) ? O.picks.filter(x => x !== i) : [...O.picks, i].sort(); redraw(); }); },
     cta: 'Ça me va', rep: () => O.picks.length + (O.facile ? '/facile' + O.facile : '') },
-  { id: 'premiere', face: () => O.checked ? 'content' : 'curieux', say: () => O.checked ? 'Bravo ! Ton premier chantier est lancé ! 🎉' : 'Et si tu faisais la première <b>maintenant</b> ?',
+  { id: 'premiere', face: () => O.checked ? 'content' : 'curieux', say: () => O.checked ? 'Bravo' + obToi(' ') + ' ! Ton premier chantier est lancé ! 🎉' : 'Et si tu faisais la première <b>maintenant</b> ?',
     body: () => { const s = obSuggestions()[0], c = CATS[s.cat]; return `<h1>${O.checked ? 'C\'est parti !' : 'Ta toute première habitude'}</h1><p>${O.checked ? 'Tu viens de gagner tes 5 premiers coquillages. Tu verras ton bâtiment se construire en arrivant sur ton île.' : 'Fais-la tout de suite, ou coche-la si c\'est déjà fait aujourd\'hui.'}</p>
       <div class="ob-first${O.checked ? ' done' : ''}"><div class="ob-stage">${O.checked ? `<img class="ob-bat" src="assets/bat/${BAT_DIR[s.cat]}/01.png" alt=""><span class="ob-plus">+5 🐚</span>` : `<span class="ob-empty">${c.ic}</span>`}</div>
       <div class="ob-row"><div><b>${s.name}</b><small>${c.bat}</small></div><button class="ck${O.checked ? ' on' : ''}" id="obCheck">${O.checked ? '✓' : ''}</button></div></div>`; },
@@ -196,12 +196,12 @@ const ECRANS = [
   { id: 'habitant', face: () => faceDe('ami', O.ami, 'content'), say: () => repliqueDe('ami', O.ami, REPLIQUES_AMI, 'Qui veux-tu comme premier habitant ?'),
     body: () => `<h1>Ton premier habitant</h1><p>Il va vivre sur ton île. D'autres arriveront à chaque semaine réussie.</p><div class="ob-amis">${AMIS.map(a => `<button class="ob-ami${O.ami === a ? ' on' : ''}" data-v="${a}"><img src="${habImg(a)}" alt=""></button>`).join('')}</div>`,
     bind: (box, go, redraw) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.ami = b.dataset.v; compte('ami', O.ami); redraw(); }), ok: () => O.ami ? true : 'Choisis ton habitant, ou laisse Motu choisir', skip: 'Laisse Motu choisir', onSkip: () => { O.ami = AMIS[Math.floor(Math.random() * AMIS.length)]; O.amiHasard = 1; }, rep: () => O.amiHasard ? 'hasard' : String(AMIS.indexOf(O.ami)) },
-  { id: 'engagement', face: () => O.commit ? 'fier' : 'curieux', say: () => O.commit ? 'Je compte sur toi. Et toi, tu peux compter sur moi.' : 'On se fait une promesse, toi et moi ?',
+  { id: 'engagement', face: () => O.commit ? 'fier' : 'curieux', say: () => O.commit ? 'Je compte sur toi' + obToi(', ') + '. Et toi, tu peux compter sur moi.' : (O.prenom ? obToi() + ', on' : 'On') + ' se fait une promesse, toi et moi ?',
     body: () => `<h1>${O.commit ? 'Promesse tenue 🤝' : 'Je m\'engage pour 7 jours'}</h1><p>${O.commit ? 'Sept jours. Petit à petit. On y va ensemble.' : 'Sept jours, c\'est assez pour voir ton île changer. Garde le doigt appuyé pour sceller la promesse.'}</p>
       <div class="ob-hold-wrap"><button class="ob-hold${O.commit ? ' done' : ''}" id="obHold"><i></i><span>${O.commit ? '✓' : '🤝'}</span></button><small>${O.commit ? 'Engagé·e' : 'Appuie longtemps'}</small></div>`,
     bind: (box, go, redraw) => { const b = box.querySelector('#obHold'); if (O.commit) return; let t = null;
       const stop = () => { clearTimeout(t); t = null; b.classList.remove('hold'); };
-      const start = e => { e.preventDefault(); if (t) return; b.classList.add('hold'); t = setTimeout(() => { O.commit = true; track('onb_commit', {}); confetti(60); redraw(); }, 1300); };
+      const start = e => { e.preventDefault(); if (t) return; b.classList.add('hold'); vibre(12); t = setTimeout(() => { O.commit = true; track('onb_commit', {}); vibre([40, 60, 90]); confetti(60); redraw(); }, 1300); };
       b.onpointerdown = start; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') start(e); }; b.onkeyup = stop; },
     ok: () => O.commit ? true : 'Garde le doigt appuyé sur le bouton 🤝', skip: 'Passer', rep: () => O.commit ? 'engage' : 'passe' },
   { id: 'rappels', face: 'curieux', say: () => 'À quelle heure je te fais signe ?',
@@ -209,10 +209,10 @@ const ECRANS = [
     bind: (box, go, redraw) => box.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { O.heure = b.dataset.h; redraw(); }),
     cta: '🔔 Activer mon rappel', onCta: () => { O.heure = O.heure || (HEURES[O.moment] || HEURES.soir)[1]; O.notif = 'oui'; track('notif_prompt', {}); track('notif_result', { ok: 1 }); toast('🔔 Rappel prévu à ' + O.heure + ' (dans la vraie appli, le téléphone demande l\'autorisation ici)'); },
     skip: 'Plus tard', onSkip: () => { O.notif = 'non'; track('notif_prompt', {}); track('notif_result', { ok: 0 }); }, rep: () => O.notif || 'non' },
-  { id: 'preparation', face: 'content', say: () => 'Je prépare ton île…',
+  { id: 'preparation', face: 'content', say: () => 'Je prépare ton île' + obToi(', ') + '…',
     body: () => `<h1>Ton île se prépare</h1><div class="ob-load"><i id="obBar"></i></div><div class="ob-steps"><p id="obL1">🌱 Je plante tes ${O.picks.length} premiers chantiers…</p><p id="obL2">🏝️ Je choisis la forme de ton île…</p><p id="obL3">${habImg(O.ami) ? `<img src="${habImg(O.ami)}" alt="">` : '🐾'} J'installe ton habitant…</p></div><p class="pw-legal">Touche l'écran pour passer</p>`,
-    bind: (box, go) => { const bar = box.querySelector('#obBar'); requestAnimationFrame(() => bar.style.width = '100%'); [1, 2, 3].forEach(k => setTimeout(() => { const l = box.querySelector('#obL' + k); if (l) l.classList.add('on'); }, 250 + (k - 1) * 900)); O.loadT = setTimeout(go, 3300); const corps = box.querySelector('.ob-body'); if (corps) corps.onclick = () => { clearTimeout(O.loadT); go(); }; }, cta: null },
-  { id: 'apercu', face: 'fier', say: () => 'Regarde ce qu\'on peut construire ensemble.',
+    bind: (box, go) => { const bar = box.querySelector('#obBar'); requestAnimationFrame(() => bar.style.width = '100%'); O.vibT = setTimeout(() => { if (ECRANS[O.step] && ECRANS[O.step].id === 'preparation') vibre([30, 40, 70]); }, 3100); [1, 2, 3].forEach(k => setTimeout(() => { const l = box.querySelector('#obL' + k); if (l) l.classList.add('on'); }, 250 + (k - 1) * 900)); O.loadT = setTimeout(go, 3300); const corps = box.querySelector('.ob-body'); if (corps) corps.onclick = () => { clearTimeout(O.loadT); go(); }; }, cta: null },
+  { id: 'apercu', face: 'fier', say: () => 'Regarde ce qu\'on peut construire ensemble' + obToi(', ') + '.',
     body: () => { const sug = obSuggestions().filter((s, i) => O.picks.includes(i)); const rv = reve(); return `<h1>L'île de tes rêves</h1><p>Choisis son décor. Voilà à quoi elle peut ressembler dans 30 jours.</p><img class="ob-hero reve" src="assets/apercu/${rv.id}.png" alt="Île ${rv.t}"><div class="ob-reves">${REVES.map(r => `<button class="ob-reve${r.id === rv.id ? ' on' : ''}" data-r="${r.id}"><img src="assets/apercu/${r.id}.png" alt=""><b>${r.t}${r.p ? ' ⭐' : ''}</b></button>`).join('')}</div><p class="ob-revenote">${rv.p ? `⭐ L'île ${rv.t} fait partie de <b>Premium</b> (7 jours d'essai gratuit). Sans Premium, tu démarres sur l'île tropicale.` : 'L\'île tropicale est <b>gratuite</b>. Les îles ⭐ font partie de Premium.'}</p><div class="ob-card">${sug.map(s => `<div class="ob-line"><span>${CATS[s.cat].ic}</span><div><b>${s.name}</b><small>→ ${CATS[s.cat].bat} niveau 3</small></div></div>`).join('')}<div class="ob-line"><span>🐾</span><div><b>4 habitants</b><small>→ un nouvel animal par semaine réussie</small></div></div></div>`; },
     bind: (box, go, redraw) => box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { O.reve = b.dataset.r; track('onb_reve', { ile: O.reve }); redraw(); }),
     cta: 'Je veux cette île', rep: () => O.reve || 'tropical' },
@@ -222,6 +222,10 @@ const ECRANS = [
 // L'avancement de l'accueil (écran en cours + réponses) est gardé sur l'appareil : si l'appli est fermée au milieu, on reprend au même écran.
 // neuf = vrai pour repartir de zéro (menu démo). Gardé 24 h ; effacé dès que la partie est créée.
 const OB_KEY = 'tropiday-accueil';
+// prénom dans une réplique de Motu (rien s'il n'a pas été donné) : obToi(', ') → « , <b>Léa</b> »
+const obToi = (avant, apres) => O.prenom ? (avant || '') + '<b>' + esc(O.prenom) + '</b>' + (apres || '') : '';
+// petite vibration du téléphone (sans effet là où ce n'est pas possible : ordinateur, iPhone dans le navigateur)
+function vibre(motif) { try { if (navigator.vibrate) navigator.vibrate(motif); } catch (e) { } }
 function obGarde() { try { localStorage.setItem(OB_KEY, JSON.stringify({ o: O, run: MES.run, t: Date.now() })); } catch (e) { } }
 function obOublie() { try { localStorage.removeItem(OB_KEY); } catch (e) { } }
 function onboarding(neuf) {
@@ -299,8 +303,9 @@ function paywall(place, then) {
   const rv = place === 'accueil' && typeof O !== 'undefined' && reve().p ? reve() : null;
   const titre = rv ? 'Essaie ton île ' + rv.t + ' gratuitement pendant 7 jours' : (PW_TITRE[place] || PW_TITRE.demo);
   const dit = rv ? 'Ton île ' + rv.t + ' t\'attend avec Premium. Sinon, tu démarres sur l\'île tropicale, gratuite.' : (PW_MOTU[place] || PW_MOTU.demo);
+  const dit2 = place === 'accueil' && typeof O !== 'undefined' && O.prenom ? dit.replace(/^Ton île/, esc(O.prenom) + ', ton île') : dit;
   const draw = () => { const o = OFFRES.find(x => x.id === plan);
-    pw.innerHTML = `<div class="in"><button class="pw-x" id="pwX" aria-label="Fermer">✕</button>${motu('fier', dit)}
+    pw.innerHTML = `<div class="in"><button class="pw-x" id="pwX" aria-label="Fermer">✕</button>${motu('fier', dit2)}
       <h1>${titre}</h1>${rv ? `<img class="pw-reve" src="assets/apercu/${rv.id}.png" alt="Île ${rv.t}">` : ''}
       <div class="pw-av"><div><span>♾️</span>Habitudes illimitées <small>(4 en gratuit)</small></div><div><span>🏝️</span>Îles bonus : zen, hiver, espace</div><div><span>🧭</span>Routines pas à pas, matin et soir <small>(bientôt)</small></div><div><span>📈</span>Statistiques détaillées <small>(bientôt)</small></div></div>
       ${o.essai ? `<div class="pw-frise"><div><b>Aujourd'hui</b><small>Accès complet, 0 €</small></div><div><b>Jour 5</b><small>Je te préviens</small></div><div><b>Jour 7</b><small>Premier paiement</small></div></div>` : ''}
