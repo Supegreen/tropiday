@@ -1059,6 +1059,13 @@ function arrivalOrder(p,R){
   return out}
 // pièce : coin haut-gauche du sprite
 const pieceBox=p=>({x:p.bx,y:p.by});
+// image opaque à cet endroit du monde (morceau p) ?
+const opqPiece=(p,x,y)=>{const F=FICHE(p.t.f),B=ficheBits(p.t.f);if(!F||!B)return false;const k=p.w/F.w;let u=(x-p.bx)/k;const v=(y-p.by)/k;if(p.flip)u=F.w-u;const cu=Math.floor(u/F.mc),cv=Math.floor(v/F.mc);return cu>=0&&cv>=0&&cu<F.gw&&cv<F.gh&&!!B.opq(cv*F.gw+cu)};
+// cascades peintes sur les îles de départ (en pixels de l'image) : c = centre du bassin, s = taille de la tache qui le cache, t = point de la chute sur la falaise
+const CASC_PEINTES={'depart/01':[{c:[328,318],s:[80,62],t:[338,390]}],
+  'hiver/01':[{c:[180,318],s:[86,54],t:[175,400]},{c:[468,318],s:[86,54],t:[480,400]}],
+  'zen/01':[{c:[238,458],s:[86,54],t:[218,560]},{c:[545,458],s:[86,54],t:[568,560]}],
+  'espace/01':[{c:[160,360],s:[80,50],t:[150,450]},{c:[420,355],s:[80,50],t:[438,450]}]};
 function batSprite(n){return n<=0?1:n<7?2:n<30?3:4}
 // Terrains préparés sur le PC par outils/fiches.js : l'appli ne lit plus aucun pixel, elle lit les fiches (assets/fiches.js).
 //   objs  : objets debout [x, y, largeur, hauteur, xAtlas, yAtlas, pied, vent] en pixels de l'image
@@ -1097,6 +1104,13 @@ function drawWorld(){
   {const t=TH.T[1],pc=TH.pc||[.5,.3],cw=t.w*.46,ch=cw*.44,w=250*rf,h=110*rf,kx=w/cw,ky=h/ch;
     for(const j of LAY.J){if(j.i>u||j.j>u)continue;const el=document.createElement('div');el.className='patch';
       el.style.cssText=`left:${j.x-w/2}px;top:${j.y-h/2}px;width:${w}px;height:${h}px;z-index:${Math.max(landZ(LAY.P[j.i]),landZ(LAY.P[j.j]))+1};background:url(assets/${t.f}.png) ${-(pc[0]*t.w-cw/2)*kx}px ${-(pc[1]*t.h-ch/2)*ky}px / ${t.w*kx}px ${t.h*ky}px no-repeat`;world.appendChild(el)}}
+  // Cascades peintes sur l'île de départ : quand un morceau posé devant cache leur chute, leur bassin au bord ne mène plus nulle part.
+  // On le recouvre d'une tache de sol aux bords flous, comme les jonctions (demande utilisateur 02/12/2026).
+  {const p0=vis[0],C=CASC_PEINTES[p0.t.f],t=TH.T[1],pc=TH.pc||[.5,.3];
+    if(C)for(const c of C){const k=p0.k,tx=p0.bx+c.t[0]*k,ty=p0.by+c.t[1]*k;
+      if(!vis.some((p,i)=>i>0&&landZ(p)>2100&&opqPiece(p,tx,ty)))continue;
+      const w=c.s[0]*k,h=c.s[1]*k,cw=t.w*.3,ch=cw*h/w,kx=w/cw,ky=h/ch,el=document.createElement('div');el.className='patch';
+      el.style.cssText=`left:${p0.bx+c.c[0]*k-w/2}px;top:${p0.by+c.c[1]*k-h/2}px;width:${w}px;height:${h}px;z-index:2100;background:url(assets/${t.f}.png) ${-(pc[0]*t.w-cw/2)*kx}px ${-(pc[1]*t.h-ch/2)*ky}px / ${t.w*kx}px ${t.h*ky}px no-repeat`;world.appendChild(el)}}
   // petite île flottante du Calme
   if(calme)addLand(LAY.islet,landZ(LAY.islet),'bob');
   // plan d'eau + rivière + cascade au bord du dernier morceau traversé (avant le 1er morceau devant : la cascade dessinée de la colline)
@@ -1231,7 +1245,7 @@ function drawRiver(world,rv,H,tok){
   <g transform="translate(0 ${H}) scale(1 ${GY})">
     <g filter="url(#${id}b)" opacity=".28">${P(66,'#21451a')}${E(96,88,'#21451a')}</g>
     <g filter="url(#${id}w)">${P(48,bank)}${E(84,76,bank)}${P(37,'#3790bd')}${E(74,66,'#3790bd')}${P(33,'#62c4e8')}${E(70,62,`url(#${id}g)`)}${P(21,'#93dbf2')}${P(8,'#dcf8fe','opacity=".8"')}
-      <path d="M${P0[0]-46*rf},${P0[1]-30*rf} Q${P0[0]-10*rf},${P0[1]-52*rf} ${P0[0]+34*rf},${P0[1]-38*rf}" stroke="#d9f6ff" stroke-width="${5*rf}" fill="none" stroke-linecap="round" opacity=".8"/></g>
+</g>
     ${P(3,'#ffffff','class="rv-shine" stroke-dasharray="5 39" opacity=".95"')}${P(2,'#ffffff','class="rv-shine2" stroke-dasharray="2 24" stroke-dashoffset="9" opacity=".6"')}
     ${E(26,22,'none','class="rv-ripple" stroke="#ffffff" stroke-width="2.5"')}${E(26,22,'none','class="rv-ripple r2" stroke="#ffffff" stroke-width="2"')}</g>`;
   world.appendChild(sv);
