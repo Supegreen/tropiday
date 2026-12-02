@@ -975,7 +975,12 @@ function layout(seed){
   const lz=i=>i===0?2100:P[i].z<PD.START_Z?1000+Math.round(P[i].z):2101+Math.round(P[i].z-PD.START_Z);
   const opqAt=(j,x,y)=>{const p=P[j],F=FICHE(p.t.f),B=ficheBits(p.t.f);if(!B)return false;const k=p.w/F.w;let u=(x-p.bx)/k;const v=(y-p.by)/k;if(p.flip)u=F.w-u;const cu=Math.floor(u/F.mc),cv=Math.floor(v/F.mc);return cu>=0&&cv>=0&&cu<F.gw&&cv<F.gh&&!!B.opq(cv*F.gw+cu)};
   const visAt=(i,x,y)=>gAt(i,x,y)&&!P.some((p,j)=>j!==i&&lz(j)>lz(i)&&opqAt(j,x,y));
-  const seated=(i,x,y)=>visAt(i,x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(q=>visAt(i,x+q[0]*BW,y+q[1]*BW)).length>=3;
+  // Socle réel d'un bâtiment (mesuré sur les images) : un losange centré à y+0,05 BW, large de ±0,49 BW, dont la pointe avant est à y+0,33 BW.
+  // L'avant et les côtés du socle se voient : ils doivent reposer sur de la terre (d'un morceau déjà arrivé), sinon un coin dépasse dans le vide
+  // (02/12/2026, signalé sur l'île Espace). L'arrière est caché par le bâtiment lui-même : on ne l'exige pas.
+  let lim=0;const AVANT=[[-.42,.05],[.42,.05],[0,.29],[-.21,.17],[.21,.17]];
+  const terre=(x,y)=>P.some((p,j)=>j<=lim&&gAt(j,x,y)),pose=(x,y)=>AVANT.every(c=>terre(x+c[0]*BW,y+c[1]*BW));
+  const seated=(i,x,y)=>visAt(i,x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(q=>visAt(i,x+q[0]*BW,y+q[1]*BW)).length>=3&&pose(x,y);
   // on essaie les 2 côtés et plusieurs écarts ; on garde le tracé qui évite les troncs et laisse les bâtiments bien posés.
   // À égalité, le tracé d'origine (écart 120) est gardé.
   // 1) le tracé d'origine (écart 120, meilleur des 2 côtés) : gardé tel quel s'il ne passe ni sur un tronc ni sur un point de pose et si sa cascade est dégagée
@@ -997,17 +1002,26 @@ function layout(seed){
     const apart=(q,x,y)=>slots.every(o=>o===q||Math.abs(o.x-x)>BW*.92||Math.abs(o.y-y)>BW*.5);
     const topAt=(x,y)=>{let j=-1;for(let k=0;k<P.length;k++)if(opqAt(k,x,y)&&(j<0||lz(k)>lz(j)))j=k;return j};
     // le sol doit appartenir à un morceau déjà arrivé quand ce bâtiment apparaît (lim = numéro de son morceau)
-    let lim=0;const anyAt=(x,y)=>{const j=topAt(x,y);return j>=0&&j<=lim&&gAt(j,x,y)};
-    const seatedAny=(x,y)=>anyAt(x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(q=>anyAt(x+q[0]*BW,y+q[1]*BW)).length>=3;
-    for(const q of slots){if(!(q.p>0)||(seated(q.p,q.x,q.y)&&clear(q.x,q.y,q.p)&&apart(q,q.x,q.y)))continue;let best=null,bd=1e9;lim=q.p;
+    const anyAt=(x,y)=>{const j=topAt(x,y);return j>=0&&j<=lim&&gAt(j,x,y)};
+    const seatedAny=(x,y)=>anyAt(x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(q=>anyAt(x+q[0]*BW,y+q[1]*BW)).length>=3&&pose(x,y);
+    for(const q of slots){if(!(q.p>0))continue;lim=q.p;if(seated(q.p,q.x,q.y)&&clear(q.x,q.y,q.p)&&apart(q,q.x,q.y))continue;let best=null,bd=1e9;
       const own=(x,y)=>gAt(q.p,x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(c=>gAt(q.p,x+c[0]*BW,y+c[1]*BW)).length>=3;
       // 0 : son morceau, au sec ; 1 : son morceau ; 2 : n'importe quel sol visible, au sec ; 3 : n'importe quel sol visible ;
       // 4 : dernier recours, son morceau même caché par la colline (le bâtiment dépasse alors de derrière elle : q.h)
-      for(const mode of[0,1,2,3,4]){
+      for(const mode of[0,1,2,3,4,5]){
         for(let dy=-364;dy<=364;dy+=13)for(let dx=-560;dx<=560;dx+=16){const x=q.x+dx,y=q.y+dy,d=Math.hypot(dx,dy*1.6);if(d>=bd)continue;
-          if(apart(q,x,y)&&clear(x,y,mode===2||mode===3?topAt(x,y):q.p)&&(mode%2||mode===4||dry(x,y))&&(mode<2?seated(q.p,x,y):mode<4?seatedAny(x,y):own(x,y))){bd=d;best=[x,y];if(mode===4)q.h=1}}
+          if(apart(q,x,y)&&clear(x,y,mode===2||mode===3?topAt(x,y):q.p)&&(mode%2||mode>=4||dry(x,y))&&(mode<2?seated(q.p,x,y):mode<4?seatedAny(x,y):mode===4?own(x,y)&&pose(x,y):own(x,y))){bd=d;best=[x,y];if(mode>=4)q.h=1}}
         if(best)break}
-      if(best){q.x=best[0];q.y=best[1];const o=topAt(q.x,q.y);if(o>=0&&o!==q.p)q.o=o}}}
+      if(best){q.x=best[0];q.y=best[1];const o=topAt(q.x,q.y);if(o>=0&&o!==q.p)q.o=o}}
+    // contrôle (outils/test-iles.js) : nombre de points de l'avant du socle encore dans le vide
+    const dep=(x,y)=>AVANT.filter(c=>!terre(x+c[0]*BW,y+c[1]*BW)).length;
+    // s'il n'existe aucune place parfaite, on prend la moins mauvaise : d'abord ne pas chevaucher un autre bâtiment,
+    // puis le moins de socle dans le vide (caché derrière la colline compte comme 1,5 point), puis au sec, puis la plus proche
+    const cout=(q,x,y,cache)=>(apart(q,x,y)?0:1e9)+dep(x,y)*1e6+(cache?15e5:0)+(dry(x,y)?0:3e5); // dans la rivière : évité aussi
+    for(const q of slots){if(!(q.p>0))continue;lim=q.p;const c0=cout(q,q.x,q.y,q.h);if(!c0)continue;let best=null,bs=c0;
+      for(let dy=-364;dy<=364;dy+=13)for(let dx=-560;dx<=560;dx+=16){const x=q.x+dx,y=q.y+dy;if(!anyAt(x,y)||!clear(x,y,topAt(x,y)))continue;const sc=cout(q,x,y,0)+Math.hypot(dx,dy*1.6);if(sc<bs){bs=sc;best=[x,y]}}
+      if(best){q.x=best[0];q.y=best[1];delete q.h;const o=topAt(q.x,q.y);if(o>=0&&o!==q.p)q.o=o;else delete q.o}}
+    for(const q of slots)if(q.p>0){lim=q.p;q.deborde=dep(q.x,q.y)}}
   // palmiers posés sur les morceaux de l'île tropicale (les arbres dessinés dans les images viennent des fiches)
   const trees=[]; // palmiers posés par l'appli (les arbres dessinés dans les images viennent des fiches)
   const palms=[];if(TH===THEMES.tropical){const rl=RV.length?densify(riverPts(RV,RL,P[RV[0].i].w)):[],sg=slots.filter(q=>q.p>0).map(q=>[q.x,(q.y-10-PD.H)/GY]);
