@@ -1889,7 +1889,7 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
       c.style.cssText=`left:${cx-sz/2}px;top:${cy}px;width:${sz}px;height:${sz*.92}px;z-index:${z};--dx:${(Math.random()-.5)*W*.5}px;--dy:${H*.97-H*.3-sz}px`;
       w.appendChild(c);setTimeout(()=>c.remove(),2000)}
     const coul=COUL[S.theme]||COUL.tropical,n=palm?3:5+Math.floor(Math.random()*3);
-    for(let i=0;i<n;i++){const f=document.createElement('div'),sz=W*(palm?.14:.12)*(.8+Math.random()*.4),fx=x0+W*(.2+Math.random()*.6),fy=y0+H*(palm?.12+Math.random()*.2:.1+Math.random()*.35),t=1.7+Math.random()*1;
+    for(let i=0;i<n;i++){const f=document.createElement('div'),sz=W*(palm?.085:.07)*(.8+Math.random()*.4),fx=x0+W*(.2+Math.random()*.6),fy=y0+H*(palm?.12+Math.random()*.2:.1+Math.random()*.35),t=1.7+Math.random()*1;
       f.className='feuille';f.style.cssText=`left:${fx}px;top:${fy}px;width:${sz}px;height:${sz*.6}px;z-index:${z};background:${coul[i%coul.length]};--dx:${(Math.random()-.5)*W*.7}px;--dy:${y0+H*.95-fy}px;--r0:${Math.random()*180}deg;--t:${t.toFixed(2)}s;animation-delay:${(i*.07).toFixed(2)}s`;
       w.appendChild(f);setTimeout(()=>f.remove(),(t+.6)*1000)}}}
 // toucher (sans glisser) un bâtiment, un emplacement allumé ou une décoration posée
