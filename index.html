@@ -28,10 +28,10 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;overflow:clip;touch-action:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
 .island{position:absolute;inset:0;transform-origin:0 0;transition:filter 1.5s}
 .island.anim{transition:filter 1.5s,transform .35s}
-/* bâtiment choisi : la vue glisse vers lui, ce qui est devant lui s'efface, l'île n'est pas assombrie au-dessus de la fiche */
+/* bâtiment choisi : la vue glisse vers lui, une copie du bâtiment passe devant tout (halo), l'île n'est pas assombrie au-dessus de la fiche */
 .island.vise{transition:filter 1.5s,transform .55s cubic-bezier(.3,.8,.3,1)}
-#world .voile{opacity:.18!important}
-#world .bat.choisi{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 2px #fffc) drop-shadow(0 6px 4px #0003)}
+#world .bat-voir{position:absolute;pointer-events:none;opacity:0;transition:opacity .4s;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 1.5px #fffd)}
+#world .bat-voir.on{opacity:.86}
 .modal.vue-bat{background:linear-gradient(#0000 45%,#0004)}
 /* monde : pièces d'île et bâtiments (sprites Meshy détourés) placés en unités « monde », cadrés par une caméra */
 #world{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1s cubic-bezier(.3,.8,.3,1);z-index:1}
@@ -1790,26 +1790,22 @@ function batFiche(cat){if(PLACE||FETE||BMOVE||!CATS[cat]||Date.now()-FETE_FIN<60
   info('<img src="assets/bat/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+nbj(n)+' jour'+(n>=2?'s':'')+' réussi'+(n>=2?'s':'')+(pr?'<br>Prochain niveau dans <b>'+pr.split(' dans ')[1]+'</b>':e>=4?'<br>Niveau maximum : il brille comme de l\'or ✨':'')+'</p>'+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
   const b=$('bfMove');if(b)b.onclick=()=>{$('mInfo').classList.remove('show');batMoveStart(cat)};
   batVise(cat)}
-// Bâtiment touché : on le montre en entier au-dessus de la fiche. Ce qui est dessiné devant lui et le recouvre (arbres, objets,
-// autres bâtiments, décorations, habitants…) devient presque transparent le temps de la fiche ; tout revient à la fermeture (02/12/2026).
+// Bâtiment touché : on le montre en entier au-dessus de la fiche, même s'il est caché par un arbre, la colline ou un autre bâtiment.
+// Une copie du bâtiment, entourée d'un halo, passe devant tout le reste : ce qui le cachait se voit encore un peu au travers.
+// (On n'efface plus ce qui est devant : la végétation des collines est découpée à part, et l'effacer laissait voir un trou rectangulaire.)
 let VISE=null;
 function batVise(cat){
   batViseFin(true);const im=document.querySelector('#world .bat[data-cat="'+cat+'"]'),m=$('mInfo'),sh=m.querySelector('.sheet');if(!im||!sh)return;
-  const z=+im.style.zIndex||0,r=im.getBoundingClientRect(),aire=r.width*r.height;
-  // partie vraiment dessinée de l'image du bâtiment (ses bords sont transparents)
-  const c={l:r.left+r.width*.14,r:r.right-r.width*.14,t:r.top+r.height*.06,b:r.bottom-r.height*.2},voiles=[];
-  for(const el of $('world').children){if(el===im||el.classList.contains('patch')||(el.classList.contains('land')&&!el.classList.contains('sway')))continue;
-    if((+getComputedStyle(el).zIndex||0)<=z)continue;const q=el.getBoundingClientRect();if(!q.width||q.width*q.height>aire*4)continue;
-    if(q.right>c.l&&q.left<c.r&&q.bottom>c.t&&q.top<c.b){el.style.transition='opacity .35s';el.classList.add('voile');voiles.push(el)}}
-  im.classList.add('choisi');m.classList.add('vue-bat');
+  const r=im.getBoundingClientRect(),voir=im.cloneNode();voir.removeAttribute('data-cat');voir.alt='';voir.className='bat-voir'+(im.classList.contains('bob')?' bob':'');voir.style.zIndex=9000;
+  $('world').appendChild(voir);requestAnimationFrame(()=>requestAnimationFrame(()=>voir.classList.add('on')));m.classList.add('vue-bat');
   // la vue glisse pour placer le bâtiment au milieu de la partie de l'île encore visible au-dessus de la fiche
   const isl=$('island'),v=vp.getBoundingClientRect(),haut=Math.max(v.top,0),bas=Math.min(v.bottom,sh.getBoundingClientRect().top-8),H=bas-haut;
   const avant={...Z},lx=(r.left+r.width/2-v.left-Z.x)/Z.s,ly=(r.top+r.height*.45-v.top-Z.y)/Z.s,bw=r.width/Z.s,bh=r.height/Z.s;
   if(H>60){const k=Math.max(1,Math.min(1.9,H*.6/bh,v.width*.62/bw)),x=v.width/2-lx*k,y=(haut+bas)/2-v.top-ly*k;
     isl.classList.add('vise');isl.style.transform=`translate(${x}px,${y}px) scale(${k})`}
-  VISE={im,voiles,avant}}
-function batViseFin(vite){if(!VISE)return;const{im,voiles,avant}=VISE;VISE=null;
-  im.classList.remove('choisi');$('mInfo').classList.remove('vue-bat');voiles.forEach(el=>{el.classList.remove('voile');setTimeout(()=>{el.style.transition=''},400)});
+  VISE={voir,avant}}
+function batViseFin(vite){if(!VISE)return;const{voir,avant}=VISE;VISE=null;
+  $('mInfo').classList.remove('vue-bat');if(vite)voir.remove();else{voir.classList.remove('on');setTimeout(()=>voir.remove(),420)}
   const isl=$('island');Z={...avant};if(vite){isl.classList.remove('vise');zApply()}else{zApply();setTimeout(()=>isl.classList.remove('vise'),600)}}
 // la fiche se ferme (bouton, « Déplacer », autre fenêtre…) : tout revient
 new MutationObserver(()=>{if(VISE&&!$('mInfo').classList.contains('show'))batViseFin()}).observe($('mInfo'),{attributes:true,attributeFilter:['class']});
