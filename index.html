@@ -187,7 +187,9 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 6px 5px #0003) drop-shadow(0 0 7px #ffc56b88);animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 .wrap.sleep .mi img{animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.mi img{animation:none}}
-body.calme #world *:not(.bat):not(.fx),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
+body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.goutte):not(.secoue):not(.frisson),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
+/* mode calme : pas de vent, mais un arbre, un buisson ou l'eau touchés répondent quand même (c'est la personne qui le demande) */
+body.calme #world .sway.secoue{animation:secoue .9s ease-out!important}body.calme #world .sway.frisson{animation:frisson .6s ease-out!important}
 .mi-b{background:#fff;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-top:4px}
 .wrap.sleep .mi.p0{bottom:64px}
 /* Motu change de place à chaque ouverture et à chaque nouveau jour : 4 endroits dans les coins de l'île, jamais au milieu ni sur les boutons */
