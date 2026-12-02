@@ -187,7 +187,10 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 6px 5px #0003) drop-shadow(0 0 7px #ffc56b88);animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 .wrap.sleep .mi img{animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.mi img{animation:none}}
-body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.goutte):not(.secoue):not(.frisson),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
+body.calme #world *:not(.bat):not(.fx):not(.sway):not(.feuille):not(.coco):not(.rond):not(.goutte):not(.secoue):not(.frisson),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
+body.calme:not(.doux) #world .sway:not(.secoue):not(.frisson){animation:none!important}
+/* téléphone réglé sur « réduire les animations » : vent léger et lent seulement (le Mode calme des Réglages reste immobile) */
+body.calme.doux #world .sway:not(.secoue):not(.frisson){animation:sway calc(var(--sd,8.5s)*1.5) ease-in-out var(--sl,0s) infinite!important}
 /* mode calme : pas de vent, mais un arbre, un buisson ou l'eau touchés répondent quand même (c'est la personne qui le demande) */
 body.calme #world .sway.secoue{animation:secoue .9s ease-out!important}body.calme #world .sway.frisson{animation:frisson .6s ease-out!important}
 .mi-b{background:#fff;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-top:4px}
@@ -896,7 +899,7 @@ function renderBrut(){
   $('shells').textContent=riche()?'∞':S.shells;{const n=serieVue(),pause=!n&&S.best>0,p=$('pStreak');$('streak').textContent=pause?S.best:n;p.classList.toggle('pause',pause);p.setAttribute('aria-label',pause?'Série en pause, record '+S.best+' jours':'Série : '+n+' jours')}$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
-  wrap.classList.toggle('sleep',sleeping());premUI();document.body.classList.toggle('calme',calmeOn());$('vp').dataset.theme=S.theme||'tropical';applyLook();
+  wrap.classList.toggle('sleep',sleeping());premUI();document.body.classList.toggle('calme',calmeOn());document.body.classList.toggle('doux',calmeOn()&&!S.calme);$('vp').dataset.theme=S.theme||'tropical';applyLook();
   {const bats=new Set(S.habits.map(h=>h.cat)).size,tot=Math.max(S.slots,bats);$('slots').textContent=`🏝️ ${bats}/${tot} emplacements occupés · une semaine active = un nouveau morceau de terre`}
   // liste
   const list=$('list'),hautListe=list.offsetHeight,defil=window.scrollY;list.style.minHeight=hautListe+'px';list.innerHTML='';requestAnimationFrame(()=>{list.style.minHeight='';if(Math.abs(window.scrollY-defil)>2)window.scrollTo(0,defil)});
@@ -1585,12 +1588,13 @@ $('zOut').onclick=e=>{e.stopPropagation();const W=vp.offsetWidth;zoomAt(W/2,vp.o
 // ---------- Vent dans la végétation ----------
 // le vent souffle plus ou moins fort selon la météo
 let windT=0,lastWind=0;const turb=$('turb'),disp=$('disp');
-function windLoop(t){requestAnimationFrame(windLoop);if(t-lastWind<50)return;lastWind=t;windT+=.05;
-  if(document.body.classList.contains('calme')){if(windLoop.c!==1){windLoop.c=1;disp.setAttribute('scale','0');$('world').style.setProperty('--wa','0deg');windLoop.wa=null}return}windLoop.c=0;
+function windLoop(t){requestAnimationFrame(windLoop);if(t-lastWind<50)return;lastWind=t;const bc=document.body.classList,doux=bc.contains('doux');windT+=doux?.03:.05;
+  if(bc.contains('calme')&&!doux){if(windLoop.c!==1){windLoop.c=1;disp.setAttribute('scale','0');$('world').style.setProperty('--wa','0deg');windLoop.wa=null}return}windLoop.c=0;
   const k=wxNow().wind,amp=1.2+Math.min(2.8,k/15),zs=Math.max(.08,WSC*(typeof Z!=='undefined'?Z.s:1));
   turb.setAttribute('baseFrequency',`${(.007+.0012*Math.sin(windT)).toFixed(4)} ${(.016+.002*Math.sin(windT*.7)).toFixed(4)}`);
-  disp.setAttribute('scale',(amp/zs*(.75+.25*Math.sin(windT*1.3))).toFixed(2));
-  const wa=(1.1+Math.min(2.2,k/16)).toFixed(1)+'deg';if(wa!==windLoop.wa){windLoop.wa=wa;$('world').style.setProperty('--wa',wa)}}
+  const f=doux?.35:1; // vent léger quand le téléphone demande moins d'animations
+  disp.setAttribute('scale',(f*amp/zs*(.75+.25*Math.sin(windT*1.3))).toFixed(2));
+  const wa=(f*(1.1+Math.min(2.2,k/16))).toFixed(2)+'deg';if(wa!==windLoop.wa){windLoop.wa=wa;$('world').style.setProperty('--wa',wa)}}
 requestAnimationFrame(windLoop);
 
 // ---------- Météo réelle (MET Norway, api.met.no) ----------
