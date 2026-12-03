@@ -244,6 +244,9 @@ body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.
 #world .deco{position:absolute;height:auto;pointer-events:auto;filter:drop-shadow(0 5px 4px #0003);cursor:pointer;-webkit-user-drag:none;user-select:none;touch-action:none}
 #world .deco.fant{pointer-events:none;filter:drop-shadow(0 10px 8px #0005) drop-shadow(0 0 6px #fff);transform-origin:50% 100%;transform:translateY(-6px) scale(1.04);transition:transform .15s}
 #world .deco.fant.pose{transform:none}
+/* retourner un objet pendant qu'on le déplace : il pivote sur lui-même */
+#world .retourne{animation:retourne .32s ease-in-out}
+@keyframes retourne{50%{transform:scaleX(.05)}}
 #world .deco.fant.ko{filter:drop-shadow(0 0 0 #f00) saturate(.3) brightness(.9) drop-shadow(0 0 5px #ff3b30);opacity:.75}
 #world .deco-zone{position:absolute;z-index:2990;pointer-events:none;opacity:.85;filter:blur(4px) drop-shadow(0 0 6px #5dff9a) drop-shadow(0 0 2px #fff);image-rendering:auto;animation:decoZone 1.6s ease-in-out infinite}
 @keyframes decoZone{50%{opacity:.55}}
@@ -631,11 +634,12 @@ function load(){
     // paliers déjà payés : { catégorie: [nombres] }
     {const p=obj(s.paliers)?s.paliers:{};s.paliers={};for(const c in p)if(CATS[c]&&Array.isArray(p[c]))s.paliers[c]=p[c].filter(x=>typeof x==='number'&&isFinite(x))}
     // Premium : plan connu, sinon gratuit
-    if(s.premium!=null){const p=s.premium;s.premium=obj(p)&&['an','mois','vie'].includes(p.plan)?{plan:p.plan,essai:p.essai===true&&p.plan!=='vie',jour:typeof p.jour==='number'&&isFinite(p.jour)?p.jour:s.day}:null}
+    if(s.premium!=null){const p=s.premium;s.premium=obj(p)&&['an','mois','vie'].includes(p.plan)?{plan:p.plan,essai:p.essai===true&&p.plan!=='vie',jour:typeof p.jour==='number'&&isFinite(p.jour)?p.jour:s.day}:null;if(s.premium&&p.prevenu===1)s.premium.prevenu=1;if(s.premium&&typeof p.fin==='number'&&isFinite(p.fin)&&s.premium.plan!=='vie'){s.premium.fin=p.fin;s.premium.essai=false}}
     // habitants connus, sans doublon ; un emplacement par bâtiment
     s.habitants=s.habitants.filter((a,i,t)=>HABITANTS.includes(a)&&t.indexOf(a)===i);
     {const vu=new Set(),pl={};for(const c in s.place){const v=s.place[c];if(CATS[c]&&Number.isInteger(v)&&v>=0&&!vu.has(v)){vu.add(v);pl[c]=v}}s.place=pl} // île inconnue : vérifiée dans render (THEMES n'existe pas encore ici)
-    {const p=obj(s.decoPos)?s.decoPos:{};s.decoPos={};for(const id of s.decos){const q=p[id];if(obj(q)&&isFinite(q.x)&&isFinite(q.y)&&Math.abs(q.x)<1e5&&Math.abs(q.y)<1e5)s.decoPos[id]={x:+q.x,y:+q.y}}if(typeof s.decoLay!=='string')s.decoLay=null}
+    {const p=obj(s.decoPos)?s.decoPos:{};s.decoPos={};for(const id of s.decos){const q=p[id];if(obj(q)&&isFinite(q.x)&&isFinite(q.y)&&Math.abs(q.x)<1e5&&Math.abs(q.y)<1e5){s.decoPos[id]={x:+q.x,y:+q.y};if(q.f===1)s.decoPos[id].f=1}}if(typeof s.decoLay!=='string')s.decoLay=null}
+    {const b=obj(s.batFlip)?s.batFlip:{};s.batFlip={};for(const c in b)if(CATS[c]&&b[c]===1)s.batFlip[c]=1} // bâtiments retournés (miroir)
     s.habits=(Array.isArray(s.habits)?s.habits:[]).filter(h=>obj(h)&&CATS[h.cat]&&typeof h.name==='string').map(h=>Object.assign(h,{id:h.id||Date.now()+Math.random(),done:obj(h.done)?h.done:{},mini:obj(h.mini)?h.mini:{},count:Math.max(0,+h.count||0),gain:obj(h.gain)?Object.fromEntries(Object.entries(h.gain).filter(([,v])=>typeof v==='number'&&v>=0&&v<=50)):{},target:Math.max(1,+h.target||1),type:TYPES[h.type]?h.type:'oui',moment:MOMENTS[h.moment]?h.moment:'libre'}));
     return s;
   }catch(e){try{localStorage.setItem(KEY+'-secours',raw)}catch(_){}return blank()}
@@ -677,9 +681,9 @@ const tonBat=cat=>(['lecture','sommeil','calme'].includes(cat)?'Ta ':'Ton ')+CAT
 const FETE_MOTS={
   0:c=>['Un nouveau chantier ! '+tonBat(c)+' arrive bientôt.','Oh, des travaux ! Réussis ton habitude une journée et '+tonBat(c).toLowerCase()+' sera debout.'],
   1:c=>['Bravo'+toi(' ')+' ! '+tonBat(c)+' est debout. C\'est toi qui l\'as construit'+batF(c)+' !','Regarde ça ! '+tonBat(c)+' est construit'+batF(c)+'. Je suis fier de toi !','Et voilà ! '+tonBat(c)+' est là, grâce à toi.'],
-  2:c=>[tonBat(c)+' s\'agrandit ! 7 jours réussis, bravo. +30 🐚','Waouh, '+tonBat(c).toLowerCase()+' grandit ! Une semaine entière, chapeau. +30 🐚'],
-  3:c=>[tonBat(c)+' est magnifique ! 30 jours réussis. +30 🐚','30 jours ! Regarde comme '+tonBat(c).toLowerCase()+' est '+(batF(c)?'devenue belle':'devenu beau')+'. +30 🐚'],
-  4:c=>['100 jours ! '+tonBat(c)+' brille comme de l\'or. Tu es incroyable'+toi(', ')+' ! +30 🐚']
+  2:c=>[tonBat(c)+' s\'agrandit ! 7 jours réussis, bravo. +30 🐚','Waouh, '+tonBat(c).toLowerCase()+' grandit ! 7 jours réussis, chapeau. +30 🐚'],
+  3:c=>[tonBat(c)+' est magnifique ! 30 jours réussis. +30 🐚','30 jours réussis ! Regarde comme '+tonBat(c).toLowerCase()+' est '+(batF(c)?'devenue belle':'devenu beau')+'. +30 🐚'],
+  4:c=>['100 jours réussis ! '+tonBat(c)+' brille comme de l\'or. Tu es incroyable'+toi(', ')+' ! +30 🐚']
 };
 let FETE=null,FETE_FIN=0;const FETE_VUE={};
 function feteBat(cat,de,a,fin){
@@ -1145,7 +1149,7 @@ function drawWorld(){
   const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
   for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=catTotal(k),lv=batSprite(n),im=document.createElement('img');im.dataset.cat=k;
     im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/bat/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
-    im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}`;world.appendChild(im)}
+    im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}${S.batFlip&&S.batFlip[k]?';scale:-1 1':''}`;world.appendChild(im)}
   // déplacement d'un bâtiment en cours : les autres emplacements s'allument (vert = libre, jaune = échange avec le bâtiment qui s'y trouve)
   if(BMOVE){const moi=world.querySelector('.bat[data-cat="'+BMOVE+'"]');if(moi)moi.classList.add('moi');
     LAY.slots.forEach((sl,i)=>{if(typeof sl.p!=='number'||sl.p>u||i===S.place[BMOVE])return;const m=document.createElement('div');m.className='bslot'+(Object.values(S.place).includes(i)?' occ':'');m.dataset.slot=i;
@@ -1516,7 +1520,8 @@ function fillAdd(){
 // ---------- Fiche d'une habitude : modifier ou supprimer ----------
 let E=null; // {h, moment, sur} : habitude ouverte, moment choisi, suppression demandée une première fois
 function openEdit(h){
-  E={h,moment:h.moment,sur:false};const c=CATS[h.cat];
+  if(document.querySelector('.modal.show'))return; // une fenêtre est déjà ouverte : un toucher qui la traverse n'ouvre pas une autre habitude (6e campagne, W2)
+  E={h,id:h.id,nom:h.name,moment:h.moment,sur:false};const c=CATS[h.cat];
   $('eName').value=h.name;$('eInfo').innerHTML=`${c.ic} ${c.nom} · ${c.bat} · ${TYPES[h.type]} · ${nbj(h.count)} jour${h.count>=2?'s':''} réussi${h.count>=2?'s':''}`;
   const t=h.type==='qte'||h.type==='duree';$('eTargetBox').style.display=t?'block':'none';$('eTargetLbl').textContent=h.type==='qte'?'Combien de fois par jour ?':'Combien de minutes ?';$('eTarget').value=h.target;
   $('eWarn').style.display='none';$('eDel').textContent='Supprimer cette habitude';
@@ -1524,7 +1529,8 @@ function openEdit(h){
 }
 function editMoments(){const b=$('eMoment');b.innerHTML='';for(const k in MOMENTS){const e=document.createElement('button');e.className='chip'+(E.moment===k?' on':'');e.textContent=MOMENTS[k];e.onclick=()=>{E.moment=k;editMoments()};b.appendChild(e)}}
 $('eSave').onclick=()=>{
-  if(!E)return;const h=E.h,name=$('eName').value.trim();
+  if(!E)return;const h=S.habits.find(x=>x.id===E.id);if(!h||h!==E.h){$('mEdit').classList.remove('show');E=null;render();return} // on enregistre toujours l'habitude affichée
+  const name=$('eName').value.trim();
   if(name)h.name=name;h.moment=E.moment;
   const avant=h.target;if(h.type==='qte'||h.type==='duree')h.target=Math.max(1,Math.min(120,parseInt($('eTarget').value)||h.target));
   track('habit_edit',{cat:h.cat,type:h.type});$('mEdit').classList.remove('show');if(h.target!==avant&&resync(h))return;save();render();toast('✏️ Habitude modifiée');
@@ -1727,7 +1733,8 @@ function decoFits(G,d,x,y,autres){
   for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx*kp,y+b*f.ry*kp);if(c<0||!G.m[c])return false}
   for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
   // jamais sur un emplacement de bâtiment, même libre : un bâtiment pourrait y venir et serait caché (4e campagne, N2)
-  if(LAY)for(const s of LAY.slots){if(typeof s.p!=='number')continue;const dx=(x-s.x)/(BW*.45+f.rx),dy=(y-(s.y-6))/(BW*.25+f.ry);if(dx*dx+dy*dy<1)return false}
+  // la parcelle (carré de sable où pose le bâtiment) est centrée sous le point de l'emplacement : toute sa surface est interdite (6e campagne, W6)
+  if(LAY)for(const s of LAY.slots){if(typeof s.p!=='number')continue;const dx=(x-s.x)/(BW*.45+f.rx),dy=(y-(s.y+BW*.26))/(BW*.36+f.ry);if(dx*dx+dy*dy<1)return false}
   // juste devant un emplacement libre et visible : une grande décoration cacherait le bâtiment qui y sera construit (5e campagne, V3)
   if(LAY&&d.id!=='pont'){const occ=Object.values(S.place);for(const i of SLOTS_VIS){if(occ.includes(i))continue;const s=LAY.slots[i];if(!s)continue;const h=y-s.y;if(h>0&&h<f.w*.55&&Math.abs(x-s.x)<BW*.32+f.w*.3)return false}}
   // juste derrière un bâtiment (plus haut à l'écran, dans sa largeur) : l'image du bâtiment la recouvrirait
@@ -1759,13 +1766,13 @@ function decoLayout(G){
 const PONT_SENS={tropical:-1,hiver:1,zen:1,espace:-1};
 function pontRetourne(x,y){const R=WALK.riv||[];let k=-1,bd=130;R.forEach((q,i)=>{const dd=Math.hypot(q[0]-x,(q[1]-y)*1.6);if(dd<bd){bd=dd;k=i}});if(k<0)return false;
   const a=R[Math.max(0,k-3)],b=R[Math.min(R.length-1,k+3)],t=(b[0]-a[0])*(b[1]-a[1]);if(Math.abs(t)<1)return false;return(t>0?-1:1)!==(PONT_SENS[S.theme||'tropical']||1)}
-function decoStyle(im,G,d,x,y){const f=decoFoot(d),c=G.cell(x,y);if(d.id==='pont')im.style.scale=pontRetourne(x,y)?'-1 1':'';
+function decoStyle(im,G,d,x,y,fl){const f=decoFoot(d),c=G.cell(x,y);im.style.scale=(d.id==='pont'?pontRetourne(x,y):!!fl)?'-1 1':'';
   im.style.left=(x-f.w/2)+'px';im.style.width=f.w+'px';im.style.bottom=-(y+f.ry*.75)+'px';
   // le pont est centré sur son point de pose (le milieu du tablier) : posé sur la rivière, l'eau passe sous son milieu, entre les poteaux
   if(d.id==='pont'){im.style.bottom=-y+'px';im.style.translate='0 46%'}
   im.style.zIndex=depthZ(y,c>=0&&isBack(G.own[c]))}
 function decoDraw(world,G,poses){
-  for(const p of poses){const im=document.createElement('img');im.className='deco';im.src='assets/'+p.d.f+'.png';im.alt=p.d.nom;im.dataset.deco=p.k;decoStyle(im,G,p.d,p.x,p.y);world.appendChild(im)}
+  for(const p of poses){const im=document.createElement('img');im.className='deco';im.src='assets/'+p.d.f+'.png';im.alt=p.d.nom;im.dataset.deco=p.k;decoStyle(im,G,p.d,p.x,p.y,(S.decoPos[p.k]||{}).f);world.appendChild(im)}
   if(!PLACE)return;
   const d=decoDef(PLACE.id);if(!d){PLACE=null;return}PLACE.autres=poses;
   // zones où l'on peut la poser : une carte vert clair, floutée, sous les objets
@@ -1778,9 +1785,9 @@ function decoDraw(world,G,poses){
   const om=document.createElement('div');om.className='deco-ombre';om.id='decoOmbre';world.appendChild(om);
   placeShow()}
 function placeShow(){const G=WALK.G0,d=PLACE&&decoDef(PLACE.id),im=$('decoFant'),om=$('decoOmbre');if(!G||!d||!im)return;
-  const f=decoFoot(d);decoStyle(im,G,d,PLACE.x,PLACE.y);im.style.zIndex=9000;im.classList.toggle('ko',!PLACE.ok);
+  const f=decoFoot(d);decoStyle(im,G,d,PLACE.x,PLACE.y,PLACE.f);im.style.zIndex=9000;im.classList.toggle('ko',!PLACE.ok);
   om.style.cssText=`left:${PLACE.x-f.rx}px;top:${PLACE.y-f.ry}px;width:${f.rx*2}px;height:${f.ry*2}px`;om.classList.toggle('ko',!PLACE.ok);
-  $('decoTxt').innerHTML=PLACE.ok?'Fais glisser <b>« '+d.nom+' »</b> où tu veux, sur le vert.':'<b>Pas ici.</b> Choisis une zone verte.'}
+  $('decoTxt').innerHTML=PLACE.ok?'Fais glisser <b>« '+d.nom+' »</b> où tu veux, sur le vert.'+(d.id==='pont'?'':' Touche-la pour la retourner.'):'<b>Pas ici.</b> Choisis une zone verte.'}
 // entre dans le mode placement (achat, bouton « Déplacer », ou toucher une décoration sur l'île)
 function placeStart(id,neuf){
   const d=decoDef(id),G=WALK.G0;if(!d||!G)return false;
@@ -1788,13 +1795,13 @@ function placeStart(id,neuf){
   let q=av&&decoFits(G,d,av.x,av.y,autres)?[av.x,av.y]:decoAuto(G,d,autres,av?[av.x,av.y]:null);
   if(!q){toast('Il n\'y a pas assez de place libre sur ton île pour l\'instant. « '+d.nom+' » t\'attend dans la boutique (bouton « Poser »).');return false}
   S.decoOff=S.decoOff.filter(x=>x!==id);
-  PLACE={id,x:q[0],y:q[1],lx:q[0],ly:q[1],ok:true,neuf:!!neuf,av,off,drag:null};
+  PLACE={id,x:q[0],y:q[1],lx:q[0],ly:q[1],ok:true,neuf:!!neuf,av,off,drag:null,f:!!(av&&av.f)};
   $('mShop').classList.remove('show');$('wrap').classList.add('placing');Z={s:Z.s,x:Z.x,y:Z.y};render();
   track('deco_move_start',{id,neuf:neuf?1:0});return true}
 function placeEnd(valide,ranger){
   if(!PLACE)return;const id=PLACE.id,d=decoDef(id);
   if(ranger){if(!S.decoOff.includes(id))S.decoOff.push(id);track('deco_store',{id})}
-  else if(valide){S.decoPos[id]={x:PLACE.lx,y:PLACE.ly};track('deco_place',{id})}
+  else if(valide){S.decoPos[id]={x:PLACE.lx,y:PLACE.ly};if(PLACE.f)S.decoPos[id].f=1;track('deco_place',{id})}
   else{if(PLACE.av)S.decoPos[id]=PLACE.av;else if(!PLACE.neuf)delete S.decoPos[id];if((PLACE.off||PLACE.neuf&&!PLACE.av)&&!S.decoOff.includes(id))S.decoOff.push(id)}
   const neuf=PLACE.neuf;PLACE=null;$('wrap').classList.remove('placing');save();render();
   if(valide&&!ranger){if(neuf)setTimeout(()=>motuDit('content','🎉 « '+d.nom+' » est en place ! Ton île est encore plus jolie.'),300);else toast('🎉 « '+d.nom+' » est en place !')}
@@ -1802,7 +1809,7 @@ function placeEnd(valide,ranger){
 // le doigt (ou la souris) sur l'île → position dans le monde
 function placePoint(e){const r=vp.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top-(e.pointerType==='touch'?34:0);
   return[((px-Z.x)/Z.s-WT.tx)/WT.sc,((py-Z.y)/Z.s-WT.ty)/WT.sc]}
-function placeMove(e){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;let[x,y]=placePoint(e);
+function placeMove(e){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;let[x,y]=placePoint(e);if(PLACE.prise){x-=PLACE.prise[0];y-=PLACE.prise[1]}
   // le pont s'aimante à la rivière : dès qu'on l'approche, il se pose pile au-dessus de l'eau
   if(d.id==='pont'){let bd=75,q=null;const RR=WALK.riv||[];for(const p of RR.slice(0,Math.ceil(RR.length*.8))){const dd=Math.hypot(p[0]-x,(p[1]-y)*1.6);if(dd<bd&&decoFits(G,d,p[0],p[1],PLACE.autres||[])){bd=dd;q=p}}if(q){x=q[0];y=q[1]}}
   PLACE.x=x;PLACE.y=y;
@@ -1814,9 +1821,18 @@ function placeDrop(){const G=WALK.G0,d=decoDef(PLACE.id);if(!G||!d)return;
     PLACE.x=PLACE.lx;PLACE.y=PLACE.ly;PLACE.ok=true}
   const im=$('decoFant');if(im){im.classList.add('pose');setTimeout(()=>im.classList.remove('pose'),260)}placeShow()}
 // en mode placement, un doigt sur l'île déplace la décoration (le zoom par les boutons + et − reste possible)
-vp.addEventListener('pointerdown',e=>{if(!PLACE||e.target.closest('.zoomctl'))return;e.stopImmediatePropagation();e.preventDefault();try{vp.setPointerCapture(e.pointerId)}catch(_){}PLACE.drag=e.pointerId;placeMove(e)},true);
-vp.addEventListener('pointermove',e=>{if(!PLACE||PLACE.drag!==e.pointerId)return;e.stopImmediatePropagation();placeMove(e)},true);
-['pointerup','pointercancel'].forEach(t=>vp.addEventListener(t,e=>{if(!PLACE||PLACE.drag!==e.pointerId)return;e.stopImmediatePropagation();PLACE.drag=null;placeDrop()},true));
+vp.addEventListener('pointerdown',e=>{if(!PLACE||e.target.closest('.zoomctl'))return;e.stopImmediatePropagation();e.preventDefault();try{vp.setPointerCapture(e.pointerId)}catch(_){}PLACE.drag=e.pointerId;
+  const im=$('decoFant'),r=im&&im.getBoundingClientRect(),sur=!!r&&e.clientX>r.left-6&&e.clientX<r.right+6&&e.clientY>r.top-6&&e.clientY<r.bottom+6;
+  PLACE.doigt={x:e.clientX,y:e.clientY,t:Date.now(),sur,bouge:false};PLACE.prise=null;
+  if(sur){const[x,y]=placePoint(e);PLACE.prise=[x-PLACE.x,y-PLACE.y]}else placeMove(e)},true);
+vp.addEventListener('pointermove',e=>{if(!PLACE||PLACE.drag!==e.pointerId)return;e.stopImmediatePropagation();const dg=PLACE.doigt;
+  if(dg&&dg.sur&&!dg.bouge&&Math.hypot(e.clientX-dg.x,e.clientY-dg.y)<(e.pointerType==='mouse'?6:14))return;if(dg)dg.bouge=true;placeMove(e)},true);
+['pointerup','pointercancel'].forEach(t=>vp.addEventListener(t,e=>{if(!PLACE||PLACE.drag!==e.pointerId)return;e.stopImmediatePropagation();PLACE.drag=null;const dg=PLACE.doigt;PLACE.doigt=null;PLACE.prise=null;
+  if(t==='pointerup'&&dg&&dg.sur&&!dg.bouge&&Date.now()-dg.t<700){decoRetourne();return}placeDrop()},true));
+// toucher la décoration (sans glisser) pendant son placement : elle se retourne (le pont, lui, suit toujours la rivière)
+function decoRetourne(){const d=decoDef(PLACE.id);if(!d)return;if(d.id==='pont'){toast('Le pont se tourne tout seul pour traverser la rivière.');return}
+  PLACE.f=!PLACE.f;const im=$('decoFant');if(im){im.classList.remove('retourne');void im.offsetWidth;im.classList.add('retourne');setTimeout(()=>im.classList.remove('retourne'),340)}
+  setTimeout(placeShow,160);if(typeof vibre==='function')vibre(8);track('deco_flip',{id:PLACE.id})}
 vp.addEventListener('wheel',e=>{if(PLACE)e.stopImmediatePropagation()},true);
 $('decoOk').onclick=()=>placeEnd(true);$('decoNon').onclick=()=>placeEnd(false);$('decoRange').onclick=()=>placeEnd(false,true);
 // ---------- Déplacer un bâtiment ----------
@@ -1852,8 +1868,13 @@ $('mInfo').addEventListener('click',e=>{if(e.target===$('mInfo')&&$('mInfo').cla
 function batMoveStart(cat){
   if(PLACE||FETE||BMOVE)return;
   if(cat==='calme'){toast('🧘 '+tonBat(cat)+' reste sur son îlot flottant : il est fait pour elle.');return}
-  BMOVE=cat;$('batTxt').innerHTML='Touche un emplacement pour y déplacer <b>« '+CATS[cat].bat+' »</b>. Jaune = échange de place.';
+  BMOVE=cat;$('batTxt').innerHTML='Touche un emplacement pour y déplacer <b>« '+CATS[cat].bat+' »</b>. Jaune = échange de place. Touche-le pour le retourner.';
   $('wrap').classList.add('bmove');track('bat_move_start',{cat});render()}
+// toucher le bâtiment qu'on déplace : il se retourne (miroir), on reste en mode déplacement
+function batRetourne(cat){S.batFlip=S.batFlip||{};if(S.batFlip[cat])delete S.batFlip[cat];else S.batFlip[cat]=1;save();
+  const im=document.querySelector('#world .bat[data-cat="'+cat+'"]');if(im){im.classList.remove('retourne');void im.offsetWidth;im.classList.add('retourne');
+    setTimeout(()=>{im.style.scale=S.batFlip[cat]?'-1 1':''},160);setTimeout(()=>im.classList.remove('retourne'),340)}
+  if(typeof vibre==='function')vibre(8);track('bat_flip',{cat})}
 function batMoveEnd(k){
   if(!BMOVE)return;const cat=BMOVE;BMOVE=null;$('wrap').classList.remove('bmove');
   if(k!==undefined&&LAY.slots[k]&&typeof LAY.slots[k].p==='number'&&k!==S.place[cat]){
@@ -1934,7 +1955,7 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
   w.addEventListener('pointerdown',e=>{tap=null;const t=e.target.closest?e.target:null,sl=t&&t.closest('.bslot'),bt=t&&t.closest('.bat[data-cat]');
     if(PLACE||!(sl||bt))return;tap={x:e.clientX,y:e.clientY,t:Date.now(),slot:sl?+sl.dataset.slot:null,cat:bt&&!sl?bt.dataset.cat:null}},true);
   vp.addEventListener('pointerup',e=>{if(!tap)return;const d=tap,ok=estTap(e,d);tap=null;if(!ok)return;
-    setTimeout(()=>{if(PLACE||Date.now()-ARBRE_PRIS<300)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat!==BMOVE&&d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batFiche(d.cat)},0)},true);
+    setTimeout(()=>{if(PLACE||Date.now()-ARBRE_PRIS<300)return;if(d.slot!==null)batMoveEnd(d.slot);else if(BMOVE){if(d.cat===BMOVE)batRetourne(d.cat);else if(d.cat!=='calme')batMoveEnd(S.place[d.cat])}else batFiche(d.cat)},0)},true);
   w.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('.deco[data-deco]');dep=im&&!PLACE&&!BMOVE&&!FETE?{id:im.dataset.deco,x:e.clientX,y:e.clientY,t:Date.now()}:null});
   // le relâchement arrive sur la zone de l'île (elle capture le doigt pour le zoom) : c'est là qu'on l'écoute
   vp.addEventListener('pointerup',e=>{if(!dep||PLACE)return;const ok=estTap(e,dep),id=dep.id;dep=null;if(ok)setTimeout(()=>{if(!PLACE)placeStart(id,false)},0)})}
@@ -1972,18 +1993,35 @@ function shopDraw(){
 // ---------- Abonnement et réglages ----------
 // Essai : 7 jours à partir de S.premium.jour. À la fin, la vraie appli encaisserait le 1er paiement : ici, l'essai devient un abonnement.
 function essaiReste(){const p=S.premium;if(!p||!p.essai)return 0;return Math.min(7,Math.max(0,7-(S.day-(p.jour??S.day))))}
-function premUI(){const b=$('pPrem'),p=S.premium;b.hidden=!p;if(!p)return;if(p.essai&&!essaiReste()){p.essai=false;save()}
+// Essai : le rappel promis par l'offre (« Jour 5 · Je te préviens ») et l'annonce de la fin de l'essai, dans l'appli (6e campagne, W4).
+// Affiché quand aucune autre fenêtre ni fête n'est en cours ; sinon on réessaie un peu plus tard.
+function premAvis(k,n){clearTimeout(premAvis.t);premAvis.t=setTimeout(()=>{const p=S.premium;if(!p)return;
+  if(document.querySelector('.modal.show')||(typeof FETE!=='undefined'&&FETE)||($('onb')&&$('onb').classList.contains('show'))){if((n||0)<40)premAvis(k,(n||0)+1);return}
+  const o=(typeof OFFRES!=='undefined'?OFFRES:[]).find(x=>x.id===p.plan)||{t:p.plan,prix:''},r=essaiReste();
+  if(k==='rappel'){if(!p.essai||p.prevenu||!r)return;p.prevenu=1;save();track('trial_reminder',{plan:p.plan,reste:r});
+    info('<div style="font-size:46px">⏰</div><h2>Ton essai se termine bientôt</h2><p class="note">Comme promis, je te préviens : ton essai gratuit se termine dans <b>'+r+' jour'+(r>1?'s':'')+'</b>. Ensuite, le premier paiement de <b>'+o.prix+'</b> ('+o.t+') sera fait. Si tu ne veux pas payer, annule avant : ton île et tes habitudes restent.</p><button class="ghost" id="aboGerer">Gérer mon essai</button>','Continuer l\'essai');
+    $('aboGerer').onclick=()=>{$('mInfo').classList.remove('show');aboOuvrir()}}
+  else {track('trial_end',{plan:p.plan});info('<div style="font-size:46px">⭐</div><h2>Ton essai est terminé</h2><p class="note">Ton abonnement Premium <b>'+o.t+'</b> commence ('+o.prix+'). Tu peux le résilier quand tu veux dans Réglages · Abonnement : tu gardes Premium jusqu\'à la fin de la période payée.</p><p class="pw-legal">Maquette : aucun paiement réel.</p>','D\'accord')}},900)}
+// abonnement résilié : Premium reste jusqu'au dernier jour payé (p.fin), puis la version gratuite revient (6e campagne, W3)
+function premFin(){const p=S.premium;if(!p||typeof p.fin!=='number'||S.day<p.fin)return false;S.premium=null;if(S.theme&&S.theme!=='tropical')S.theme='tropical';save();setTimeout(()=>toast('Ton abonnement Premium est terminé. Ton île et tes habitudes sont gardées.'),600);return true}
+// dernier jour payé : périodes de 30 jours (mois) ou 365 jours (an), à partir de la fin de l'essai
+function premPeriodeFin(p){const L=p.plan==='mois'?30:365,d=(p.jour??S.day)+7;return d+Math.max(1,Math.ceil((S.day-d+1)/L))*L}
+function premUI(){if(premFin()){render();return}const b=$('pPrem'),p=S.premium;b.hidden=!p;if(!p)return;if(p.essai&&!essaiReste()){p.essai=false;save();premAvis('fin')}
+  else if(p.essai&&essaiReste()<=3&&!p.prevenu)premAvis('rappel');
   const r=essaiReste();b.textContent=r?'⭐ J-'+r:'⭐';b.title=r?'Essai Premium : encore '+r+' jour'+(r>1?'s':''):'Premium';b.setAttribute('aria-label',(r?'Essai Premium, encore '+r+' jours. ':'Premium. ')+'Mon abonnement')}
 function aboTexte(){const p=S.premium;if(!p)return'Version gratuite · 4 habitudes, île tropicale. <b>Voir Premium ›</b>';
   const o=(typeof OFFRES!=='undefined'?OFFRES:[]).find(x=>x.id===p.plan)||{t:p.plan,prix:''},r=essaiReste();
-  if(r)return'⭐ <b>Essai Premium</b> ('+o.t+') : encore <b>'+r+' jour'+(r>1?'s':'')+'</b> gratuit'+(r>1?'s':'')+'.'+(r>2?' Je te préviens 2 jours avant la fin.':' Tu peux encore annuler sans payer.')+' <b>Gérer ›</b>';
+  if(r)return'⭐ <b>Essai Premium</b> ('+o.t+') : encore <b>'+r+' jour'+(r>1?'s':'')+'</b> gratuit'+(r>1?'s':'')+'.'+(r>3?' Je te préviens au 5e jour.':' Tu peux encore annuler sans payer.')+' <b>Gérer ›</b>';
+  if(typeof p.fin==='number')return'⭐ <b>Premium '+o.t+'</b> · résilié : actif encore <b>'+(p.fin-S.day)+' jour'+(p.fin-S.day>1?'s':'')+'</b>, puis version gratuite. <b>Gérer ›</b>';
   return p.plan==='vie'?'⭐ <b>Premium à vie</b> · tout est débloqué.':'⭐ <b>Premium '+o.t+'</b> · '+o.prix+'. <b>Gérer ›</b>'}
 function aboOuvrir(){const p=S.premium;$('mRegl').classList.remove('show');
   if(!p){paywall('reglages',ok=>{if(ok)reglOpen()});return}
   if(p.plan==='vie'){toast('⭐ Premium à vie : tout est débloqué, pour toujours.');return}
   const r=essaiReste(),o=(typeof OFFRES!=='undefined'?OFFRES:[]).find(x=>x.id===p.plan)||{t:p.plan,prix:''};
+  if(typeof p.fin==='number'){const n=p.fin-S.day;info('<div style="font-size:46px">⭐</div><h2>Mon abonnement</h2><p class="note">Plan <b>'+o.t+'</b> résilié. Tu gardes Premium encore <b>'+n+' jour'+(n>1?'s':'')+'</b> (période déjà payée). Ensuite, tu repasses en version gratuite : ton île et tes habitudes restent. Aucun autre paiement.</p><button class="ghost" id="aboRep">Reprendre l\'abonnement</button><p class="pw-legal">Maquette : aucun paiement réel.</p>','Fermer');
+    $('aboRep').onclick=()=>{delete p.fin;track('sub_resume',{plan:p.plan});save();render();$('mInfo').classList.remove('show');toast('⭐ Abonnement repris.')};return}
   info('<div style="font-size:46px">⭐</div><h2>Mon abonnement</h2><p class="note">'+(r?'Essai gratuit du plan <b>'+o.t+'</b> : encore <b>'+r+' jour'+(r>1?'s':'')+'</b>. Premier paiement ('+o.prix+') dans '+r+' jour'+(r>1?'s':'')+', sauf si tu annules avant.':'Plan <b>'+o.t+'</b> · '+o.prix+'. Tu peux résilier à tout moment : tu gardes Premium jusqu\'à la fin de la période payée.')+'</p><button class="ghost" id="aboStop" style="color:#c0483a">'+(r?'Annuler l\'essai (aucun paiement)':'Résilier l\'abonnement')+'</button><p class="pw-legal">Maquette : aucun paiement réel. Dans la vraie appli, ceci ouvre la gestion des abonnements du téléphone.</p>','Fermer');
-  $('aboStop').onclick=()=>{track(r?'trial_cancel':'sub_cancel',{plan:p.plan,jour:S.day-(p.jour||S.day)});S.premium=null;if(S.theme&&S.theme!=='tropical')S.theme='tropical';save();render();$('mInfo').classList.remove('show');toast(r?'Essai annulé : aucun paiement. Tu restes sur la version gratuite, ton île est gardée.':'Abonnement résilié. Ton île est gardée.')}}
+  $('aboStop').onclick=()=>{track(r?'trial_cancel':'sub_cancel',{plan:p.plan,jour:S.day-(p.jour||S.day)});if(r){S.premium=null;if(S.theme&&S.theme!=='tropical')S.theme='tropical'}else p.fin=premPeriodeFin(p);save();render();$('mInfo').classList.remove('show');toast(r?'Essai annulé : aucun paiement. Tu restes sur la version gratuite, ton île est gardée.':'Abonnement résilié : Premium reste actif encore '+(p.fin-S.day)+' jours, puis version gratuite. Ton île est gardée.')}}
 function reglOpen(){
   const t=S.theme||'tropical';$('rIles').innerHTML=Object.keys(THEMES).map(k=>'<button class="chip'+(k===t?' on':'')+'" data-ile="'+k+'">'+THEMES[k].nom+(k!=='tropical'&&!S.premium?' ⭐':'')+'</button>').join('');
   $('rIles').querySelectorAll('[data-ile]').forEach(b=>b.onclick=()=>{const k=b.dataset.ile;if(k===(S.theme||'tropical'))return;
