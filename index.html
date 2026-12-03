@@ -703,7 +703,7 @@ function feteBat(cat,de,a,fin){
   document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));
   window.scrollTo({top:0,behavior:'smooth'});Z={s:1,x:0,y:0};zApply(false);
   // particules posées dans le monde, au pied du bâtiment
-  const bx=parseFloat(im.style.left)+BW/2,by=-parseFloat(im.style.bottom);
+  const bx=parseFloat(im.style.left)+(parseFloat(im.style.width)||BW)/2,by=-parseFloat(im.style.bottom);
   const fx=(t,n,haut,d)=>{for(let i=0;i<n;i++){const e=document.createElement('div');e.className='fx';e.textContent=t[i%t.length];
     e.style.left=(bx+(Math.random()-.5)*BW*.8)+'px';e.style.top=(by-BW*(.15+Math.random()*haut))+'px';
     e.style.setProperty('--dx',Math.round((Math.random()-.5)*120)+'px');e.style.setProperty('--dy',Math.round(-40-Math.random()*90)+'px');e.style.setProperty('--d',(d||1)+'s');
@@ -1113,7 +1113,8 @@ function drawWorld(){
   world.innerHTML='';
   // une image de terre + sa copie « végétation » qui ondule au vent
   const addLand=(p,z,cls,isNew)=>{const b=pieceBox(p),F=FICHE(p.t.f)||{};
-    for(const wind of[false,true]){if(wind&&!F.vent)continue;const im=document.createElement('img');im.className='land'+(wind?' wind':'')+(cls?' '+cls:'')+(isNew?' new':'');
+    for(const wind of[false]){ // la copie « végétation au vent » n'est plus dessinée : le vent a été retiré, elle doublait l'image pour rien (03/12/2026)
+      const im=document.createElement('img');im.className='land'+(wind?' wind':'')+(cls?' '+cls:'')+(isNew?' new':'');
       im.style.cssText=`left:${b.x}px;top:${b.y}px;width:${p.w}px;height:${p.h}px;z-index:${z}${p.flip?";--fx:-1":""}`;
       im.src=wind?prep(p.t.f,'vent'):F.sol?prep(p.t.f,'sol'):'assets/'+p.t.f+'.png';
       world.appendChild(im);if(isNew)requestAnimationFrame(()=>requestAnimationFrame(()=>im.classList.remove('new')))}};
@@ -1139,6 +1140,8 @@ function drawWorld(){
   if(rv.length)drawRiver(world,rv,PD.H,tok);
   // objets debout des fiches (arbres, murets, lanternes…) : chacun à la profondeur de son pied
   addObjects(world,vis,new Set(Object.values(S.place)));
+  // le petit îlot du Calme a aussi ses arbres (île Zen) : ils flottent avec lui (03/12/2026, ils manquaient)
+  if(calme)addObjects(world,[LAY.islet],null,'bob');
   // palmiers décoratifs (île tropicale) : ils bougent au vent et servent de perchoirs
   const palms=LAY.palms.filter(q=>q.i<=u);
   for(const q of palms){const el=document.createElement('div');el.className='obj sway';el.dataset.palm=1;
@@ -1149,7 +1152,9 @@ function drawWorld(){
   const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
   for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=catTotal(k),lv=batSprite(n),im=document.createElement('img');im.dataset.cat=k;
     im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/bat/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
-    im.style.cssText=`left:${s.x-BW/2}px;width:${BW}px;bottom:${-(s.y+BW*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}${S.batFlip&&S.batFlip[k]?';scale:-1 1':''}`;world.appendChild(im)}
+    // sur le petit îlot du Calme, le bâtiment est un peu plus petit et avancé : sa terrasse tient au milieu du dessus de l'îlot (03/12/2026)
+    const bw=s.p==='ilot'?BW*.86:BW,by=s.p==='ilot'?s.y+4:s.y;
+    im.style.cssText=`left:${s.x-bw/2}px;width:${bw}px;bottom:${-(by+bw*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}${S.batFlip&&S.batFlip[k]?';scale:-1 1':''}`;world.appendChild(im)}
   // déplacement d'un bâtiment en cours : les autres emplacements s'allument (vert = libre, jaune = échange avec le bâtiment qui s'y trouve)
   if(BMOVE){const moi=world.querySelector('.bat[data-cat="'+BMOVE+'"]');if(moi)moi.classList.add('moi');
     LAY.slots.forEach((sl,i)=>{if(typeof sl.p!=='number'||sl.p>u||i===S.place[BMOVE])return;const m=document.createElement('div');m.className='bslot'+(Object.values(S.place).includes(i)?' occ':'');m.dataset.slot=i;
@@ -1344,16 +1349,16 @@ function joue(el){const id=el.dataset.anim,a=ANIM[id];if(!a||el._joue)return;el.
       if(!cache&&f>0){b.style.visibility='hidden';cache=1} // l'image de repos s'efface une fois l'animation affichée : jamais de trou
       i.style.backgroundPosition=`${(f%a[5])/((a[5]-1)||1)*100}% ${Math.floor(f/a[5])/((a[6]-1)||1)*100}%`;requestAnimationFrame(pas)};
     requestAnimationFrame(pas)})}
-function addObjects(world,vis,occ){vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F||!F.objs||!F.objs.length)return;const k=p.w/F.w,src=prep(p.t.f,'obj'),back=isBack(i);
+function addObjects(world,vis,occ,cls){vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F||!F.objs||!F.objs.length)return;const k=p.w/F.w,src=prep(p.t.f,'obj'),back=isBack(i);
   for(const ob of F.objs){const[u0,v0,cw,ch,ax,ay,foot,wind,g]=ob;if(i===0&&g>=0&&occ&&occ.has(g))continue; // muret d'un petit emplacement occupé : le socle du bâtiment le remplace
     const el=document.createElement('div'),x=p.flip?p.bx+(F.w-u0-cw)*k:p.bx+u0*k,bg=`background:url(${src}) ${-ax*k}px ${-ay*k}px / ${F.aw*k}px ${F.ah*k}px no-repeat${p.flip?';transform:scaleX(-1)':''}`;
     let css=`left:${x}px;top:${p.by+v0*k}px;width:${cw*k}px;height:${ch*k}px;z-index:${depthZ(p.by+foot*k,back)}`;
     if(wind){ // arbre ou buisson : il pivote autour du pied de son tronc
       const t=(F.arbres||[]).find(a=>a[1]===foot&&a[0]>=u0-2&&a[0]<=u0+cw+2);
       // sans tronc repéré, ou nettement plus large que haut : c'est un buisson (tous les arbres peints ont hauteur ≥ 0,87 × largeur)
-      el.className='obj sway';if(!t||ch<cw*.86)el.dataset.buisson=1;el.style.cssText=css;
+      el.className='obj sway'+(cls?' '+cls:'');if(!t||ch<cw*.86)el.dataset.buisson=1;el.style.cssText=css;
       const id=p.t.f.replace('/','-')+'-'+F.objs.indexOf(ob);if(ANIM[id])animEl(el,id,k/2,p.flip);else el.innerHTML=`<b style="inset:0;${bg}"></b>`}
-    else{el.className='obj';el.style.cssText=css+';'+bg}
+    else{el.className='obj'+(cls?' '+cls:'');el.style.cssText=css+';'+bg}
     world.appendChild(el)}})}
 
 // ---------- Habitants : marcheurs (au sol) et oiseaux (dans les arbres) ----------
@@ -1851,7 +1856,8 @@ let VISE=null;
 function batVise(cat){
   batViseFin(true);const im=document.querySelector('#world .bat[data-cat="'+cat+'"]'),m=$('mInfo'),sh=m.querySelector('.sheet');if(!im||!sh)return;
   const r=im.getBoundingClientRect(),voir=im.cloneNode();voir.removeAttribute('data-cat');voir.alt='';voir.className='bat-voir'+(im.classList.contains('bob')?' bob':'');voir.style.zIndex=9000;
-  $('world').appendChild(voir);requestAnimationFrame(()=>requestAnimationFrame(()=>voir.classList.add('on')));m.classList.add('vue-bat');
+  $('world').appendChild(voir);requestAnimationFrame(()=>requestAnimationFrame(()=>voir.classList.add('on')));
+  try{const A=im.getAnimations().find(x=>x.animationName==='bob'),B=voir.getAnimations().find(x=>x.animationName==='bob');if(A&&B)B.startTime=A.startTime}catch(_){} // la copie flotte exactement avec l'îlot : pas de doublonm.classList.add('vue-bat');
   // la vue glisse pour placer le bâtiment au milieu de la partie de l'île encore visible au-dessus de la fiche
   const isl=$('island'),v=vp.getBoundingClientRect(),haut=Math.max(v.top,0),bas=Math.min(v.bottom,sh.getBoundingClientRect().top-8),H=bas-haut;
   const avant={...Z},lx=(r.left+r.width/2-v.left-Z.x)/Z.s,ly=(r.top+r.height*.45-v.top-Z.y)/Z.s,bw=r.width/Z.s,bh=r.height/Z.s;
