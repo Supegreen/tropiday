@@ -463,4 +463,11 @@ table.mes{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}t
   $('dOnb').onclick = () => { if (!confirm('Rejouer l\'accueil ? Ta partie actuelle sera remplacée à la fin.')) return; $('mDemo').classList.remove('show'); onboarding(true); };
 })();
 track('app_open', { premiere: S.onb ? 0 : 1, jour: S.day });
-if (!S.onb) onboarding();
+// Aperçu d'une île (index.html?apercu=<île>&niv=0..4&deco=1&jour=1) : une partie de démonstration, jamais l'accueil.
+// niv = étape des bâtiments (0 chantier … 4), deco = toutes les décorations posées, jour=1 = l'île du premier jour (sinon île complète).
+if (APERCU) { const q = new URLSearchParams(location.search), niv = Math.max(0, Math.min(4, +(q.get('niv') || 3))), n = [0, 1, 7, 30, 100][niv];
+  S = blank(); S.onb = true; S.date = jourReel(); S.prenom = ''; S.premium = { plan: 'vie', essai: false, jour: 1 }; S.shells = 9999; S.theme = THEMES[APERCU] ? APERCU : 'tropical'; S.slots = q.get('jour') ? 3 : 10; S.seed = 7;
+  const cats = Object.keys(CATS).slice(0, q.get('jour') ? 3 : 10); S.habits = cats.map(c => { const h = newHabit({ name: CATS[c].bat, cat: c, type: 'oui', moment: 'matin' }); h.count = n; if (n) h.done[S.day] = 1; return h; });
+  if (q.get('deco')) S.decos = DECOS.filter(d => !d.ile || d.ile === S.theme).map(d => d.id);
+  render(); document.body.classList.add('apercu'); }
+else if (!S.onb) onboarding();

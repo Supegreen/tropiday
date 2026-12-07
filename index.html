@@ -28,6 +28,7 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;overflow:clip;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
 .island{position:absolute;inset:0;transform-origin:0 0;transition:filter 1.5s}
 .island.anim{transition:filter 1.5s,transform .35s}
+body.apercu #motuIle,body.apercu .motu-dit,body.apercu #pDemo{display:none!important}
 /* bâtiment choisi : la vue glisse vers lui, une copie du bâtiment passe devant tout (halo), l'île n'est pas assombrie au-dessus de la fiche */
 .island.vise{transition:filter 1.5s,transform .55s cubic-bezier(.3,.8,.3,1)}
 #world .bat-voir{position:absolute;pointer-events:none;opacity:0;transition:opacity .4s;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 1.5px #fffd)}
@@ -481,6 +482,7 @@ body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.
 
 <script src="plans.js"></script>
 <script src="assets/fiches.js"></script>
+<script src="assets/iles.js"></script>
 <script src="mesure.js"></script>
 <script>
 // ---------- Données ----------
@@ -546,10 +548,11 @@ const OBJECTIFS=[
 const DECO_T={tropical:{arche:0.67,boite:0.268,chateau:0.497,cocotier:0.531,coffre:0.432,fontaine:0.584,lampadaire:0.181,nichoir:0.308,pont:0.53,statue:0.327,surf:0.388,table:0.562},hiver:{arche:0.704,balancelle:0.74,banc:0.443,boite:0.238,buisson:0.447,champignons:0.383,feu:0.465,fleurs:0.444,fontaine:0.584,hamac:0.811,lampadaire:0.319,nichoir:0.318,panneau:0.325,parasol:0.638,patinoire:0.854,phare:0.616,pingouin:0.304,pont:0.53,rocher:0.493,statue:0.364,table:0.562,tonneau:0.281,totem:0.515,traineau:0.584},zen:{arche:0.561,balancelle:0.895,banc:0.443,bassin:0.692,boite:0.25,buisson:0.441,carillon:0.296,champignons:0.461,feu:0.465,fleurs:0.423,fontaine:0.584,hamac:0.797,lampadaire:0.292,nichoir:0.309,panneau:0.404,parasol:0.7,phare:0.77,pont:0.53,rocher:0.398,sable:0.638,statue:0.383,table:0.562,tonneau:0.294,totem:0.531},espace:{arche:0.626,balancelle:0.834,banc:0.443,boite:0.278,buisson:0.437,champignons:0.401,drapeau:0.387,feu:0.465,fleurs:0.458,fontaine:0.584,hamac:0.692,lampadaire:0.352,nichoir:0.485,panneau:0.333,parasol:0.458,phare:0.68,pont:0.53,rocher:0.412,rover:0.605,statue:0.325,table:0.562,telescope:0.416,tonneau:0.351,totem:0.572}}; // écrit par outils/tailles-deco.js
 // l = largeur sur l'île (fraction de la largeur d'un bâtiment). Elle dépend de l'image : DECO_T donne la largeur de chaque image par île,
 // calculée pour que chaque objet ait sa taille réelle (un lampadaire fait la moitié d'une cabane, pas sa hauteur). l0 = images d'origine.
+const decoIle=t=>{const I=(window.ILES||{})[t];return I&&I.decoDe?I.decoDe:t}; // île dont on prend les images de décoration
 const DECO=(id,prix,l0,noms,f0,plus)=>({id,prix,...(plus||{}),
-  get l(){const t=this.ile||S.theme||'tropical';return t==='tropical'&&f0?l0:(DECO_T[t]&&DECO_T[t][id])||l0},
-  get f(){const t=this.ile||S.theme||'tropical';return t==='tropical'&&f0?f0:'deco/'+t+'/'+id},
-  get nom(){return noms[this.ile||S.theme||'tropical']||noms.tropical}});
+  get l(){const t=decoIle(this.ile||S.theme||'tropical');return t==='tropical'&&f0?l0:(DECO_T[t]&&DECO_T[t][id])||l0},
+  get f(){const t=decoIle(this.ile||S.theme||'tropical');return t==='tropical'&&f0?f0:'deco/'+t+'/'+id},
+  get nom(){const t=this.ile||S.theme||'tropical',I=(window.ILES||{})[t];return noms[t]||(I&&I.noms&&I.noms[id])||noms.tropical||id}});
 const DECOS=[
   DECO('rocher',30,.52,{tropical:'Rocher',hiver:'Rocher enneigé',zen:'Pierre moussue',espace:'Météorite'},'deco1/06'),
   DECO('tonneau',40,.3,{tropical:'Tonneau',hiver:'Tonneau givré',zen:'Jarre',espace:'Bidon'},'deco2/06'),
@@ -610,7 +613,8 @@ const SPOTS=[[41,52],[66,62],[34,60],[46,46],[69,40],[60,54],[24,55],[80,60]];
 const VISITEURS=[['🐋','Une baleine est passée et t\'offre 15 🐚 !'],['⛵','Un bateau marchand t\'a laissé 15 🐚 !'],['🦅','Un oiseau doré t\'apporte 15 🐚 !']];
 const PALIERS=[7,30,100];
 
-const KEY='ile-habitudes-maquette2';
+const APERCU=new URLSearchParams(location.search).get('apercu'); // aperçu d'une île (kit de création) : état de démonstration, sauvegarde à part
+const KEY='ile-habitudes-maquette2'+(APERCU?'-apercu':'');
 let S=load();
 function blank(){return{onb:false,day:1,shells:0,streak:0,active:0,missed:0,restWeek:-1,habits:[],habitants:[],slots:3,lastSlotAt:0,seed:1+Math.floor(Math.random()*99999),place:{},acquis:{},best:0,date:null,decos:[],decoOff:[],decoPos:{},decoLay:null}}
 // Lecture prudente : une sauvegarde abîmée ou ancienne ne doit jamais donner un écran vide.
@@ -888,7 +892,7 @@ function render(){
     renderBrut();save();setTimeout(()=>toast('🛠️ Ton île a été réparée. Tes habitudes et tes jours réussis sont gardés.'),300)}
 }
 function renderBrut(){
-  if(S.theme&&(!THEMES[S.theme]||S.theme!=='tropical'&&!S.premium&&!riche()))S.theme='tropical'; // île bonus sans Premium (sauvegarde abîmée) : retour à la tropicale
+  if(S.theme&&(!THEMES[S.theme]||ilePayante(S.theme)&&!S.premium&&!riche()))S.theme='tropical'; // île bonus sans Premium (sauvegarde abîmée) : retour à la tropicale
   $('shells').textContent=riche()?'∞':S.shells;{const n=serieVue(),pause=!n&&S.best>0,p=$('pStreak');$('streak').textContent=pause?S.best:n;p.classList.toggle('pause',pause);p.setAttribute('aria-label',pause?'Série en pause, record '+S.best+' jours':'Série : '+n+' jours')}$('day').textContent=S.day;
   const isl=$('island'),wrap=$('wrap'),W=isl.offsetWidth;
   drawWorld();
@@ -920,6 +924,15 @@ const THEMES={
   espace:{nom:'Espace',ring:.8,pc:[.5,.5],ilot:{f:'espace/03',w:195,h:217,sx:.5,sy:.37},starts:[{f:'espace/01',w:579,h:543,slots:[[.527,.212],[.25,.442],[.76,.433]]}],T:[{f:'espace/03',w:195,h:217,sx:.5,sy:.35},{f:'espace/02',w:379,h:270,sx:.55,sy:.38},{f:'espace/04',w:347,h:282,sx:.28,sy:.32}]}
 };
 THEMES.tropical.starts=STARTS;THEMES.tropical.T=TERRES;
+// ---------- Îles ajoutées (assets/iles.js, fabriqué par outils/nouvelle-ile.js) ----------
+// Une île = une entrée : nom, terrains (départ, morceaux, îlot), ciel, noms et tailles de ses décorations, décorations exclusives.
+// Les 4 îles d'origine restent décrites ci-dessus ; une île ajoutée ne peut pas prendre leur nom.
+const ilePayante=k=>k!=='tropical'&&!((window.ILES||{})[k]||{}).gratuit; // les îles bonus sont Premium, sauf si leur fiche dit « gratuit »
+for(const id in (window.ILES||{})){const I=window.ILES[id];if(THEMES[id]||!I||!I.starts||!I.T||!I.T.length)continue;
+  THEMES[id]={nom:I.nom||id,ring:I.ring,pc:I.pc,ilot:I.ilot,starts:I.starts,T:I.T};
+  if(I.decoT)DECO_T[id]=I.decoT;
+  for(const e of I.exclusives||[])if(!DECOS.some(d=>d.id===e.id))DECOS.push(DECO(e.id,e.prix||100,e.l||.5,{[id]:e.nom||e.id},null,{ile:id}));
+  if(I.ciel){const st=document.createElement('style');st.textContent='.vp[data-theme='+id+']{background:'+I.ciel+'}'+(I.sansMeteo?'.vp[data-theme='+id+'] #wx,.vp[data-theme='+id+'] .wxcredit{display:none}':'');document.head.appendChild(st)}}
 const densify=pts=>{const o=[];for(let k=0;k<pts.length-1;k++)for(let t=0;t<1;t+=.1)o.push([pts[k][0]+(pts[k+1][0]-pts[k][0])*t,pts[k][1]+(pts[k+1][1]-pts[k][1])*t]);if(pts.length)o.push(pts[pts.length-1]);return o};
 // petite île flottante du Calme / méditation (sx,sy = emplacement du bâtiment sur le dessus)
 const ILOT_TROP={f:'terres/01',w:217,h:202,sx:.5,sy:.34};
@@ -1179,7 +1192,7 @@ function drawWorld(){
 // assez long pour y poser un pont loin du bord. ETANG_K = taille de l'étang (1 = taille d'origine).
 // Recul par île : 105 allonge la rivière de 40 % sans plus de conflits avec les bâtiments (mesuré sur 66 îles par thème).
 // L'île Zen garde 40 : ses morceaux portent des cerisiers et un étang reculé passerait sur leurs troncs.
-let ETANG_RECULS={tropical:105,hiver:105,zen:40,espace:105},ETANG_K=.55;const etangRecul=()=>ETANG_RECULS[S.theme||'tropical']||40;
+let ETANG_RECULS={tropical:105,hiver:105,zen:40,espace:105},ETANG_K=.55;for(const id in (window.ILES||{}))if(window.ILES[id].etangRecul)ETANG_RECULS[id]=window.ILES[id].etangRecul;const etangRecul=()=>ETANG_RECULS[S.theme||'tropical']||40;
 // points du tracé (au sol) : plan d'eau, puis le long de chaque morceau, puis le bord où tombe la cascade
 function riverPts(rv,L,w){const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k],r0=rv[0],last=rv[rv.length-1];
   const pts=[add(add(r0.g,r0.dir,-etangRecul()),r0.pp,L*.95),add(add(r0.g,r0.pp,L),r0.dir,25)];
@@ -1768,7 +1781,7 @@ function decoLayout(G){
   return out}
 // Sens du pont : chaque image est dessinée dans une diagonale (+1 = du haut-gauche vers le bas-droite, -1 = l'autre).
 // Près de la rivière, on retourne l'image si besoin pour que le pont la traverse au lieu de la longer.
-const PONT_SENS={tropical:-1,hiver:1,zen:1,espace:-1};
+const PONT_SENS={tropical:-1,hiver:1,zen:1,espace:-1};for(const id in (window.ILES||{}))if(window.ILES[id].pontSens)PONT_SENS[id]=window.ILES[id].pontSens;
 function pontRetourne(x,y){const R=WALK.riv||[];let k=-1,bd=130;R.forEach((q,i)=>{const dd=Math.hypot(q[0]-x,(q[1]-y)*1.6);if(dd<bd){bd=dd;k=i}});if(k<0)return false;
   const a=R[Math.max(0,k-3)],b=R[Math.min(R.length-1,k+3)],t=(b[0]-a[0])*(b[1]-a[1]);if(Math.abs(t)<1)return false;return(t>0?-1:1)!==(PONT_SENS[S.theme||'tropical']||1)}
 function decoStyle(im,G,d,x,y,fl){const f=decoFoot(d),c=G.cell(x,y);im.style.scale=(d.id==='pont'?pontRetourne(x,y):!!fl)?'-1 1':'';
@@ -2009,7 +2022,7 @@ function premAvis(k,n){clearTimeout(premAvis.t);premAvis.t=setTimeout(()=>{const
     $('aboGerer').onclick=()=>{$('mInfo').classList.remove('show');aboOuvrir()}}
   else {track('trial_end',{plan:p.plan});info('<div style="font-size:46px">⭐</div><h2>Ton essai est terminé</h2><p class="note">Ton abonnement Premium <b>'+o.t+'</b> commence ('+o.prix+'). Tu peux le résilier quand tu veux dans Réglages · Abonnement : tu gardes Premium jusqu\'à la fin de la période payée.</p><p class="pw-legal">Maquette : aucun paiement réel.</p>','D\'accord')}},900)}
 // abonnement résilié : Premium reste jusqu'au dernier jour payé (p.fin), puis la version gratuite revient (6e campagne, W3)
-function premFin(){const p=S.premium;if(!p||typeof p.fin!=='number'||S.day<p.fin)return false;S.premium=null;if(S.theme&&S.theme!=='tropical')S.theme='tropical';save();setTimeout(()=>toast('Ton abonnement Premium est terminé. Ton île et tes habitudes sont gardées.'),600);return true}
+function premFin(){const p=S.premium;if(!p||typeof p.fin!=='number'||S.day<p.fin)return false;S.premium=null;if(S.theme&&ilePayante(S.theme))S.theme='tropical';save();setTimeout(()=>toast('Ton abonnement Premium est terminé. Ton île et tes habitudes sont gardées.'),600);return true}
 // dernier jour payé : périodes de 30 jours (mois) ou 365 jours (an), à partir de la fin de l'essai
 function premPeriodeFin(p){const L=p.plan==='mois'?30:365,d=(p.jour??S.day)+7;return d+Math.max(1,Math.ceil((S.day-d+1)/L))*L}
 function premUI(){if(premFin()){render();return}const b=$('pPrem'),p=S.premium;b.hidden=!p;if(!p)return;if(p.essai&&!essaiReste()){p.essai=false;save();premAvis('fin')}
@@ -2027,12 +2040,12 @@ function aboOuvrir(){const p=S.premium;$('mRegl').classList.remove('show');
   if(typeof p.fin==='number'){const n=p.fin-S.day;info('<div style="font-size:46px">⭐</div><h2>Mon abonnement</h2><p class="note">Plan <b>'+o.t+'</b> résilié. Tu gardes Premium encore <b>'+n+' jour'+(n>1?'s':'')+'</b> (période déjà payée). Ensuite, tu repasses en version gratuite : ton île et tes habitudes restent. Aucun autre paiement.</p><button class="ghost" id="aboRep">Reprendre l\'abonnement</button><p class="pw-legal">Maquette : aucun paiement réel.</p>','Fermer');
     $('aboRep').onclick=()=>{delete p.fin;track('sub_resume',{plan:p.plan});save();render();$('mInfo').classList.remove('show');toast('⭐ Abonnement repris.')};return}
   info('<div style="font-size:46px">⭐</div><h2>Mon abonnement</h2><p class="note">'+(r?'Essai gratuit du plan <b>'+o.t+'</b> : encore <b>'+r+' jour'+(r>1?'s':'')+'</b>. Premier paiement ('+o.prix+') dans '+r+' jour'+(r>1?'s':'')+', sauf si tu annules avant.':'Plan <b>'+o.t+'</b> · '+o.prix+'. Tu peux résilier à tout moment : tu gardes Premium jusqu\'à la fin de la période payée.')+'</p><button class="ghost" id="aboStop" style="color:#c0483a">'+(r?'Annuler l\'essai (aucun paiement)':'Résilier l\'abonnement')+'</button><p class="pw-legal">Maquette : aucun paiement réel. Dans la vraie appli, ceci ouvre la gestion des abonnements du téléphone.</p>','Fermer');
-  $('aboStop').onclick=()=>{track(r?'trial_cancel':'sub_cancel',{plan:p.plan,jour:S.day-(p.jour||S.day)});if(r){S.premium=null;if(S.theme&&S.theme!=='tropical')S.theme='tropical'}else p.fin=premPeriodeFin(p);save();render();$('mInfo').classList.remove('show');toast(r?'Essai annulé : aucun paiement. Tu restes sur la version gratuite, ton île est gardée.':'Abonnement résilié : Premium reste actif encore '+(p.fin-S.day)+' jours, puis version gratuite. Ton île est gardée.')}}
+  $('aboStop').onclick=()=>{track(r?'trial_cancel':'sub_cancel',{plan:p.plan,jour:S.day-(p.jour||S.day)});if(r){S.premium=null;if(S.theme&&ilePayante(S.theme))S.theme='tropical'}else p.fin=premPeriodeFin(p);save();render();$('mInfo').classList.remove('show');toast(r?'Essai annulé : aucun paiement. Tu restes sur la version gratuite, ton île est gardée.':'Abonnement résilié : Premium reste actif encore '+(p.fin-S.day)+' jours, puis version gratuite. Ton île est gardée.')}}
 function reglOpen(){
-  const t=S.theme||'tropical';$('rIles').innerHTML=Object.keys(THEMES).map(k=>'<button class="chip'+(k===t?' on':'')+'" data-ile="'+k+'">'+THEMES[k].nom+(k!=='tropical'&&!S.premium?' ⭐':'')+'</button>').join('');
+  const t=S.theme||'tropical';$('rIles').innerHTML=Object.keys(THEMES).map(k=>'<button class="chip'+(k===t?' on':'')+'" data-ile="'+k+'">'+THEMES[k].nom+(ilePayante(k)&&!S.premium?' ⭐':'')+'</button>').join('');
   $('rIles').querySelectorAll('[data-ile]').forEach(b=>b.onclick=()=>{const k=b.dataset.ile;if(k===(S.theme||'tropical'))return;
     const va=()=>{S.theme=k;track('island_change',{ile:k});save();render();reglOpen();toast('🏝️ Bienvenue sur ton île '+THEMES[k].nom+' !')};
-    if(k!=='tropical'&&!S.premium){$('mRegl').classList.remove('show');paywall('ile_bonus',ok=>{if(ok)va();else reglOpen()});return}va()});
+    if(ilePayante(k)&&!S.premium){$('mRegl').classList.remove('show');paywall('ile_bonus',ok=>{if(ok)va();else reglOpen()});return}va()});
   $('rCalme').setAttribute('aria-checked',S.calme?'true':'false');$('rAbo').innerHTML=aboTexte();$('mRegl').classList.add('show')}
 $('reglOpen').onclick=reglOpen;$('pPrem').onclick=aboOuvrir;$('rAbo').onclick=aboOuvrir;
 $('rCalme').onclick=()=>{S.calme=!S.calme;save();render();$('rCalme').setAttribute('aria-checked',S.calme?'true':'false');track('calm_mode',{on:S.calme?1:0})};
