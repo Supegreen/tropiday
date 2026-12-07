@@ -28,6 +28,8 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 .vp{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;overflow:clip;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab;background:linear-gradient(#a9dcf0,#d4eef3 55%,#fde3cf)}
 .island{position:absolute;inset:0;transform-origin:0 0;transition:filter 1.5s}
 .island.anim{transition:filter 1.5s,transform .35s}
+#world .obj.sway.balance{transform-origin:50% 96%;animation:balance 1.15s ease-in-out}
+@keyframes balance{18%{rotate:3.2deg}42%{rotate:-2.5deg}66%{rotate:1.3deg}86%{rotate:-.5deg}}
 body.apercu #motuIle,body.apercu .motu-dit,body.apercu #pDemo{display:none!important}
 /* bâtiment choisi : la vue glisse vers lui, une copie du bâtiment passe devant tout (halo), l'île n'est pas assombrie au-dessus de la fiche */
 .island.vise{transition:filter 1.5s,transform .55s cubic-bezier(.3,.8,.3,1)}
@@ -187,7 +189,7 @@ body.apercu #motuIle,body.apercu .motu-dit,body.apercu #pDemo{display:none!impor
 .mi img{width:46px;height:auto;flex:none;filter:drop-shadow(0 6px 5px #0003) drop-shadow(0 0 7px #ffc56b88);animation:esprit 4.6s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 .wrap.sleep .mi img{animation-duration:9s}
 @media (prefers-reduced-motion:reduce){.mi img{animation:none}}
-body.calme #world *:not(.bat):not(.fx):not(.feuille):not(.coco):not(.rond):not(.goutte):not(.coucou img),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
+body.calme #world *:not(.bat):not(.balance):not(.fx):not(.feuille):not(.coco):not(.rond):not(.goutte):not(.coucou img),body.calme .mi img,body.calme .mob,body.calme .vp::before{animation:none!important}body.calme #wx{display:none}
 .mi-b{background:#fff;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 2px 8px #0002;transition:opacity .35s,transform .35s;margin-top:4px}
 .wrap.sleep .mi.p0{bottom:64px}
 /* Motu change de place à chaque ouverture et à chaque nouveau jour : 4 endroits dans les coins de l'île, jamais au milieu ni sur les boutons */
@@ -1055,6 +1057,8 @@ function layout(seed){
     for(const q of slots)if(q.p>0){lim=q.p;q.deborde=dep(q.x,q.y)}}
   // palmiers posés sur les morceaux de l'île tropicale (les arbres dessinés dans les images viennent des fiches)
   const trees=[]; // palmiers posés par l'appli (les arbres dessinés dans les images viennent des fiches)
+  // Île ajoutée par le kit : ses arbres et buissons sont des images à part (assets/arbres/<île>/), posés ici de la même façon.
+  const ARB=TH===THEMES.tropical?null:(((window.ILES||{})[S.theme]||{}).arbres||null);
   const palms=[];if(TH===THEMES.tropical){const rl=RV.length?densify(riverPts(RV,RL,P[RV[0].i].w)):[],sg=slots.filter(q=>q.p>0).map(q=>[q.x,(q.y-10-PD.H)/GY]);
     for(let i=1;i<P.length&&palms.length<7;i++){if(R()>.88)continue; // jusqu'à 7 palmiers (demande utilisateur 30/11/2026)
      const g=toG(P[i]),l=Math.hypot(...g)||1,dir=[g[0]/l,g[1]/l],pp=[-dir[1],dir[0]];
@@ -1063,8 +1067,21 @@ function layout(seed){
           // ni sur (ni contre) un arbre, un buisson ou un palmier déjà peint dans l'image d'un morceau : même écart qu'entre deux palmiers
           // (on voyait 2 palmiers l'un sur l'autre, 02/12/2026 ; 110 ne suffisait pas : les feuillages se touchaient encore)
           &&trunks.every(t=>Math.abs(t[0]-q[0])>150||Math.abs(t[1]-(PD.H+q[1]*GY))>200));
-      if(!c.length)continue;const q=c[Math.floor(R()*c.length)],k=.72,w=187*k,h=296*k,x=q[0],y=PD.H+q[1]*GY;
-      palms.push({g:q,x,y,w,h,i,flip:R()<.5});trees.push({x:x-.03*w,y:y-.83*h,r:.28*w,bx:x,by:y,z:depthZ(y,P[i].z<PD.START_Z),i,palm:true})}}
+      if(!c.length)continue;const q=c[Math.floor(R()*c.length)],k=.72,ta=ARB?Math.floor(R()*ARB.length):-1,A=ARB&&ARB[ta],h=A?A.H:296*k,w=A?h*A.w/A.h:187*k,x=q[0],y=PD.H+q[1]*GY;
+      palms.push({g:q,x,y,w,h,i,flip:R()<.5,ta});if(!A||!A.buisson)trees.push({x:x-.03*w,y:y-.83*h,r:.28*w,bx:x,by:y,z:depthZ(y,P[i].z<PD.START_Z),i,palm:true})}}
+  // Arbres et buissons séparés d'une île ajoutée : jusqu'à 3 sur l'île de départ et 2 par morceau, 14 au plus.
+  // Jamais sur un emplacement de bâtiment ni juste devant (un grand arbre cacherait le bâtiment), ni sur la rivière, ni collés entre eux.
+  if(ARB&&ARB.length){const rl=RV.length?densify(riverPts(RV,RL,P[RV[0].i].w)):[],sg=slots.filter(q=>typeof q.p==='number').map(q=>[q.x,(q.y-10-PD.H)/GY]);
+    for(let i=0;i<P.length&&palms.length<14;i++){const g=i?toG(P[i]):[P[0].bx+P[0].w/2,(P[0].by+P[0].h*.42-PD.H)/GY],c=[];let n=0; // l'île de départ n'a pas de point d'attache : on part de son milieu
+      for(const dx of i?[-160,-80,0,80,160]:[-320,-256,-192,-128,-64,0,64,128,192,256,320])for(const dy of i?[-100,-50,0,50,100]:[-400,-320,-240,-160,-80,0,80,160,240,320,400])c.push([g[0]+dx,g[1]+dy]); // l'île de départ est plus grande : on cherche plus loin
+      for(let k=c.length-1;k>0;k--){const j=Math.floor(R()*(k+1));[c[k],c[j]]=[c[j],c[k]]}
+      for(const q of c){if(n>=(i?2:3)||palms.length>=14)break;const ta=Math.floor(R()*ARB.length),A=ARB[ta],e=A.buisson?.62:1,x=q[0],y=PD.H+q[1]*GY;
+        if(!(visAt(i,x,y)&&visAt(i,x,y+10)&&visAt(i,x-22,y)&&visAt(i,x+22,y)))continue;
+        if(!sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>(A.buisson?82:118)&&(A.buisson||q[1]<o[1]||Math.abs(o[0]-q[0])>125||q[1]-o[1]>190)))continue;
+        if(!rl.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>95*e))continue;
+        if(!palms.every(o=>Math.abs(o.x-x)>135*e||Math.abs(o.y-y)>150*e))continue;
+        const h=A.H,w=h*A.w/A.h;palms.push({g:q,x,y,w,h,i,flip:R()<.5,ta});n++;
+        if(!A.buisson)trees.push({x:x-.03*w,y:y-.83*h,r:.28*w,bx:x,by:y,z:depthZ(y,P[i].z<PD.START_Z),i,palm:true})}}}
   // petite île flottante réservée au Calme / méditation : à côté de l'île complète, du côté choisi par la graine
   const IL=TH.ilot||ILOT_TROP,ik=320/IL.w,maxX=Math.max(...P.slice(1).map(p=>Math.abs(p.sx)+p.w/2)),side=R()<.5?-1:1;
   const ix=side*(maxX+230),iy=PD.H-150;
@@ -1157,9 +1174,13 @@ function drawWorld(){
   if(calme)addObjects(world,[LAY.islet],null,'bob');
   // palmiers décoratifs (île tropicale) : ils bougent au vent et servent de perchoirs
   const palms=LAY.palms.filter(q=>q.i<=u);
-  for(const q of palms){const el=document.createElement('div');el.className='obj sway';el.dataset.palm=1;
+  const ARB=((window.ILES||{})[S.theme]||{}).arbres||[];
+  for(const q of palms){const el=document.createElement('div'),A=q.ta>=0?ARB[q.ta]:null;el.className='obj sway';if(q.ta>=0&&!A)continue;
     el.style.cssText=`left:${q.x-.5*q.w}px;top:${q.y-.97*q.h}px;width:${q.w}px;height:${q.h}px;z-index:${depthZ(q.y,isBack(q.i))}`;
-    animEl(el,'palmier',q.w/PALM_W/2,q.flip);world.appendChild(el)}
+    if(!A){el.dataset.palm=1;animEl(el,'palmier',q.w/PALM_W/2,q.flip)}
+    else{if(A.buisson)el.dataset.buisson=1;el.dataset.plante=1;const id='arbre-'+S.theme+'-'+A.f.split('/').pop();
+      if(ANIM[id])animEl(el,id,q.w/A.w/2,q.flip);else el.innerHTML=`<b style="inset:0;background:url(assets/${A.f}.png) center/100% 100% no-repeat${q.flip?';transform:scaleX(-1)':''}"></b>`}
+    world.appendChild(el)}
   animPrecharge();
   // bâtiments (le plus bas à l'écran passe devant)
   const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
@@ -1347,13 +1368,13 @@ function animMasque(id){if(id in ANIM_MASQUE)return ANIM_MASQUE[id];ANIM_MASQUE[
     const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,h);ANIM_MASQUE[id]={w,h,d:g.getImageData(0,0,w,h).data}}catch(_){}};
   im.src='assets/anim/'+id+'.repos.webp';return null}
 // le doigt (x,y) est-il sur le dessin de l'objet ? (petite marge pour le doigt ; le pied et le sol peint ne comptent pas)
-function animTouche(el,x,y){const m=animMasque(el.dataset.anim),r=el.getBoundingClientRect();if(y>r.top+r.height*.9)return false;
+function animTouche(el,x,y){const m=el.dataset.anim?animMasque(el.dataset.anim):null,r=el.getBoundingClientRect();if(y>r.top+r.height*.9)return false;
   if(!m)return x>r.left+r.width*.18&&x<r.right-r.width*.18&&y>r.top+r.height*.04&&y<r.top+r.height*.82; // silhouette pas encore prête
   const b=el.querySelector('b');if(!b)return false;const q=b.getBoundingClientRect(),fl=(b.style.transform||'').includes('-1');
   for(const[dx,dy]of[[0,0],[9,0],[-9,0],[0,9],[0,-9]]){let u=(x+dx-q.left)/q.width,v=(y+dy-q.top)/q.height;if(u<0||u>=1||v<0||v>=1)continue;if(fl)u=1-u;
     if(m.d[(Math.floor(v*m.h)*m.w+Math.floor(u*m.w))*4+3]>70)return true}
   return false}
-function joue(el){const id=el.dataset.anim,a=ANIM[id];if(!a||el._joue)return;el._joue=1;
+function joue(el){const id=el.dataset.anim,a=ANIM[id];if(!a&&el.dataset.plante){el.classList.remove('balance');void el.offsetWidth;el.classList.add('balance');return}if(!a||el._joue)return;el._joue=1;
   animCharge(id).then(()=>{const b=el.querySelector('b'),i=el.querySelector('i');if(!b||!i){el._joue=0;return}
     i.style.backgroundImage=`url(assets/anim/${id}.webp)`;i.style.backgroundPosition='0 0';i.style.visibility='visible';
     const t0=performance.now();let cache=0;
