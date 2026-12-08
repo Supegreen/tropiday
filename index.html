@@ -932,7 +932,8 @@ THEMES.tropical.starts=STARTS;THEMES.tropical.T=TERRES;
 // bâtiments : ceux de l'île si elle a les siens (10 bâtiments × 4 étapes), sinon les bâtiments communs
 const BAT_ORIGINE=['hiver','espace']; // îles d'origine qui ont leurs propres bâtiments dans assets/bat-iles/<île>/ (outils/batiments-ile-origine.js)
 const batDos=()=>{const I=(window.ILES||{})[S.theme];return (I&&I.bat)||BAT_ORIGINE.includes(S.theme)?'bat-iles/'+S.theme:'bat'};
-const ilePayante=k=>k!=='tropical'&&!((window.ILES||{})[k]||{}).gratuit; // les îles bonus sont Premium, sauf si leur fiche dit « gratuit »
+const ILES_LIBRES=true; // PHASE DE TEST : toutes les îles sont libres. Remettre false avant la sortie pour que les îles bonus redeviennent Premium.
+const ilePayante=k=>!ILES_LIBRES&&k!=='tropical'&&!((window.ILES||{})[k]||{}).gratuit; // les îles bonus sont Premium, sauf si leur fiche dit « gratuit »
 for(const id in (window.ILES||{})){const I=window.ILES[id];if(THEMES[id]||!I||!I.starts||!I.T||!I.T.length)continue;
   THEMES[id]={nom:I.nom||id,ring:I.ring,pc:I.pc,ilot:I.ilot,starts:I.starts,T:I.T};
   if(I.decoT)DECO_T[id]=I.decoT;
