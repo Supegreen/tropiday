@@ -550,10 +550,10 @@ const OBJECTIFS=[
 const DECO_T={tropical:{arche:0.67,boite:0.268,chateau:0.497,cocotier:0.531,coffre:0.432,fontaine:0.584,lampadaire:0.181,nichoir:0.308,pont:0.53,statue:0.327,surf:0.388,table:0.562},hiver:{arche:0.704,balancelle:0.74,banc:0.443,boite:0.238,buisson:0.447,champignons:0.383,feu:0.465,fleurs:0.444,fontaine:0.584,hamac:0.811,lampadaire:0.319,nichoir:0.318,panneau:0.325,parasol:0.638,patinoire:0.854,phare:0.616,pingouin:0.304,pont:0.53,rocher:0.493,statue:0.364,table:0.562,tonneau:0.281,totem:0.515,traineau:0.584},zen:{arche:0.561,balancelle:0.895,banc:0.443,bassin:0.692,boite:0.25,buisson:0.441,carillon:0.296,champignons:0.461,feu:0.465,fleurs:0.423,fontaine:0.584,hamac:0.797,lampadaire:0.292,nichoir:0.309,panneau:0.404,parasol:0.7,phare:0.77,pont:0.53,rocher:0.398,sable:0.638,statue:0.383,table:0.562,tonneau:0.294,totem:0.531},espace:{arche:0.626,balancelle:0.834,banc:0.443,boite:0.278,buisson:0.437,champignons:0.401,drapeau:0.387,feu:0.465,fleurs:0.458,fontaine:0.584,hamac:0.692,lampadaire:0.352,nichoir:0.485,panneau:0.333,parasol:0.458,phare:0.68,pont:0.53,rocher:0.412,rover:0.605,statue:0.325,table:0.562,telescope:0.416,tonneau:0.351,totem:0.572}}; // écrit par outils/tailles-deco.js
 // l = largeur sur l'île (fraction de la largeur d'un bâtiment). Elle dépend de l'image : DECO_T donne la largeur de chaque image par île,
 // calculée pour que chaque objet ait sa taille réelle (un lampadaire fait la moitié d'une cabane, pas sa hauteur). l0 = images d'origine.
-const decoIle=t=>{const I=(window.ILES||{})[t];return I&&I.decoDe?I.decoDe:t}; // île dont on prend les images de décoration
+const decoIle=(t,id)=>{const I=(window.ILES||{})[t];return I&&I.decoDe?I.decoDe:I&&I.decoT&&!I.decoT[id]?'tropical':t}; // île ajoutée : une décoration qu'elle n'a pas dessinée garde l'image tropicale // île dont on prend les images de décoration
 const DECO=(id,prix,l0,noms,f0,plus)=>({id,prix,...(plus||{}),
-  get l(){const t=decoIle(this.ile||S.theme||'tropical');return t==='tropical'&&f0?l0:(DECO_T[t]&&DECO_T[t][id])||l0},
-  get f(){const t=decoIle(this.ile||S.theme||'tropical');return t==='tropical'&&f0?f0:'deco/'+t+'/'+id},
+  get l(){const t=decoIle(this.ile||S.theme||'tropical',id);return t==='tropical'&&f0?l0:(DECO_T[t]&&DECO_T[t][id])||l0},
+  get f(){const t=decoIle(this.ile||S.theme||'tropical',id);return t==='tropical'&&f0?f0:'deco/'+t+'/'+id},
   get nom(){const t=this.ile||S.theme||'tropical',I=(window.ILES||{})[t];return noms[t]||(I&&I.noms&&I.noms[id])||noms.tropical||id}});
 const DECOS=[
   DECO('rocher',30,.52,{tropical:'Rocher',hiver:'Rocher enneigé',zen:'Pierre moussue',espace:'Météorite'},'deco1/06'),
@@ -699,7 +699,7 @@ function feteBat(cat,de,a,fin){
   // une fête en cours : la suivante attend son tour, et n'est jouée que si le bâtiment a toujours ce niveau (décoche entre-temps : abandonnée)
   if(FETE&&im&&!calme){const att=()=>{if(FETE)return setTimeout(att,400);if(S.habits.some(h=>h.cat===cat)&&etape(catTotal(cat))===a)feteBat(cat,de,a,fin);else fin&&fin()};setTimeout(att,400);return}
   if(!im||calme){dire();fin&&fin();return} // pas d'animation possible (ou mouvements réduits) : le mot de Motu et les confettis suffisent
-  const img=n=>'assets/bat/'+BAT_DIR[cat]+'/0'+Math.min(4,n+1)+'.png',world=im.parentNode,T=[];
+  const img=n=>'assets/'+batDos()+'/'+BAT_DIR[cat]+'/0'+Math.min(4,n+1)+'.png',world=im.parentNode,T=[];
   const tard=(f,ms)=>T.push(setTimeout(()=>{if(im.isConnected)f();else stop()},ms));
   const stop=()=>{if(FETE!==me)return;T.forEach(clearTimeout);FETE=null;FETE_FIN=Date.now();wrap.classList.remove('fete');Z={s:1,x:0,y:0};zApply(true);if(etape(catTotal(cat))!==a)render();fin&&fin()}; // décoché pendant la fête : on remet la vraie image
   const me=FETE={stop};wrap.classList.add('fete');
@@ -929,6 +929,8 @@ THEMES.tropical.starts=STARTS;THEMES.tropical.T=TERRES;
 // ---------- Îles ajoutées (assets/iles.js, fabriqué par outils/nouvelle-ile.js) ----------
 // Une île = une entrée : nom, terrains (départ, morceaux, îlot), ciel, noms et tailles de ses décorations, décorations exclusives.
 // Les 4 îles d'origine restent décrites ci-dessus ; une île ajoutée ne peut pas prendre leur nom.
+// bâtiments : ceux de l'île si elle a les siens (10 bâtiments × 4 étapes), sinon les bâtiments communs
+const batDos=()=>{const I=(window.ILES||{})[S.theme];return I&&I.bat?'bat-iles/'+S.theme:'bat'};
 const ilePayante=k=>k!=='tropical'&&!((window.ILES||{})[k]||{}).gratuit; // les îles bonus sont Premium, sauf si leur fiche dit « gratuit »
 for(const id in (window.ILES||{})){const I=window.ILES[id];if(THEMES[id]||!I||!I.starts||!I.T||!I.T.length)continue;
   THEMES[id]={nom:I.nom||id,ring:I.ring,pc:I.pc,ilot:I.ilot,starts:I.starts,T:I.T};
@@ -1077,7 +1079,7 @@ function layout(seed){
       for(let k=c.length-1;k>0;k--){const j=Math.floor(R()*(k+1));[c[k],c[j]]=[c[j],c[k]]}
       for(const q of c){if(n>=(i?2:3)||palms.length>=14)break;const ta=Math.floor(R()*ARB.length),A=ARB[ta],e=A.buisson?.62:1,x=q[0],y=PD.H+q[1]*GY;
         if(!(visAt(i,x,y)&&visAt(i,x,y+10)&&visAt(i,x-22,y)&&visAt(i,x+22,y)))continue;
-        if(!sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>(A.buisson?82:118)&&(A.buisson||q[1]<o[1]||Math.abs(o[0]-q[0])>125||q[1]-o[1]>190)))continue;
+        if(!sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>(A.buisson?82:118)&&(A.buisson||q[1]<o[1]||Math.abs(o[0]-q[0])>125||q[1]-o[1]>340)))continue;
         if(!rl.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>95*e))continue;
         if(!palms.every(o=>Math.abs(o.x-x)>135*e||Math.abs(o.y-y)>150*e))continue;
         const h=A.H,w=h*A.w/A.h;palms.push({g:q,x,y,w,h,i,flip:R()<.5,ta});n++;
@@ -1185,7 +1187,7 @@ function drawWorld(){
   // bâtiments (le plus bas à l'écran passe devant)
   const best={};for(const h of S.habits)best[h.cat]=(best[h.cat]||0)+h.count;
   for(const k of cats){const s=LAY.slots[S.place[k]];if(!s)continue;const n=catTotal(k),lv=batSprite(n),im=document.createElement('img');im.dataset.cat=k;
-    im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/bat/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
+    im.className='bat'+(n>=100?' l4':'')+(k==='calme'?' bob':'');im.src=`assets/${batDos()}/${BAT_DIR[k]}/0${lv}.png`;im.alt=CATS[k].bat;
     // sur le petit îlot du Calme, le bâtiment est un peu plus petit et avancé : sa terrasse tient au milieu du dessus de l'îlot (03/12/2026)
     const bw=s.p==='ilot'?BW*.86:BW,by=s.p==='ilot'?s.y+4:s.y;
     im.style.cssText=`left:${s.x-bw/2}px;width:${bw}px;bottom:${-(by+bw*.33)}px;z-index:${depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))}${S.batFlip&&S.batFlip[k]?';scale:-1 1':''}`;world.appendChild(im)}
@@ -1293,6 +1295,7 @@ function drawRiver(world,rv,H,tok){
     d+=` C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
   x0-=130;x1+=130;y0-=130;y1+=130;
+  const EAU=((window.ILES||{})[S.theme]||{}).eau||null; // île ajoutée : lac et rivière bordés de pierres, eau turquoise (modèle des planches)
   const id='rv'+tok,bank=RIVER_BANK[TH.nom]||'#6f9a35',R=rng(LAY.river[0].i*97+S.seed),P0=pond;
   const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');
   sv.setAttribute('class','river');sv.setAttribute('viewBox',`${x0} ${H+y0*GY} ${x1-x0} ${(y1-y0)*GY}`);sv.setAttribute('preserveAspectRatio','none');
@@ -1305,8 +1308,9 @@ function drawRiver(world,rv,H,tok){
     <radialGradient id="${id}g" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#c8f3fc"/><stop offset=".5" stop-color="#86d6f1"/><stop offset="1" stop-color="#4fb3de"/></radialGradient></defs>
   <g transform="translate(0 ${H}) scale(1 ${GY})">
     <g filter="url(#${id}b)" opacity=".28">${P(66,'#21451a')}${E(96,88,'#21451a')}</g>
-    <g filter="url(#${id}w)">${P(48,bank)}${E(84,76,bank)}${P(37,'#3790bd')}${E(74,66,'#3790bd')}${P(33,'#62c4e8')}${E(70,62,`url(#${id}g)`)}${P(21,'#93dbf2')}${P(8,'#dcf8fe','opacity=".8"')}
-</g>
+    ${EAU?`<g filter="url(#${id}w)">${P(60,EAU.joint)}${E(98,90,EAU.joint)}${P(56,EAU.bord)}${E(95,87,EAU.bord)}${P(56,EAU.joint,'stroke-dasharray="1.6 '+(15*rf)+'" stroke-linecap="butt" opacity=".75"')}${E(85,77,'none','stroke="'+EAU.joint+'" stroke-width="'+(20*rf*ETANG_K)+'" stroke-dasharray="1.6 '+(15*rf)+'" opacity=".75"')}${P(38,EAU.fonce)}${E(75,67,EAU.fonce)}${P(33,EAU.eau)}${E(71,63,EAU.eau)}${P(18,EAU.clair,'opacity=".55"')}${E(48,40,EAU.clair,'opacity=".45"')}</g>`
+    :`<g filter="url(#${id}w)">${P(48,bank)}${E(84,76,bank)}${P(37,'#3790bd')}${E(74,66,'#3790bd')}${P(33,'#62c4e8')}${E(70,62,`url(#${id}g)`)}${P(21,'#93dbf2')}${P(8,'#dcf8fe','opacity=".8"')}
+</g>`}
     ${P(3,'#ffffff','class="rv-shine" stroke-dasharray="5 39" opacity=".95"')}${P(2,'#ffffff','class="rv-shine2" stroke-dasharray="2 24" stroke-dashoffset="9" opacity=".6"')}
     ${E(26,22,'none','class="rv-ripple" stroke="#ffffff" stroke-width="2.5"')}${E(26,22,'none','class="rv-ripple r2" stroke="#ffffff" stroke-width="2"')}</g>`;
   world.appendChild(sv);
@@ -1333,6 +1337,7 @@ function drawRiver(world,rv,H,tok){
       <path d="M32,1 Q50,-3 68,1 Q60,7 50,7 Q40,7 32,1 Z" fill="#ffffff" opacity=".7"/>
       <path d="M33,2 Q50,10 67,2" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
     </g>`;
+    if(EAU)fs2.style.filter='hue-rotate(-22deg) saturate(1.2) brightness(1.06)'; // cascade turquoise, comme l'eau des planches
     world.appendChild(fs2)}
   const lip=document.createElement('div');lip.className='lip3';lip.style.cssText=`left:${wx-fw*.6}px;top:${rim-20}px;width:${fw*1.2}px;height:13px;z-index:3003`;world.appendChild(lip);
   // brume et gouttelettes dans la zone où la cascade s'efface
@@ -1428,7 +1433,7 @@ async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   // perchoirs : arbres des fiches + palmiers posés par l'appli
   let perches=trees.map(t=>({x:t.x,y:t.y,r:t.r,z:t.z+60}));
   vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F)return;const k=p.w/F.w;for(const q of F.perch||[])perches.push({x:p.bx+(p.flip?F.w-q[0]:q[0])*k,y:p.by+q[1]*k,r:q[2]*k,z:depthZ(p.by+q[3]*k,isBack(i))+60})});
-  if(!perches.length)for(const k of cats){const s=LAY.slots[S.place[k]];if(!s||s.p==='ilot')continue;const n=(catTotal(k)),im=await sprImg(`bat/${BAT_DIR[k]}/0${batSprite(n)}`);
+  if(!perches.length)for(const k of cats){const s=LAY.slots[S.place[k]];if(!s||s.p==='ilot')continue;const n=(catTotal(k)),im=await sprImg(`${batDos()}/${BAT_DIR[k]}/0${batSprite(n)}`);
     const bh=im?BW*im.naturalHeight/im.naturalWidth:BW;perches.push({x:s.x,y:s.y+BW*.33-bh*.9,r:BW*.18,z:depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))+1})}
   if(tok!==DRAW_TOK)return;
   const used=new Set();
@@ -1880,7 +1885,7 @@ $('decoOk').onclick=()=>placeEnd(true);$('decoNon').onclick=()=>placeEnd(false);
 // fiche d'un bâtiment : niveau, prochain niveau, habitudes qui le font grandir ; « Déplacer » ensuite
 function batFiche(cat){if(PLACE||FETE||BMOVE||!CATS[cat]||Date.now()-FETE_FIN<600)return;const n=catTotal(cat),e=etape(n),hs=S.habits.filter(h=>h.cat===cat),pr=prochain(cat);
   track('bat_sheet',{cat});
-  info('<img src="assets/bat/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+nbj(n)+' jour'+(n>=2?'s':'')+' réussi'+(n>=2?'s':'')+(pr?'<br>Prochain niveau dans <b>'+pr.split(' dans ')[1]+'</b>':e>=4?'<br>Niveau maximum : il brille comme de l\'or ✨':'')+'</p>'+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
+  info('<img src="assets/'+batDos()+'/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+nbj(n)+' jour'+(n>=2?'s':'')+' réussi'+(n>=2?'s':'')+(pr?'<br>Prochain niveau dans <b>'+pr.split(' dans ')[1]+'</b>':e>=4?'<br>Niveau maximum : il brille comme de l\'or ✨':'')+'</p>'+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
   const b=$('bfMove');if(b)b.onclick=()=>{$('mInfo').classList.remove('show');batMoveStart(cat)};
   batVise(cat)}
 // Bâtiment touché : on le montre en entier au-dessus de la fiche, même s'il est caché par un arbre, la colline ou un autre bâtiment.
