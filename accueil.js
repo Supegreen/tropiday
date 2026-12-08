@@ -21,7 +21,9 @@ const MOMENTS_OB = [{ id: 'matin', t: '🌅 Le matin' }, { id: 'aprem', t: '☀�
 const AMIS = ['🐢', '🦜', '🐈'], HEURES = { matin: ['7 h 00', '8 h 00', '9 h 00'], aprem: ['12 h 30', '14 h 00', '17 h 00'], soir: ['19 h 00', '20 h 30', '22 h 00'] };
 
 // « L'île de tes rêves » : la personne choisit son décor. Tropicale = gratuite ; les autres = Premium (marquées ⭐ dès le choix).
-const REVES = [{ id: 'tropical', t: 'Tropicale', d: 'la tienne, gratuite' }, { id: 'zen', t: 'Zen', p: 1 }, { id: 'hiver', t: 'Hiver', p: 1 }, { id: 'espace', t: 'Espace', p: 1 }];
+// Toutes les îles de l'appli (THEMES). p = 1 si l'île est Premium : c'est ilePayante() qui le dit, pour que l'accueil, l'offre et les Réglages disent la même chose.
+const REVES = [{ id: 'tropical', t: 'Tropicale', d: 'la tienne, gratuite' }, ...Object.keys(THEMES).filter(k => k !== 'tropical').map(k => ({ id: k, t: THEMES[k].nom, p: ilePayante(k) ? 1 : 0 }))];
+const REVES_PAYANTES = REVES.filter(r => r.p);
 const reve = () => REVES.find(r => r.id === O.reve) || REVES[0];
 
 // Ce que Motu répond quand on choisit son objectif principal. 3 répliques par objectif :
@@ -155,7 +157,7 @@ const ECRANS = [
   { id: 'accord', face: () => O.prenom ? 'content' : 'curieux', say: () => (O.prenom ? 'Enchanté, <b>' + esc(O.prenom) + '</b> ! ' : '') + 'Une petite question avant de commencer.',
     body: () => `<h1>On améliore Tropiday ensemble ?</h1><p>Je note, <b>de façon anonyme</b>, les écrans que tu utilises : ça m'aide à rendre l'appli plus simple. Jamais ton nom, jamais ton e-mail, jamais ce que tu écris. Si tu refuses, rien ne change pour toi.</p>
       <div class="ob-list"><button class="ob-opt${O.accord === 'oui' ? ' on' : ''}" data-v="oui">👍 D'accord</button><button class="ob-opt${O.accord === 'non' ? ' on' : ''}" data-v="non">Non merci</button></div>`,
-    bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; localStorage.setItem('tropiday-accord', O.accord); if (O.accord === 'non') mesClear(); go(); }), cta: null, rep: () => O.accord },
+    bind: (box, go) => box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { O.accord = b.dataset.v; try { localStorage.setItem('tropiday-accord', O.accord); } catch (e) { } if (O.accord === 'non') mesClear(); go(); }), cta: null, rep: () => O.accord },
   { id: 'objectif', face: () => objTour() < 0 ? 'curieux' : FACES_OBJ[objTour() % 3],
     say: () => { const r = REPLIQUES[O.goals[0]], n = objTour(); return r && n >= 0 ? r[n % r.length] : 'Dis-moi' + obToi(', ') + ' : qu\'est-ce que tu aimerais changer <b>en premier</b> ?'; },
     body: () => `<h1>Ton objectif principal</h1><p>Un seul pour l'instant. On verra les autres juste après.</p><div class="chips" style="margin-top:16px">${OBJECTIFS.map(o => `<button class="chip${O.goals[0] === o.id ? ' on' : ''}" data-g="${o.id}">${o.t}</button>`).join('')}</div>`,
@@ -189,7 +191,7 @@ const ECRANS = [
     cta: 'Ça me va', rep: () => O.picks.length + (O.facile ? '/facile' + O.facile : '') },
   { id: 'premiere', face: () => O.checked ? 'content' : 'curieux', say: () => O.checked ? 'Bravo' + obToi(' ') + ' ! Ton premier chantier est lancé ! 🎉' : 'Et si tu faisais la première <b>maintenant</b> ?',
     body: () => { const s = obSuggestions()[0], c = CATS[s.cat]; return `<h1>${O.checked ? 'C\'est parti !' : 'Ta toute première habitude'}</h1><p>${O.checked ? 'Tu viens de gagner tes 5 premiers coquillages. Tu verras ton bâtiment se construire en arrivant sur ton île.' : 'Fais-la tout de suite, ou coche-la si c\'est déjà fait aujourd\'hui.'}</p>
-      <div class="ob-first${O.checked ? ' done' : ''}"><div class="ob-stage">${O.checked ? `<img class="ob-bat" src="assets/bat/${BAT_DIR[s.cat]}/01.png" alt=""><span class="ob-plus">+5 🐚</span>` : `<span class="ob-empty">${c.ic}</span>`}</div>
+      <div class="ob-first${O.checked ? ' done' : ''}"><div class="ob-stage">${O.checked ? `<img class="ob-bat" src="assets/${batDos()}/${BAT_DIR[s.cat]}/01.png" alt=""><span class="ob-plus">+5 🐚</span>` : `<span class="ob-empty">${c.ic}</span>`}</div>
       <div class="ob-row"><div><b>${s.name}</b><small>${c.bat}</small></div><button class="ck${O.checked ? ' on' : ''}" id="obCheck">${O.checked ? '✓' : ''}</button></div></div>`; },
     bind: (box, go, redraw) => { box.querySelector('#obCheck').onclick = () => { if (O.checked) return; O.checked = true; track('onb_first_check', {}); confetti(40); redraw(); }; },
     ok: () => O.checked ? true : 'Coche ta première habitude 👆 (ou passe avec « Plus tard »)', skip: 'Plus tard', rep: () => O.checked ? 'fait' : 'passe' },
@@ -213,7 +215,7 @@ const ECRANS = [
     body: () => `<h1>Ton île se prépare</h1><div class="ob-load"><i id="obBar"></i></div><div class="ob-steps"><p id="obL1">🌱 Je plante tes ${O.picks.length} premiers chantiers…</p><p id="obL2">🏝️ Je choisis la forme de ton île…</p><p id="obL3">${habImg(O.ami) ? `<img src="${habImg(O.ami)}" alt="">` : '🐾'} J'installe ton habitant…</p></div><p class="pw-legal">Touche l'écran pour passer</p>`,
     bind: (box, go) => { const bar = box.querySelector('#obBar'); requestAnimationFrame(() => bar.style.width = '100%'); O.vibT = setTimeout(() => { if (ECRANS[O.step] && ECRANS[O.step].id === 'preparation') vibre([30, 40, 70]); }, 3100); [1, 2, 3].forEach(k => setTimeout(() => { const l = box.querySelector('#obL' + k); if (l) l.classList.add('on'); }, 250 + (k - 1) * 900)); O.loadT = setTimeout(go, 3300); const corps = box.querySelector('.ob-body'); if (corps) corps.onclick = () => { clearTimeout(O.loadT); go(); }; }, cta: null },
   { id: 'apercu', face: 'fier', say: () => 'Regarde ce qu\'on peut construire ensemble' + obToi(', ') + '.',
-    body: () => { const sug = obSuggestions().filter((s, i) => O.picks.includes(i)); const rv = reve(); return `<h1>L'île de tes rêves</h1><p>Choisis son décor. Voilà à quoi elle peut ressembler dans 30 jours.</p><img class="ob-hero reve" src="assets/apercu/${rv.id}.png" alt="Île ${rv.t}"><div class="ob-reves">${REVES.map(r => `<button class="ob-reve${r.id === rv.id ? ' on' : ''}" data-r="${r.id}"><img src="assets/apercu/${r.id}.png" alt=""><b>${r.t}${r.p ? ' ⭐' : ''}</b></button>`).join('')}</div><p class="ob-revenote">${rv.p ? `⭐ L'île ${rv.t} fait partie de <b>Premium</b> (7 jours d'essai gratuit). Sans Premium, tu démarres sur l'île tropicale.` : 'L\'île tropicale est <b>gratuite</b>. Les îles ⭐ font partie de Premium.'}</p><div class="ob-card">${sug.map(s => `<div class="ob-line"><span>${CATS[s.cat].ic}</span><div><b>${s.name}</b><small>→ ${CATS[s.cat].bat} niveau 3</small></div></div>`).join('')}<div class="ob-line"><span>🐾</span><div><b>4 habitants</b><small>→ un nouvel animal par semaine réussie</small></div></div></div>`; },
+    body: () => { const sug = obSuggestions().filter((s, i) => O.picks.includes(i)); const rv = reve(); return `<h1>L'île de tes rêves</h1><p>Choisis son décor. Voilà à quoi elle peut ressembler dans 30 jours.</p><img class="ob-hero reve" src="assets/apercu/${rv.id}.png" alt="Île ${rv.t}"><div class="ob-reves">${REVES.map(r => `<button class="ob-reve${r.id === rv.id ? ' on' : ''}" data-r="${r.id}"><img src="assets/apercu/${r.id}.png" alt=""><b>${r.t}${r.p ? ' ⭐' : ''}</b></button>`).join('')}</div><p class="ob-revenote">${rv.p ? `⭐ L'île ${rv.t} fait partie de <b>Premium</b> (7 jours d'essai gratuit). Sans Premium, tu démarres sur l'île tropicale.` : REVES_PAYANTES.length ? 'L\'île tropicale est <b>gratuite</b>. Les îles ⭐ font partie de Premium.' : 'Toutes les îles sont <b>offertes</b> en ce moment. Tu pourras en changer dans les Réglages.'}</p><div class="ob-card">${sug.map(s => `<div class="ob-line"><span>${CATS[s.cat].ic}</span><div><b>${s.name}</b><small>→ ${CATS[s.cat].bat} niveau 3</small></div></div>`).join('')}<div class="ob-line"><span>🐾</span><div><b>4 habitants</b><small>→ un nouvel animal par semaine réussie</small></div></div></div>`; },
     bind: (box, go, redraw) => box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { O.reve = b.dataset.r; track('onb_reve', { ile: O.reve }); redraw(); }),
     cta: 'Je veux cette île', rep: () => O.reve || 'tropical' },
 ];
@@ -265,7 +267,7 @@ window.addEventListener('resize', () => { if ($('onb').classList.contains('show'
 function obOffer() { obBuild(); if (S.premium) return obFinish(true); paywall('accueil', obFinish); } // déjà Premium (accueil rejoué) : pas d'offre
 function obBuild() {
   // accueil rejoué depuis le menu démo : on repart d'une partie neuve (en gardant l'essai Premium s'il vient d'être pris)
-  if (S.onb) { const p = S.premium, ancien = S.day; S = blank(); if (p) { S.premium = p; if (typeof p.jour === 'number') p.jour = S.day - (ancien - p.jour); } }
+  if (S.onb) { const p = S.premium, ancien = S.day, ep = S.essaiPris; S = blank(); if (ep) S.essaiPris = true; if (p) { S.premium = p; if (typeof p.jour === 'number') p.jour = S.day - (ancien - p.jour); } }
   const sug = obSuggestions(); S.habits = O.picks.map(i => newHabit(sug[i]));
   if (O.checked && S.habits[0]) { S.habits[0].done[S.day] = 1; S.habits[0].count = 1; S.shells += 5; }
   if (O.ami) S.habitants = [O.ami];
@@ -277,11 +279,12 @@ function obBuild() {
 }
 function obFinish(premium) {
   // essai Premium pris : l'île rêvée devient la sienne. Sinon, île tropicale (gratuite), comme annoncé.
-  if (premium && reve().p && THEMES[O.reve]) { S.theme = O.reve; save(); }
+  const ileReve = (premium || !reve().p) && O.reve !== 'tropical' && !!THEMES[O.reve]; // île gratuite, ou essai Premium pris
+  if (ileReve) { S.theme = O.reve; save(); }
   $('onb').classList.remove('show'); render();
-  setTimeout(() => toast((premium && reve().p ? '⭐ Bienvenue sur ton île ' + reve().t + ' !' : '🌴 Bienvenue sur ton île' + toi(', ') + ' !') + (O.checked ? '' : ' Coche ta première habitude.')), 500);
+  setTimeout(() => toast((ileReve ? (reve().p ? '⭐' : '🏝️') + ' Bienvenue sur ton île ' + reve().t + ' !' : '🌴 Bienvenue sur ton île' + toi(', ') + ' !') + (O.checked ? '' : ' Coche ta première habitude.')), 500);
   // première habitude déjà cochée pendant l'accueil : en arrivant sur l'île, zoom sur le chantier qui devient le bâtiment
-  const h0 = S.habits[0]; if (O.checked && h0 && h0.count > 0) { const im0 = document.querySelector('#world .bat[data-cat="' + h0.cat + '"]'); if (im0) im0.src = 'assets/bat/' + BAT_DIR[h0.cat] + '/01.png'; } // on arrive devant le chantier
+  const h0 = S.habits[0]; if (O.checked && h0 && h0.count > 0) { const im0 = document.querySelector('#world .bat[data-cat="' + h0.cat + '"]'); if (im0) im0.src = 'assets/' + batDos() + '/' + BAT_DIR[h0.cat] + '/01.png'; } // on arrive devant le chantier
   if (O.checked && h0 && h0.count > 0) setTimeout(() => feteBat(h0.cat, 0, etape(catTotal(h0.cat))), 1300);
 }
 
@@ -297,25 +300,25 @@ const PW_TITRE = { reglages: 'Essaie tout gratuitement pendant 7 jours', accueil
 const PW_MOTU = { reglages: 'Tout ce que Premium débloque. Tu peux annuler à tout moment.', accueil: 'Ton île est prête ! Tu veux lui offrir toutes ses chances ?', habitude_5: 'Tu es lancé·e ! La version gratuite s\'arrête à 4 habitudes.', ile_bonus: 'Jolie, hein ? Elle t\'attend avec Premium.', deco: 'Elle te plaît ? Les décorations rares t\'attendent avec Premium.', demo: 'Voici l\'offre, comme la verra un nouvel utilisateur.' };
 function paywall(place, then) {
   let pw = $('pw'); if (!pw) { pw = document.createElement('div'); pw.id = 'pw'; document.body.appendChild(pw); }
-  const t0 = Date.now(); let plan = 'an'; track('paywall_view', { place, ile: place === 'accueil' && typeof O !== 'undefined' ? (O.reve || 'tropical') : '' });
+  const t0 = Date.now(); let plan = 'an'; const ess = x => x.essai && !S.essaiPris; // l'essai gratuit ne se prend qu'une fois track('paywall_view', { place, ile: place === 'accueil' && typeof O !== 'undefined' ? (O.reve || 'tropical') : '' });
   const end = (res) => { pw.classList.remove('show'); if (then) then(res); };
   // offre de fin d'accueil : si la personne a rêvé d'une île Premium, l'offre lui parle de cette île-là
   const rv = place === 'accueil' && typeof O !== 'undefined' && reve().p ? reve() : null;
-  const titre = rv ? 'Essaie ton île ' + rv.t + ' gratuitement pendant 7 jours' : (PW_TITRE[place] || PW_TITRE.demo);
+  const titre0 = rv ? 'Essaie ton île ' + rv.t + ' gratuitement pendant 7 jours' : (PW_TITRE[place] || PW_TITRE.demo), titre = S.essaiPris && /7 jours/.test(titre0) ? (rv ? 'Ton île ' + rv.t + ' avec Premium' : 'Passe à Premium') : titre0;
   const dit = rv ? 'Ton île ' + rv.t + ' t\'attend avec Premium. Sinon, tu démarres sur l\'île tropicale, gratuite.' : (PW_MOTU[place] || PW_MOTU.demo);
   const dit2 = place === 'accueil' && typeof O !== 'undefined' && O.prenom ? dit.replace(/^Ton île/, esc(O.prenom) + ', ton île') : dit;
   const draw = () => { const o = OFFRES.find(x => x.id === plan);
     pw.innerHTML = `<div class="in"><button class="pw-x" id="pwX" aria-label="Fermer">✕</button>${motu('fier', dit2)}
       <h1>${titre}</h1>${rv ? `<img class="pw-reve" src="assets/apercu/${rv.id}.png" alt="Île ${rv.t}">` : ''}
-      <div class="pw-av"><div><span>♾️</span>Habitudes illimitées <small>(4 en gratuit)</small></div><div><span>🏝️</span>Îles bonus : zen, hiver, espace</div><div><span>🧭</span>Routines pas à pas, matin et soir <small>(bientôt)</small></div><div><span>📈</span>Statistiques détaillées <small>(bientôt)</small></div></div>
-      ${o.essai ? `<div class="pw-frise"><div><b>Aujourd'hui</b><small>Accès complet, 0 €</small></div><div><b>Jour 5</b><small>Je te préviens</small></div><div><b>Jour 7</b><small>Premier paiement</small></div></div>` : ''}
+      <div class="pw-av"><div><span>♾️</span>Habitudes illimitées <small>(4 en gratuit)</small></div><div><span>🏝️</span>${REVES_PAYANTES.length ? 'Îles bonus : ' + REVES_PAYANTES.map(r => r.t.toLowerCase()).join(', ') : 'Décorations rares de la boutique'}</div><div><span>🧭</span>Routines pas à pas, matin et soir <small>(bientôt)</small></div><div><span>📈</span>Statistiques détaillées <small>(bientôt)</small></div></div>
+      ${ess(o) ? `<div class="pw-frise"><div><b>Aujourd'hui</b><small>Accès complet, 0 €</small></div><div><b>Jour 5</b><small>Je te préviens</small></div><div><b>Jour 7</b><small>Premier paiement</small></div></div>` : ''}
       <div class="pw-plans">${OFFRES.map(x => `<button class="pw-plan${x.id === plan ? ' on' : ''}" data-plan="${x.id}">${x.tag ? `<em>${x.tag}</em>` : ''}<b>${x.t}</b><span>${x.prix}</span><small>${x.sous}</small></button>`).join('')}</div>
-      <div class="pw-pied"><button class="big" id="pwGo">${o.essai ? 'Commencer mes 7 jours gratuits' : 'Débloquer à vie · 59,99 €'}</button>
-      <p class="pw-legal">${o.essai ? '7 jours gratuits. ' : ''}${o.suite} ${o.essai ? 'Renouvellement automatique, annulable à tout moment avant la fin de l\'essai.' : ''}</p>
+      <div class="pw-pied"><button class="big" id="pwGo">${ess(o) ? 'Commencer mes 7 jours gratuits' : o.id === 'vie' ? 'Débloquer à vie · 59,99 €' : 'M\'abonner · ' + o.prix}</button>
+      <p class="pw-legal">${ess(o) ? '7 jours gratuits. ' : ''}${ess(o) || o.id === 'vie' ? o.suite : o.prix + ', renouvellement automatique, résiliable à tout moment.'} ${ess(o) ? 'Renouvellement automatique, annulable à tout moment avant la fin de l\'essai.' : ''}</p>
       <button class="ghost" id="pwFree">Continuer gratuitement</button></div>
       <p class="pw-legal">Maquette : aucun paiement réel n'est effectué.</p></div>`;
     pw.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { plan = b.dataset.plan; track('paywall_plan_select', { place, plan }); draw(); });
-    $('pwGo').onclick = () => { const o2 = OFFRES.find(x => x.id === plan); S.premium = { plan, essai: o2.essai, jour: S.day }; save(); track(o2.essai ? 'trial_start' : 'purchase', { place, plan, ms: Date.now() - t0 }); confetti(80); toast(o2.essai ? '⭐ Essai Premium démarré : 7 jours gratuits' : '⭐ Premium à vie débloqué'); if (typeof premUI === 'function') premUI(); end(true); };
+    $('pwGo').onclick = () => { const o2 = OFFRES.find(x => x.id === plan); const e2 = ess(o2); S.premium = { plan, essai: e2, jour: S.day }; if (e2) S.essaiPris = true; save(); track(e2 ? 'trial_start' : 'purchase', { place, plan, ms: Date.now() - t0 }); confetti(80); toast(e2 ? '⭐ Essai Premium démarré : 7 jours gratuits' : plan === 'vie' ? '⭐ Premium à vie débloqué' : '⭐ Abonnement Premium démarré'); if (typeof premUI === 'function') premUI(); end(true); };
     const close = how => { track('paywall_close', { place, how, ms: Date.now() - t0 }); end(false); };
     $('pwFree').textContent = rv ? 'Continuer gratuitement sur l\'île tropicale' : 'Continuer gratuitement'; $('pwFree').onclick = () => close('gratuit'); $('pwX').onclick = () => close('croix'); };
   draw(); pw.classList.add('show'); pw.scrollTop = 0;
@@ -340,7 +343,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .ob-opt small{display:block;font-weight:500;color:var(--soft);margin-top:2px}.ob-opt.on{border-color:var(--accent);background:#fff1e1}
 .chip.lock{border-color:var(--accent);background:#ffe3c4}
 .ob-tag{font-size:11px;background:#dff3e3;color:#2f7d45;border-radius:8px;padding:2px 7px;margin-left:4px;font-weight:700}
-.ob-reves{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 8px}
+.ob-reves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}
 .ob-reve{background:#fff;border:2px solid #e8dccb;border-radius:14px;padding:5px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}
 #onb .ob-reve img{width:100%;height:auto;border-radius:9px;margin:0;display:block}
 .ob-reve.on{border-color:var(--accent);background:#fff1e1}

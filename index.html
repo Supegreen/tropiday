@@ -1041,20 +1041,26 @@ function layout(seed){
     // le sol doit appartenir à un morceau déjà arrivé quand ce bâtiment apparaît (lim = numéro de son morceau)
     const anyAt=(x,y)=>{const j=topAt(x,y);return j>=0&&j<=lim&&gAt(j,x,y)};
     const seatedAny=(x,y)=>anyAt(x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(q=>anyAt(x+q[0]*BW,y+q[1]*BW)).length>=3&&pose(x,y);
-    for(const q of slots){if(!(q.p>0))continue;lim=q.p;if(seated(q.p,q.x,q.y)&&clear(q.x,q.y,q.p)&&apart(q,q.x,q.y))continue;let best=null,bd=1e9;
+    // Bâtiments bas (îles qui ont leurs propres bâtiments) : posés sur un morceau « arrière », ils sont dessinés derrière la colline et les morceaux
+    // de devant, qui peuvent en cacher la moitié (revue du 08/12/2026). cach = nombre de points du corps du bâtiment ainsi recouverts (sur 11).
+    // Les îles d'origine (tropicale, zen), aux bâtiments hauts, gardent leur placement validé.
+    const BAS=batDos()!=='bat',CORPS=[[0,0],[-.3,-.05],[.3,-.05],[0,-.2],[-.18,-.15],[.18,-.15],[-.4,.04],[.4,.04],[-.2,.15],[.2,.15],[0,.26]];
+    const cach=(x,y)=>{if(!BAS)return 0;const c=topAt(x,y);if(c<=0||P[c].z>=PD.START_Z)return 0;return CORPS.filter(k=>P.some((p,j)=>j!==c&&lz(j)>=2100&&opqAt(j,x+k[0]*BW,y+k[1]*BW))).length};
+    for(const q of slots){if(!(q.p>0))continue;lim=q.p;if(seated(q.p,q.x,q.y)&&clear(q.x,q.y,q.p)&&apart(q,q.x,q.y)&&!cach(q.x,q.y))continue;let best=null,bd=1e9;
       const own=(x,y)=>gAt(q.p,x,y)&&[[-.26,0],[.26,0],[0,.13],[0,-.1]].filter(c=>gAt(q.p,x+c[0]*BW,y+c[1]*BW)).length>=3;
       // 0 : son morceau, au sec ; 1 : son morceau ; 2 : n'importe quel sol visible, au sec ; 3 : n'importe quel sol visible ;
       // 4 : dernier recours, son morceau même caché par la colline (le bâtiment dépasse alors de derrière elle : q.h)
-      for(const mode of[0,1,2,3,4,5]){
+      // (îles à bâtiments bas : on cherche d'abord une place où rien ne recouvre le bâtiment, modes 0 à 3 ; sinon comme avant, modes 10 à 13)
+      for(const md of BAS?[0,1,2,3,10,11,12,13,4,5]:[10,11,12,13,4,5]){const mode=md%10,net=md<4;
         for(let dy=-364;dy<=364;dy+=13)for(let dx=-560;dx<=560;dx+=16){const x=q.x+dx,y=q.y+dy,d=Math.hypot(dx,dy*1.6);if(d>=bd)continue;
-          if(apart(q,x,y)&&clear(x,y,mode===2||mode===3?topAt(x,y):q.p)&&(mode%2||mode>=4||dry(x,y))&&(mode<2?seated(q.p,x,y):mode<4?seatedAny(x,y):mode===4?own(x,y)&&pose(x,y):own(x,y))){bd=d;best=[x,y];if(mode>=4)q.h=1}}
+          if(apart(q,x,y)&&clear(x,y,mode===2||mode===3?topAt(x,y):q.p)&&(mode%2||mode>=4||dry(x,y))&&(mode<2?seated(q.p,x,y):mode<4?seatedAny(x,y):mode===4?own(x,y)&&pose(x,y):own(x,y))&&(!net||!cach(x,y))){bd=d;best=[x,y];if(mode>=4)q.h=1}}
         if(best)break}
       if(best){q.x=best[0];q.y=best[1];const o=topAt(q.x,q.y);if(o>=0&&o!==q.p)q.o=o}}
     // contrôle (outils/test-iles.js) : nombre de points de l'avant du socle encore dans le vide
     const dep=(x,y)=>AVANT.filter(c=>!terre(x+c[0]*BW,y+c[1]*BW)).length;
     // s'il n'existe aucune place parfaite, on prend la moins mauvaise : d'abord ne pas chevaucher un autre bâtiment,
     // puis le moins de socle dans le vide (caché derrière la colline compte comme 1,5 point), puis au sec, puis la plus proche
-    const cout=(q,x,y,cache)=>(apart(q,x,y)?0:1e9)+dep(x,y)*1e6+(cache?15e5:0)+(dry(x,y)?0:3e5); // dans la rivière : évité aussi
+    const cout=(q,x,y,cache)=>(apart(q,x,y)?0:1e9)+dep(x,y)*1e6+(cache?15e5:0)+(dry(x,y)?0:3e5)+cach(x,y)*25e4; // dans la rivière : évité aussi
     for(const q of slots){if(!(q.p>0))continue;lim=q.p;const c0=cout(q,q.x,q.y,q.h);if(!c0)continue;let best=null,bs=c0;
       for(let dy=-364;dy<=364;dy+=13)for(let dx=-560;dx<=560;dx+=16){const x=q.x+dx,y=q.y+dy;if(!anyAt(x,y)||!clear(x,y,topAt(x,y)))continue;const sc=cout(q,x,y,0)+Math.hypot(dx,dy*1.6);if(sc<bs){bs=sc;best=[x,y]}}
       if(best){q.x=best[0];q.y=best[1];delete q.h;const o=topAt(q.x,q.y);if(o>=0&&o!==q.p)q.o=o;else delete q.o}}
@@ -1406,7 +1412,8 @@ function addObjects(world,vis,occ,cls){vis.forEach((p,i)=>{const F=FICHE(p.t.f);
 const ANIMAL_H=40,BIRD_H=30; // hauteurs en unités monde (un bâtiment fait 185 de large)
 const ANIMAL_FACE=[1,-1,0,0,-1,-1,-1,0]; // sens du dessin : 1 = regarde à droite, -1 = à gauche, 0 = de face
 const BIRDS=['🦜','🐔']; // les volatiles vivent dans les arbres (le pingouin ne vole pas : il marche)
-const WALK={G:null,ents:[],birds:[],lv:{}},WSTATE=[],LEVEL_PICK=[]; // LEVEL_PICK : tirage haut/bas, refait à chaque ouverture de l'applilet WSC=1;
+const WALK={G:null,ents:[],birds:[],lv:{}},WSTATE=[],LEVEL_PICK=[]; // LEVEL_PICK : tirage haut/bas, refait à chaque ouverture de l'appli
+let WSC=1;
 function animalEl(a,bird){const e=document.createElement('div');e.className='walker'+(bird?' bird':'');const hi=habImg(a),H0=bird?BIRD_H:ANIMAL_H;
   e.innerHTML=`<div class="wk">${bird?'':'<b class="sh"></b>'}<div class="wd">${hi?`<img src="${hi}" alt="">`:`<span>${a}</span>`}</div></div>`;
   if(hi){const im=e.querySelector('img'),fit=()=>{const r=im.naturalWidth/im.naturalHeight;if(r>1)im.style.width=H0*Math.min(1.3,r)+'px';else im.style.height=H0+'px';const sh=e.querySelector('.sh');if(sh){const w=Math.min(1.3,r)*H0*.75;sh.style.width=w+'px';sh.style.left=-w/2+'px'}};if(im.complete&&im.naturalWidth)fit();else im.onload=fit}
@@ -1688,7 +1695,7 @@ async function fetchMet(lat,lon){
   const j=await r.json(),exp=Date.parse(r.headers.get('expires')||'')||0;
   const series=j.properties.timeseries.slice(0,24).map(e=>({t:Date.parse(e.time),temp:Math.round(e.data.instant.details.air_temperature),
     wind:Math.round(e.data.instant.details.wind_speed*3.6),sym:(e.data.next_1_hours||e.data.next_6_hours||{summary:{}}).summary.symbol_code}));
-  WX={lat,lon,at:Date.now(),expires:exp,series};localStorage.setItem(WX_KEY,JSON.stringify(WX));
+  WX={lat,lon,at:Date.now(),expires:exp,series};try{localStorage.setItem(WX_KEY,JSON.stringify(WX))}catch(e){} // mémoire pleine : la météo reçue sert quand même
 }
 async function locate(force){
   const st=$('wxStatus');
@@ -1758,7 +1765,9 @@ requestAnimationFrame(wxLoop);
 // mise à jour automatique si la position a déjà été autorisée (toutes les 30 min)
 if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')locate(false)}).catch(()=>{});
 
-window.addEventListener('resize',()=>{render();zApply()});
+// On ne redessine l'île que si la LARGEUR change (rotation, fenêtre du PC). Sur téléphone, la barre d'adresse ou le clavier changent seulement la hauteur :
+// tout redessiner coupait l'animation de construction en cours (revue du 08/12/2026).
+{let lw=window.innerWidth,rt=0;window.addEventListener('resize',()=>{if(window.innerWidth===lw){zApply();return}lw=window.innerWidth;clearTimeout(rt);rt=setTimeout(()=>{render();zApply()},120)})}
 wxUI();
 // compteurs du haut : un toucher explique à quoi ils servent
 // ---------- Décorations libres ----------
@@ -1898,7 +1907,8 @@ function batVise(cat){
   batViseFin(true);const im=document.querySelector('#world .bat[data-cat="'+cat+'"]'),m=$('mInfo'),sh=m.querySelector('.sheet');if(!im||!sh)return;
   const r=im.getBoundingClientRect(),voir=im.cloneNode();voir.removeAttribute('data-cat');voir.alt='';voir.className='bat-voir'+(im.classList.contains('bob')?' bob':'');voir.style.zIndex=9000;
   $('world').appendChild(voir);requestAnimationFrame(()=>requestAnimationFrame(()=>voir.classList.add('on')));
-  try{const A=im.getAnimations().find(x=>x.animationName==='bob'),B=voir.getAnimations().find(x=>x.animationName==='bob');if(A&&B)B.startTime=A.startTime}catch(_){} // la copie flotte exactement avec l'îlot : pas de doublonm.classList.add('vue-bat');
+  try{const A=im.getAnimations().find(x=>x.animationName==='bob'),B=voir.getAnimations().find(x=>x.animationName==='bob');if(A&&B)B.startTime=A.startTime}catch(_){} // la copie flotte exactement avec l'îlot : pas de doublon
+  m.classList.add('vue-bat');
   // la vue glisse pour placer le bâtiment au milieu de la partie de l'île encore visible au-dessus de la fiche
   const isl=$('island'),v=vp.getBoundingClientRect(),haut=Math.max(v.top,0),bas=Math.min(v.bottom,sh.getBoundingClientRect().top-8),H=bas-haut;
   const avant={...Z},lx=(r.left+r.width/2-v.left-Z.x)/Z.s,ly=(r.top+r.height*.45-v.top-Z.y)/Z.s,bw=r.width/Z.s,bh=r.height/Z.s;
@@ -2056,7 +2066,7 @@ function premPeriodeFin(p){const L=p.plan==='mois'?30:365,d=(p.jour??S.day)+7;re
 function premUI(){if(premFin()){render();return}const b=$('pPrem'),p=S.premium;b.hidden=!p;if(!p)return;if(p.essai&&!essaiReste()){p.essai=false;save();premAvis('fin')}
   else if(p.essai&&essaiReste()<=3&&!p.prevenu)premAvis('rappel');
   const r=essaiReste();b.textContent=r?'⭐ J-'+r:'⭐';b.title=r?'Essai Premium : encore '+r+' jour'+(r>1?'s':''):'Premium';b.setAttribute('aria-label',(r?'Essai Premium, encore '+r+' jours. ':'Premium. ')+'Mon abonnement')}
-function aboTexte(){const p=S.premium;if(!p)return'Version gratuite · 4 habitudes, île tropicale. <b>Voir Premium ›</b>';
+function aboTexte(){const p=S.premium;if(!p)return'Version gratuite · 4 habitudes'+(ILES_LIBRES?'':', île tropicale')+'. <b>Voir Premium ›</b>';
   const o=(typeof OFFRES!=='undefined'?OFFRES:[]).find(x=>x.id===p.plan)||{t:p.plan,prix:''},r=essaiReste();
   if(r)return'⭐ <b>Essai Premium</b> ('+o.t+') : encore <b>'+r+' jour'+(r>1?'s':'')+'</b> gratuit'+(r>1?'s':'')+'.'+(r>3?' Je te préviens au 5e jour.':' Tu peux encore annuler sans payer.')+' <b>Gérer ›</b>';
   if(typeof p.fin==='number')return'⭐ <b>Premium '+o.t+'</b> · résilié : actif encore <b>'+(p.fin-S.day)+' jour'+(p.fin-S.day>1?'s':'')+'</b>, puis version gratuite. <b>Gérer ›</b>';
@@ -2068,7 +2078,7 @@ function aboOuvrir(){const p=S.premium;$('mRegl').classList.remove('show');
   if(typeof p.fin==='number'){const n=p.fin-S.day;info('<div style="font-size:46px">⭐</div><h2>Mon abonnement</h2><p class="note">Plan <b>'+o.t+'</b> résilié. Tu gardes Premium encore <b>'+n+' jour'+(n>1?'s':'')+'</b> (période déjà payée). Ensuite, tu repasses en version gratuite : ton île et tes habitudes restent. Aucun autre paiement.</p><button class="ghost" id="aboRep">Reprendre l\'abonnement</button><p class="pw-legal">Maquette : aucun paiement réel.</p>','Fermer');
     $('aboRep').onclick=()=>{delete p.fin;track('sub_resume',{plan:p.plan});save();render();$('mInfo').classList.remove('show');toast('⭐ Abonnement repris.')};return}
   info('<div style="font-size:46px">⭐</div><h2>Mon abonnement</h2><p class="note">'+(r?'Essai gratuit du plan <b>'+o.t+'</b> : encore <b>'+r+' jour'+(r>1?'s':'')+'</b>. Premier paiement ('+o.prix+') dans '+r+' jour'+(r>1?'s':'')+', sauf si tu annules avant.':'Plan <b>'+o.t+'</b> · '+o.prix+'. Tu peux résilier à tout moment : tu gardes Premium jusqu\'à la fin de la période payée.')+'</p><button class="ghost" id="aboStop" style="color:#c0483a">'+(r?'Annuler l\'essai (aucun paiement)':'Résilier l\'abonnement')+'</button><p class="pw-legal">Maquette : aucun paiement réel. Dans la vraie appli, ceci ouvre la gestion des abonnements du téléphone.</p>','Fermer');
-  $('aboStop').onclick=()=>{track(r?'trial_cancel':'sub_cancel',{plan:p.plan,jour:S.day-(p.jour||S.day)});if(r){S.premium=null;if(S.theme&&ilePayante(S.theme))S.theme='tropical'}else p.fin=premPeriodeFin(p);save();render();$('mInfo').classList.remove('show');toast(r?'Essai annulé : aucun paiement. Tu restes sur la version gratuite, ton île est gardée.':'Abonnement résilié : Premium reste actif encore '+(p.fin-S.day)+' jours, puis version gratuite. Ton île est gardée.')}}
+  $('aboStop').onclick=()=>{track(r?'trial_cancel':'sub_cancel',{plan:p.plan,jour:S.day-(p.jour||S.day)});if(r){S.premium=null;S.essaiPris=true;if(S.theme&&ilePayante(S.theme))S.theme='tropical'}else p.fin=premPeriodeFin(p);save();render();$('mInfo').classList.remove('show');toast(r?'Essai annulé : aucun paiement. Tu restes sur la version gratuite, ton île est gardée.':'Abonnement résilié : Premium reste actif encore '+(p.fin-S.day)+' jours, puis version gratuite. Ton île est gardée.')}}
 function reglOpen(){
   const t=S.theme||'tropical';$('rIles').innerHTML=Object.keys(THEMES).map(k=>'<button class="chip'+(k===t?' on':'')+'" data-ile="'+k+'">'+THEMES[k].nom+(ilePayante(k)&&!S.premium?' ⭐':'')+'</button>').join('');
   $('rIles').querySelectorAll('[data-ile]').forEach(b=>b.onclick=()=>{const k=b.dataset.ile;if(k===(S.theme||'tropical'))return;

@@ -63,7 +63,7 @@ const PH = (() => {
   addEventListener('pagehide', () => envoyer(true));
   return { plus, envoyer, origine, id, actif };
 })();
-const mesClear = () => { MES.ev = []; localStorage.removeItem(MES_KEY); };
+const mesClear = () => { MES.ev = []; try { localStorage.removeItem(MES_KEY); } catch (e) { } };
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
 
 // Entonnoir de l'accueil : pour chaque écran, combien de passages l'ont vu, combien l'ont validé, temps médian.
