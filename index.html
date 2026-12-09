@@ -336,6 +336,7 @@ body.calme #world *:not(.bat):not(.balance):not(.fx):not(.feuille):not(.coco):no
 #toast.show{transform:translate(-50%,0)}
 .confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:41;pointer-events:none;animation:fall 1.8s linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.bf-bar{height:14px;border-radius:9px;background:#eadfce;overflow:hidden;margin:10px auto 0;max-width:280px;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}.bf-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#5fbf6a,#9ad85c);transition:width .5s}
 </style>
 </head>
 <body>
@@ -1899,9 +1900,14 @@ $('decoOk').onclick=()=>placeEnd(true);$('decoNon').onclick=()=>placeEnd(false);
 // Gratuit et sans limite (choix du 02/12/2026 : l'appli ne punit jamais). Les bâtiments restent sur les emplacements dessinés ;
 // si l'emplacement visé est occupé, les deux bâtiments échangent leur place. La fontaine zen garde son îlot flottant.
 // fiche d'un bâtiment : niveau, prochain niveau, habitudes qui le font grandir ; « Déplacer » ensuite
+// Barre de progression de la fiche d'un bâtiment (09/12/2026) : jours réussis sur le nombre qu'il faut pour le niveau suivant (la barre et le texte disent la même chose).
+function batBarre(n,e){
+  if(e>=4)return'<div class="bf-bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"><i style="width:100%;background:linear-gradient(90deg,#f0b93a,#ffe07a)"></i></div><p class="note" style="margin-top:4px">Niveau maximum atteint</p>';
+  const hi=NIV_PALIERS[e],p=Math.max(0,Math.min(100,Math.round(n/hi*100))),r=Math.max(1,Math.ceil(hi-n));
+  return'<div class="bf-bar" role="progressbar" aria-valuenow="'+p+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.max(p,n>0?4:0)+'%"></i></div><p class="note" style="margin-top:4px"><b>'+nbj(Math.min(n,hi))+' / '+hi+'</b> jour'+(hi>=2?'s':'')+' · encore <b>'+r+'</b> jour'+(r>=2?'s':'')+' pour le niveau '+(e+1)+'</p>'}
 function batFiche(cat){if(PLACE||FETE||BMOVE||!CATS[cat]||Date.now()-FETE_FIN<600)return;const n=catTotal(cat),e=etape(n),hs=S.habits.filter(h=>h.cat===cat),pr=prochain(cat);
   track('bat_sheet',{cat});
-  info('<img src="assets/'+batDos()+'/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+nbj(n)+' jour'+(n>=2?'s':'')+' réussi'+(n>=2?'s':'')+(pr?'<br>Prochain niveau dans <b>'+pr.split(' dans ')[1]+'</b>':e>=4?'<br>Niveau maximum : il brille comme de l\'or ✨':'')+'</p>'+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
+  info('<img src="assets/'+batDos()+'/'+BAT_DIR[cat]+'/0'+batSprite(n)+'.png" alt="" style="width:46%;max-width:180px;display:block;margin:0 auto 6px"><h2>'+CATS[cat].bat+'</h2><p class="note">'+(e?'Niveau <b>'+e+'</b> sur 4':'En chantier')+' · '+nbj(n)+' jour'+(n>=2?'s':'')+' réussi'+(n>=2?'s':'')+(e>=4?'<br>Il brille comme de l\'or ✨':'')+'</p>'+batBarre(n,e)+(hs.length?'<p class="note">Grandit avec : '+hs.map(h=>'<b>'+esc(h.name)+'</b>').join(', ')+'</p>':'')+(cat!=='calme'?'<button class="big" id="bfMove" style="background:#6a7fd0">↔️ Déplacer</button>':''),'Fermer');
   const b=$('bfMove');if(b)b.onclick=()=>{$('mInfo').classList.remove('show');batMoveStart(cat)};
   batVise(cat)}
 // Bâtiment touché : on le montre en entier au-dessus de la fiche, même s'il est caché par un arbre, la colline ou un autre bâtiment.
