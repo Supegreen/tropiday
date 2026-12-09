@@ -922,9 +922,9 @@ const STARTS=[{f:'depart/01',w:447,h:466,cx:.49,cy:.4,slots:[[.38,.215],[.656,.3
 // Îles bonus Premium : même système, autres pièces (T[0] = petit rond qui sert d'îlot)
 const THEMES={
   tropical:{nom:'Tropicale',starts:null,T:null},
-  hiver:{nom:'Hiver',ring:.8,pc:[.5,.5],ilot:{f:'hiver/03',w:205,h:195,sx:.5,sy:.34},starts:[{f:'hiver/01',w:634,h:532,slots:[[.56,.132],[.237,.367],[.812,.376]]}],T:[{f:'hiver/03',w:205,h:195,sx:.5,sy:.32},{f:'hiver/02',w:384,h:276,sx:.55,sy:.38},{f:'hiver/04',w:398,h:284,sx:.28,sy:.32}]},
+  hiver:{nom:'Hiver',ring:.8,pc:[.5,.5],ilot:{f:'hiver/03',w:205,h:195,sx:.5,sy:.34},starts:[{f:'hiver/01',w:634,h:532,slots:[[.56,.132],[.237,.367],[.812,.376]]}],T:[{f:'hiver/03',w:205,h:195,sx:.5,sy:.32},{f:'hiver/04',w:398,h:284,sx:.28,sy:.32}]},
   zen:{nom:'Zen',pc:[.4,.64],ilot:{f:'zen/03',w:252,h:328,sx:.55,sy:.56},starts:[{f:'zen/01',w:736,h:683,slots:[[.333,.44],[.584,.307],[.774,.469]]}],T:[{f:'zen/05',w:217,h:305,sx:.5,sy:.5},{f:'zen/02',w:323,h:325,sx:.5,sy:.48,slot:[.46,.55]},{f:'zen/03',w:252,h:328,sx:.5,sy:.5,slot:[.62,.54]},{f:'zen/04',w:302,h:331,sx:.5,sy:.5}]},
-  espace:{nom:'Espace',ring:.8,pc:[.5,.5],ilot:{f:'espace/03',w:195,h:217,sx:.5,sy:.37},starts:[{f:'espace/01',w:579,h:543,slots:[[.527,.212],[.25,.442],[.76,.433]]}],T:[{f:'espace/03',w:195,h:217,sx:.5,sy:.35},{f:'espace/02',w:379,h:270,sx:.55,sy:.38},{f:'espace/04',w:347,h:282,sx:.28,sy:.32}]}
+  espace:{nom:'Espace',ring:.8,pc:[.5,.5],ilot:{f:'espace/03',w:195,h:217,sx:.5,sy:.37},starts:[{f:'espace/01',w:579,h:543,slots:[[.527,.212],[.25,.442],[.76,.433]]}],T:[{f:'espace/03',w:195,h:217,sx:.5,sy:.35},{f:'espace/04',w:347,h:282,sx:.28,sy:.32}]}
 };
 THEMES.tropical.starts=STARTS;THEMES.tropical.T=TERRES;
 // ---------- Îles ajoutées (assets/iles.js, fabriqué par outils/nouvelle-ile.js) ----------
@@ -955,8 +955,10 @@ function layout(seed){
   const rf=TH.ring||1; // anneau resserré pour les thèmes aux pièces plus fines
   for(let[id,x0,y,f0,r0,d0]of arrivalOrder(plan.p,R)){x0*=rf;y=PD.H+(y-PD.H)*rf;
     // pièce tropicale de la même forme, ou pièce du thème mise à la même taille
-    const g=PD.SPR[id],tt=TH===THEMES.tropical?TERRES.find(t=>t.f==='terres/'+id):TH.T[id==='05'&&TH.T.length>2?2:1];
-    const k=TH===THEMES.tropical?1:g.w/tt.w,w=tt.w*k,h=tt.h*k,cx=TH===THEMES.tropical?g.cx:.5,cy=TH===THEMES.tropical?g.cy:(tt.sy||.32);
+    // (09/12/2026, demande utilisateur : plus de morceau en V. Tropicale : le V « 04 » est remplacé par le morceau large « 02 » mis à sa largeur ;
+    //  Hiver et Espace : le V n'est plus dans leur liste T.)
+    const id2=id==='04'?'02':id,g=PD.SPR[id],tt=TH===THEMES.tropical?TERRES.find(t=>t.f==='terres/'+id2):TH.T[id==='05'&&TH.T.length>2?2:1];
+    const k=TH===THEMES.tropical?g.w/tt.w:g.w/tt.w,w=tt.w*k,h=tt.h*k,cx=TH===THEMES.tropical?PD.SPR[id2].cx:.5,cy=TH===THEMES.tropical?g.cy:(tt.sy||.32);
     const x=mir?-x0:x0,flip=mir?!f0:!!f0;
     // morceau de côté collé à la colline (d = 0 ou 4) : monté de 30 pour être au niveau de la terrasse de l'île de départ (01/12/2026)
     // seul le dessin monte : l'ordre de dessin (z) ne change pas
