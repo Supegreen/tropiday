@@ -602,7 +602,22 @@ let WT={tx:0,ty:0,sc:1},PLACE=null; // WT = passage monde → écran ; PLACE = d
 // les suivants s'appellent « banc#2 », « banc#3 »… : les anciennes sauvegardes restent valables telles quelles.
 const DECO_MAX=12; // exemplaires au plus d'un même objet
 const decoBase=k=>String(k).split('#')[0];
-const decoDef=k=>DECOS.find(d=>d.id===decoBase(k));
+const decoDef=k=>String(k).startsWith('veg:')?vegDef(String(k).slice(4)):DECOS.find(d=>d.id===decoBase(k));
+// ---------- Végétation déplaçable (09/12/2026) ----------
+// Tout arbre, palmier ou buisson de l'île se déplace par un appui long (un toucher court le secoue toujours).
+// VEG : la végétation dessinée, par clé. « p<n> » = posée par l'appli (palmier, arbre d'une île ajoutée) ; « f<morceau>_<objet> » = peinte dans l'image d'un morceau.
+// Les déplacements sont gardés par île dans S.veg[<île>] : {x,y,o} pour une plante posée, {dx,dy,o} pour une plante peinte (o = morceau où elle se trouve).
+let VEG={},VEG_LIB=[];
+const vegMap=cree=>{S.veg=S.veg||{};if(!S.veg[LAYSEED]&&cree)S.veg[LAYSEED]={};return S.veg[LAYSEED]||{}};
+const vegDef=key=>{const v=VEG[key];return v?{id:'veg',veg:key,l:v.bush?.22:.3,nom:v.nom,f:''}:null};
+function vegApply(){if(!LAY)return;const M=vegMap();LAY.palms.forEach((q,j)=>{if(q.x0===undefined){q.x0=q.x;q.y0=q.y;q.tr=LAY.trees.find(a=>a.palm&&a.bx===q.x&&a.by===q.y)||null}
+  const o=M['p'+j];q.x=o?o.x:q.x0;q.y=o?o.y:q.y0;q.o=o&&o.o>=0?o.o:q.i;
+  if(q.tr){const a=q.tr;a.x=q.x-.03*q.w;a.y=q.y-.83*q.h;a.bx=q.x;a.by=q.y;a.z=depthZ(q.y,isBack(q.o))}})}
+function vegStart(key,e){const v=VEG[key];if(!v||PLACE||BMOVE||FETE||!WALK.G0)return false;
+  PLACE={id:'veg:'+key,veg:key,x:v.x,y:v.y,lx:v.x,ly:v.y,ok:true,neuf:false,av:null,off:false,drag:null,f:false};
+  $('wrap').classList.add('placing');Z={s:Z.s,x:Z.x,y:Z.y};render();
+  if(e&&PLACE){PLACE.drag=e.pointerId;const[x,y]=placePoint(e);PLACE.doigt={x:e.clientX,y:e.clientY,t:0,sur:true,bouge:true};PLACE.prise=[x-PLACE.x,y-PLACE.y]}
+  if(typeof vibre==='function')vibre(15);track('veg_move_start',{key});return true}
 const decoCles=id=>(S.decos||[]).filter(k=>decoBase(k)===id);
 function decoNouvelleCle(id){const pris=decoCles(id);if(!pris.includes(id))return id;for(let n=2;;n++)if(!pris.includes(id+'#'+n))return id+'#'+n}
 const DECO_PTS=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71],[.5,0],[-.5,0]]; // points de l'assise vérifiés sur la carte du sol
@@ -923,9 +938,9 @@ const STARTS=[{f:'depart/01',w:447,h:466,cx:.49,cy:.4,slots:[[.38,.215],[.656,.3
 // Îles bonus Premium : même système, autres pièces (T[0] = petit rond qui sert d'îlot)
 const THEMES={
   tropical:{nom:'Tropicale',starts:null,T:null},
-  hiver:{nom:'Hiver',ring:.8,pc:[.5,.5],ilot:{f:'hiver/03',w:205,h:195,sx:.5,sy:.34},starts:[{f:'hiver/01',w:634,h:532,slots:[[.56,.132],[.237,.367],[.812,.376]]}],T:[{f:'hiver/03',w:205,h:195,sx:.5,sy:.32},{f:'hiver/04',w:398,h:284,sx:.28,sy:.32},{f:'hiver/06',w:404,h:290,sx:.5,sy:.3}],large:2},
+  hiver:{nom:'Hiver',ring:.8,pc:[.5,.5],ilot:{f:'hiver/03',w:205,h:195,sx:.5,sy:.34},starts:[{f:'hiver/01',w:634,h:532,slots:[[.56,.132],[.237,.367],[.812,.376]]}],T:[{f:'hiver/03',w:205,h:195,sx:.5,sy:.32},{f:'hiver/04',w:398,h:284,sx:.28,sy:.32},{f:'hiver/06',w:404,h:290,sx:.5,sy:.3}],large:2,arbres:[{f:'deco/hiver/buisson',w:166,h:237,H:118,nom:'Sapin'},{f:'deco/hiver/buisson',w:166,h:237,H:96,nom:'Sapin'},{f:'deco/hiver/champignons',w:200,h:220,H:62,buisson:1,nom:'Champignons de glace'},{f:'deco/hiver/fleurs',w:251,h:208,H:50,buisson:1,nom:'Perce-neige'}]},
   zen:{nom:'Zen',pc:[.4,.64],ilot:{f:'zen/03',w:252,h:328,sx:.55,sy:.56},starts:[{f:'zen/01',w:736,h:683,slots:[[.333,.44],[.584,.307],[.774,.469]]}],T:[{f:'zen/05',w:217,h:305,sx:.5,sy:.5},{f:'zen/02',w:323,h:325,sx:.5,sy:.48,slot:[.46,.55]},{f:'zen/03',w:252,h:328,sx:.5,sy:.5,slot:[.62,.54]},{f:'zen/04',w:302,h:331,sx:.5,sy:.5}]},
-  espace:{nom:'Espace',ring:.8,pc:[.5,.5],ilot:{f:'espace/03',w:195,h:217,sx:.5,sy:.37},starts:[{f:'espace/01',w:579,h:543,slots:[[.527,.212],[.25,.442],[.76,.433]]}],T:[{f:'espace/03',w:195,h:217,sx:.5,sy:.35},{f:'espace/04',w:347,h:282,sx:.28,sy:.32},{f:'espace/06',w:404,h:290,sx:.5,sy:.3}],large:2}
+  espace:{nom:'Espace',ring:.8,pc:[.5,.5],ilot:{f:'espace/03',w:195,h:217,sx:.5,sy:.37},starts:[{f:'espace/01',w:579,h:543,slots:[[.527,.212],[.25,.442],[.76,.433]]}],T:[{f:'espace/03',w:195,h:217,sx:.5,sy:.35},{f:'espace/04',w:347,h:282,sx:.28,sy:.32},{f:'espace/06',w:404,h:290,sx:.5,sy:.3}],large:2,arbres:[{f:'deco/espace/buisson',w:202,h:230,H:104,nom:'Plante lumineuse'},{f:'deco/espace/buisson',w:202,h:230,H:84,nom:'Plante lumineuse'},{f:'deco/espace/champignons',w:216,h:227,H:64,buisson:1,nom:'Champignons lumineux'},{f:'deco/espace/fleurs',w:214,h:217,H:52,buisson:1,nom:'Fleurs de l\'espace'}]}
 };
 THEMES.tropical.starts=STARTS;THEMES.tropical.T=TERRES;
 // ---------- Îles ajoutées (assets/iles.js, fabriqué par outils/nouvelle-ile.js) ----------
@@ -1072,7 +1087,8 @@ function layout(seed){
   // palmiers posés sur les morceaux de l'île tropicale (les arbres dessinés dans les images viennent des fiches)
   const trees=[]; // palmiers posés par l'appli (les arbres dessinés dans les images viennent des fiches)
   // Île ajoutée par le kit : ses arbres et buissons sont des images à part (assets/arbres/<île>/), posés ici de la même façon.
-  const ARB=TH===THEMES.tropical?null:(((window.ILES||{})[S.theme]||{}).arbres||null);
+  const ARB=TH===THEMES.tropical?null:(((window.ILES||{})[S.theme]||{}).arbres||TH.arbres||null);
+  const RA=TH.arbres?rng(seed*7919+13):R; // Hiver, Espace : tirage à part, pour ne rien changer au reste de l'île déjà connue des joueurs
   const palms=[];if(TH===THEMES.tropical){const rl=RV.length?densify(riverPts(RV,RL,P[RV[0].i].w)):[],sg=slots.filter(q=>q.p>0).map(q=>[q.x,(q.y-10-PD.H)/GY]);
     for(let i=1;i<P.length&&palms.length<7;i++){if(R()>.88)continue; // jusqu'à 7 palmiers (demande utilisateur 30/11/2026)
      const g=toG(P[i]),l=Math.hypot(...g)||1,dir=[g[0]/l,g[1]/l],pp=[-dir[1],dir[0]];
@@ -1088,13 +1104,13 @@ function layout(seed){
   if(ARB&&ARB.length){const rl=RV.length?densify(riverPts(RV,RL,P[RV[0].i].w)):[],sg=slots.filter(q=>typeof q.p==='number').map(q=>[q.x,(q.y-10-PD.H)/GY]);
     for(let i=0;i<P.length&&palms.length<14;i++){const g=i?toG(P[i]):[P[0].bx+P[0].w/2,(P[0].by+P[0].h*.42-PD.H)/GY],c=[];let n=0; // l'île de départ n'a pas de point d'attache : on part de son milieu
       for(const dx of i?[-160,-80,0,80,160]:[-320,-256,-192,-128,-64,0,64,128,192,256,320])for(const dy of i?[-100,-50,0,50,100]:[-400,-320,-240,-160,-80,0,80,160,240,320,400])c.push([g[0]+dx,g[1]+dy]); // l'île de départ est plus grande : on cherche plus loin
-      for(let k=c.length-1;k>0;k--){const j=Math.floor(R()*(k+1));[c[k],c[j]]=[c[j],c[k]]}
-      for(const q of c){if(n>=(i?2:3)||palms.length>=14)break;const ta=Math.floor(R()*ARB.length),A=ARB[ta],e=A.buisson?.62:1,x=q[0],y=PD.H+q[1]*GY;
+      for(let k=c.length-1;k>0;k--){const j=Math.floor(RA()*(k+1));[c[k],c[j]]=[c[j],c[k]]}
+      for(const q of c){if(n>=(i?2:3)||palms.length>=14)break;const ta=Math.floor(RA()*ARB.length),A=ARB[ta],e=A.buisson?.62:1,x=q[0],y=PD.H+q[1]*GY;
         if(!(visAt(i,x,y)&&visAt(i,x,y+10)&&visAt(i,x-22,y)&&visAt(i,x+22,y)))continue;
         if(!sg.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>(A.buisson?82:118)&&(A.buisson||q[1]<o[1]||Math.abs(o[0]-q[0])>125||q[1]-o[1]>340)))continue;
         if(!rl.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>95*e))continue;
         if(!palms.every(o=>Math.abs(o.x-x)>135*e||Math.abs(o.y-y)>150*e))continue;
-        const h=A.H,w=h*A.w/A.h;palms.push({g:q,x,y,w,h,i,flip:R()<.5,ta});n++;
+        const h=A.H,w=h*A.w/A.h;palms.push({g:q,x,y,w,h,i,flip:RA()<.5,ta});n++;
         if(!A.buisson)trees.push({x:x-.03*w,y:y-.83*h,r:.28*w,bx:x,by:y,z:depthZ(y,P[i].z<PD.START_Z),i,palm:true})}}}
   // petite île flottante réservée au Calme / méditation : à côté de l'île complète, du côté choisi par la graine
   const IL=TH.ilot||ILOT_TROP,ik=320/IL.w,maxX=Math.max(...P.slice(1).map(p=>Math.abs(p.sx)+p.w/2)),side=R()<.5?-1:1;
@@ -1140,7 +1156,7 @@ function batSprite(n){return n<=0?1:n<7?2:n<30?3:4}
 const FICHE=f=>(window.FICHES||{})[f]||null,prep=(f,kind)=>'assets/prep/'+f.replace('/','-')+'.'+kind+'.png';
 let LAY=null,LAYSEED=null,shownPieces=-1;
 function drawWorld(){
-  const cle=S.seed+'/'+(S.theme||'tropical')+'/'+JSON.stringify(S.forme||0);if(LAYSEED!==cle){LAY=layout(S.seed);LAYSEED=cle;shownPieces=-1;WSTATE.length=0}
+  const cle=S.seed+'/'+(S.theme||'tropical')+'/'+JSON.stringify(S.forme||0);if(LAYSEED!==cle){LAY=layout(S.seed);LAYSEED=cle;shownPieces=-1;WSTATE.length=0}vegApply();
   const world=$('world'),W=$('vp').offsetWidth||360,Hh=$('vp').offsetHeight||W*1.25,TH=THEMES[S.theme]||THEMES.tropical,PD=window.PLANS_DATA,rf=TH.ring||1; // zone de l'île plus haute que large (mobile)
   const cats=[...new Set(S.habits.map(h=>h.cat))],calme=cats.includes('calme');
   // nombre de morceaux de terre visibles : 1 par semaine active, ou plus si la personne a déjà plus de catégories (le Calme a sa petite île à part)
@@ -1183,14 +1199,15 @@ function drawWorld(){
   const g=vis.slice(1),rv=[];for(const r of LAY.river){if(r.i>u)break;rv.push(r)}
   if(rv.length)drawRiver(world,rv,PD.H,tok);
   // objets debout des fiches (arbres, murets, lanternes…) : chacun à la profondeur de son pied
-  addObjects(world,vis,new Set(Object.values(S.place)));
+  VEG={};addObjects(world,vis,new Set(Object.values(S.place)));
   // le petit îlot du Calme a aussi ses arbres (île Zen) : ils flottent avec lui (03/12/2026, ils manquaient)
   if(calme)addObjects(world,[LAY.islet],null,'bob');
   // palmiers décoratifs (île tropicale) : ils bougent au vent et servent de perchoirs
   const palms=LAY.palms.filter(q=>q.i<=u);
-  const ARB=((window.ILES||{})[S.theme]||{}).arbres||[];
+  const ARB=((window.ILES||{})[S.theme]||{}).arbres||(THEMES[S.theme]||{}).arbres||[];
   for(const q of palms){const el=document.createElement('div'),A=q.ta>=0?ARB[q.ta]:null;el.className='obj sway';if(q.ta>=0&&!A)continue;
-    el.style.cssText=`left:${q.x-.5*q.w}px;top:${q.y-.97*q.h}px;width:${q.w}px;height:${q.h}px;z-index:${depthZ(q.y,isBack(q.i))}`;
+    el.style.cssText=`left:${q.x-.5*q.w}px;top:${q.y-.97*q.h}px;width:${q.w}px;height:${q.h}px;z-index:${depthZ(q.y,isBack(q.o===undefined?q.i:q.o))}`;
+    {const key='p'+LAY.palms.indexOf(q);el.dataset.veg=key;VEG[key]={x:q.x,y:q.y,ox:q.x0,oy:q.y0,nom:A?A.nom||(A.buisson?'Buisson':'Arbre'):'Palmier',el,palm:1,bush:!!(A&&A.buisson)}}
     if(!A){el.dataset.palm=1;animEl(el,'palmier',q.w/PALM_W/2,q.flip)}
     else{if(A.buisson)el.dataset.buisson=1;el.dataset.plante=1;const id='arbre-'+S.theme+'-'+A.f.split('/').pop();
       if(ANIM[id])animEl(el,id,q.w/A.w/2,q.flip);else el.innerHTML=`<b style="inset:0;background:url(assets/${A.f}.png) center/100% 100% no-repeat${q.flip?';transform:scaleX(-1)':''}"></b>`}
@@ -1210,7 +1227,10 @@ function drawWorld(){
   // décorations de la boutique : posées librement sur l'herbe, une fois la carte du sol connue (voir setupAnimals et « Décorations libres »)
   // habitants : sur une carte du sol mesurée sur les images (2 niveaux séparés, sans se marcher dessus) ; les oiseaux vivent dans les arbres
   const block=[];for(const k of cats){const sl=LAY.slots[S.place[k]];if(sl&&sl.p!=='ilot')block.push({x:sl.x,y:sl.y-6,rx:BW*.56,ry:BW*.3,t:'bat'})}
-  for(const q of palms)block.push({x:q.x,y:q.y,rx:30,ry:16,t:'arbre'});
+  for(const q of palms)if(!(PLACE&&PLACE.veg==='p'+LAY.palms.indexOf(q)))block.push({x:q.x,y:q.y,rx:30,ry:16,t:'arbre'});
+  // plante peinte déplacée : son ancien pied redevient du sol libre, le nouveau devient un obstacle (celle qu'on tient en main ne gêne nulle part)
+  VEG_LIB=[];for(const k in VEG){const v=VEG[k];if(v.palm)continue;const mv=!!(PLACE&&PLACE.veg===k);if(!mv&&v.x===v.ox&&v.y===v.oy)continue;
+    VEG_LIB.push({x:v.ox,y:v.oy,rx:v.lr,ry:v.lr*.62});if(!mv)block.push({x:v.x,y:v.y,rx:30,ry:16,t:'arbre'})}
   // un emplacement encore vide reste libre : les animaux n'y entrent pas non plus
   LAY.slots.forEach((sl,k)=>{if(typeof sl.p==='number'&&sl.p<=u&&!Object.values(S.place).includes(k))block.push({x:sl.x,y:sl.y+4,rx:BW*.62,ry:BW*.36,t:'vide'})});
   WALK.G=null;setupAnimals(world,vis,block,rv,vtrees,cats,tok);
@@ -1267,7 +1287,11 @@ function buildWalk(vis,block,fin,ouvre){ // ouvre = passages rouverts après les
   // le sommet de la colline ne communique avec aucun autre morceau : on retire ses cases qui touchent le sol d'un voisin
   {const cutc=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(!m[c]||!hi[c])continue;let t=false;for(let j=-2;j<=2&&!t;j++)for(let i=-2;i<=2;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(m[n]&&!hi[n]){t=true;break}}if(t)cutc.push(c)}for(const c of cutc)m[c]=0}
   const L0=label(m,W,H),sol0=m.slice(); // sol0 = le sol nu, avant de retirer les obstacles
+  for(const b of VEG_LIB){b.c=[];const cx=(b.x-x0)/C,cy=(b.y-y0)/C,rx=b.rx/C,ry=b.ry/C; // pied d'une plante peinte qui a été déplacée : plus d'obstacle ici
+    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,Math.ceil(cy+ry));y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(W-1,Math.ceil(cx+rx));x++)
+      if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1){obs[y*W+x]=0;if(own[y*W+x]>=0)b.c.push(y*W+x)}}
   for(let i=0;i<W*H;i++)if(obs[i])m[i]=0;
+  for(const b of VEG_LIB)for(const c of b.c)m[c]=1; // la terre sous une plante peinte n'est pas notée « sol » dans sa fiche : une fois la plante partie, on la rend
   for(const b of block){const cx=(b.x-x0)/C,cy=(b.y-y0)/C,rx=b.rx/C,ry=b.ry/C;
     for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,Math.ceil(cy+ry));y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(W-1,Math.ceil(cx+rx));x++)
       if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)m[y*W+x]=0}
@@ -1408,6 +1432,9 @@ function addObjects(world,vis,occ,cls){vis.forEach((p,i)=>{const F=FICHE(p.t.f);
       const t=(F.arbres||[]).find(a=>a[1]===foot&&a[0]>=u0-2&&a[0]<=u0+cw+2);
       // sans tronc repéré, ou nettement plus large que haut : c'est un buisson (tous les arbres peints ont hauteur ≥ 0,87 × largeur)
       el.className='obj sway'+(cls?' '+cls:'');if(!t||ch<cw*.86)el.dataset.buisson=1;el.style.cssText=css;
+      if(!cls){const key='f'+i+'_'+F.objs.indexOf(ob),o=vegMap()[key],u=t?t[0]:u0+cw/2,ox=p.bx+(p.flip?F.w-u:u)*k,oy=p.by+foot*k,dx=o?o.dx:0,dy=o?o.dy:0;
+        el.dataset.veg=key;VEG[key]={x:ox+dx,y:oy+dy,ox,oy,nom:el.dataset.buisson?'Buisson':'Arbre',el,bush:!!el.dataset.buisson,lr:Math.max(22,cw*k*.3),pi:i,u0,cw,foot,dx,dy};
+        if(o){el.style.left=(x+dx)+'px';el.style.top=(p.by+v0*k+dy)+'px';el.style.zIndex=depthZ(oy+dy,isBack(o.o>=0?o.o:i))}}
       const id=p.t.f.replace('/','-')+'-'+F.objs.indexOf(ob);if(ANIM[id])animEl(el,id,k/2,p.flip);else el.innerHTML=`<b style="inset:0;${bg}"></b>`}
     else{el.className='obj'+(cls?' '+cls:'');el.style.cssText=css+';'+bg}
     world.appendChild(el)}})}
@@ -1445,7 +1472,8 @@ async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   // perchoirs : arbres visibles, sinon toits des bâtiments (îles sans arbres)
   // perchoirs : arbres des fiches + palmiers posés par l'appli
   let perches=trees.map(t=>({x:t.x,y:t.y,r:t.r,z:t.z+60}));
-  vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F)return;const k=p.w/F.w;for(const q of F.perch||[])perches.push({x:p.bx+(p.flip?F.w-q[0]:q[0])*k,y:p.by+q[1]*k,r:q[2]*k,z:depthZ(p.by+q[3]*k,isBack(i))+60})});
+  vis.forEach((p,i)=>{const F=FICHE(p.t.f);if(!F)return;const k=p.w/F.w;for(const q of F.perch||[]){let mx=0,my=0,mo=i;for(const key in VEG){const v=VEG[key];if(v.pi===i&&(v.dx||v.dy)&&q[0]>=v.u0-2&&q[0]<=v.u0+v.cw+2&&Math.abs(q[3]-v.foot)<=3){mx=v.dx;my=v.dy;const o=vegMap()[key];if(o&&o.o>=0)mo=o.o;break}}
+    perches.push({x:p.bx+(p.flip?F.w-q[0]:q[0])*k+mx,y:p.by+q[1]*k+my,r:q[2]*k,z:depthZ(p.by+q[3]*k+my,isBack(mo))+60})}});
   if(!perches.length)for(const k of cats){const s=LAY.slots[S.place[k]];if(!s||s.p==='ilot')continue;const n=(catTotal(k)),im=await sprImg(`${batDos()}/${BAT_DIR[k]}/0${batSprite(n)}`);
     const bh=im?BW*im.naturalHeight/im.naturalWidth:BW;perches.push({x:s.x,y:s.y+BW*.33-bh*.9,r:BW*.18,z:depthZ(s.y,typeof s.p==='number'&&isBack(s.o===undefined?s.p:s.o))+1})}
   if(tok!==DRAW_TOK)return;
@@ -1793,13 +1821,11 @@ function decoFits(G,d,x,y,autres){
   G=decoG(G,d);const f=decoFoot(d),kp=d.id==='pont'?.55:1; // le pont se glisse dans les passages étroits : seul son milieu doit reposer sur du sol
   for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx*kp,y+b*f.ry*kp);if(c<0||!G.m[c])return false}
   for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
+  // (09/12/2026, demande utilisateur : tout le sol hors parcelles est ouvert à la déco. Les règles « pas juste devant un emplacement libre »
+  //  et « pas juste derrière un bâtiment » sont retirées : une décoration peut donc être en partie cachée par un bâtiment.)
   // jamais sur un emplacement de bâtiment, même libre : un bâtiment pourrait y venir et serait caché (4e campagne, N2)
   // la parcelle (carré de sable où pose le bâtiment) est centrée sous le point de l'emplacement : toute sa surface est interdite (6e campagne, W6)
   if(LAY)for(const s of LAY.slots){if(typeof s.p!=='number')continue;const dx=(x-s.x)/(BW*.45+f.rx),dy=(y-(s.y+BW*.26))/(BW*.36+f.ry);if(dx*dx+dy*dy<1)return false}
-  // juste devant un emplacement libre et visible : une grande décoration cacherait le bâtiment qui y sera construit (5e campagne, V3)
-  if(LAY&&d.id!=='pont'){const occ=Object.values(S.place);for(const i of SLOTS_VIS){if(occ.includes(i))continue;const s=LAY.slots[i];if(!s)continue;const h=y-s.y;if(h>0&&h<f.w*.55&&Math.abs(x-s.x)<BW*.32+f.w*.3)return false}}
-  // juste derrière un bâtiment (plus haut à l'écran, dans sa largeur) : l'image du bâtiment la recouvrirait
-  for(const i of Object.values(S.place)){const s=LAY&&LAY.slots[i];if(!s)continue;const h=s.y-y;if(h>0&&h<BW*.85&&Math.abs(x-s.x)<BW*.38+f.w*.15)return false}
   return true}
 // meilleure place libre : loin des autres décorations, plutôt vers l'avant et le centre de l'île
 function decoAuto(G,d,autres,pres){
@@ -1842,10 +1868,16 @@ function decoDraw(world,G,poses){
   const cx=cv.getContext('2d'),zf=decoFoot(d);cx.fillStyle='#d6ffe2';let libres=0;
   const Gz=decoG(G,d);for(let c=0;c<G.W*G.H;c++){if(!Gz.m[c])continue;const[x,y]=G.pos(c);if(decoFits(G,d,x,y,poses)){cx.beginPath();cx.ellipse(c%G.W+.5,((c/G.W)|0)+.5,zf.rx/G.C+.6,zf.ry/G.C+.6,0,0,7);cx.fill();libres++}}
   world.appendChild(cv);PLACE.libres=libres;
-  const im=document.createElement('img');im.className='deco fant';im.id='decoFant';im.src='assets/'+d.f+'.png';im.alt=d.nom;world.appendChild(im);
+  const im=document.createElement(d.veg?'div':'img');im.className='deco fant';im.id='decoFant';if(!d.veg){im.src='assets/'+d.f+'.png';im.alt=d.nom}world.appendChild(im);
   const om=document.createElement('div');om.className='deco-ombre';om.id='decoOmbre';world.appendChild(om);
   placeShow()}
 function placeShow(){const G=WALK.G0,d=PLACE&&decoDef(PLACE.id),im=$('decoFant'),om=$('decoOmbre');if(!G||!d||!im)return;
+  $('decoRange').style.display=PLACE.veg?'none':'';
+  if(PLACE.veg){const v=VEG[PLACE.veg];if(!v||!v.el)return;const f=decoFoot(d),e=v.el,mx=PLACE.x-v.x,my=PLACE.y-v.y;
+    e.style.translate=mx+'px '+my+'px';e.style.zIndex=9000;e.style.opacity=PLACE.ok?'':'.55';
+    im.style.cssText='left:'+(e.offsetLeft+mx)+'px;top:'+(e.offsetTop+my)+'px;width:'+e.offsetWidth+'px;height:'+e.offsetHeight+'px;z-index:9001;opacity:0;filter:none;transform:none';
+    om.style.cssText=`left:${PLACE.x-f.rx}px;top:${PLACE.y-f.ry}px;width:${f.rx*2}px;height:${f.ry*2}px`;om.classList.toggle('ko',!PLACE.ok);
+    $('decoTxt').innerHTML=PLACE.ok?'Fais glisser <b>« '+d.nom+' »</b> où tu veux, sur le vert.':'<b>Pas ici.</b> Choisis une zone verte.';return}
   const f=decoFoot(d);decoStyle(im,G,d,PLACE.x,PLACE.y,PLACE.f);im.style.zIndex=9000;im.classList.toggle('ko',!PLACE.ok);
   om.style.cssText=`left:${PLACE.x-f.rx}px;top:${PLACE.y-f.ry}px;width:${f.rx*2}px;height:${f.ry*2}px`;om.classList.toggle('ko',!PLACE.ok);
   $('decoTxt').innerHTML=PLACE.ok?'Fais glisser <b>« '+d.nom+' »</b> où tu veux, sur le vert.'+(d.id==='pont'?'':' Touche-la pour la retourner.'):'<b>Pas ici.</b> Choisis une zone verte.'}
@@ -1861,6 +1893,9 @@ function placeStart(id,neuf){
   track('deco_move_start',{id,neuf:neuf?1:0});return true}
 function placeEnd(valide,ranger){
   if(!PLACE)return;const id=PLACE.id,d=decoDef(id);
+  if(PLACE.veg){const key=PLACE.veg,v=VEG[key],G=WALK.G0; // une plante : on garde sa nouvelle place, ou rien ne change
+    if(valide&&v&&(PLACE.lx!==v.x||PLACE.ly!==v.y)){const c=G?G.cell(PLACE.lx,PLACE.ly):-1,o=c>=0?G.own[c]:-1,M=vegMap(true);M[key]=v.palm?{x:PLACE.lx,y:PLACE.ly,o}:{dx:PLACE.lx-v.ox,dy:PLACE.ly-v.oy,o};track('veg_place',{key})}
+    PLACE=null;$('wrap').classList.remove('placing');save();render();if(valide&&d)toast('🌿 « '+d.nom+' » est à sa nouvelle place !');return}
   if(ranger){if(!S.decoOff.includes(id))S.decoOff.push(id);track('deco_store',{id})}
   else if(valide){S.decoPos[id]={x:PLACE.lx,y:PLACE.ly};if(PLACE.f)S.decoPos[id].f=1;track('deco_place',{id})}
   else{if(PLACE.av)S.decoPos[id]=PLACE.av;else if(!PLACE.neuf)delete S.decoPos[id];if((PLACE.off||PLACE.neuf&&!PLACE.av)&&!S.decoOff.includes(id))S.decoOff.push(id)}
@@ -1891,7 +1926,7 @@ vp.addEventListener('pointermove',e=>{if(!PLACE||PLACE.drag!==e.pointerId)return
 ['pointerup','pointercancel'].forEach(t=>vp.addEventListener(t,e=>{if(!PLACE||PLACE.drag!==e.pointerId)return;e.stopImmediatePropagation();PLACE.drag=null;const dg=PLACE.doigt;PLACE.doigt=null;PLACE.prise=null;
   if(t==='pointerup'&&dg&&dg.sur&&!dg.bouge&&Date.now()-dg.t<700){decoRetourne();return}placeDrop()},true));
 // toucher la décoration (sans glisser) pendant son placement : elle se retourne (le pont, lui, suit toujours la rivière)
-function decoRetourne(){const d=decoDef(PLACE.id);if(!d)return;if(d.id==='pont'){toast('Le pont se tourne tout seul pour traverser la rivière.');return}
+function decoRetourne(){const d=decoDef(PLACE.id);if(!d||d.veg)return;if(d.id==='pont'){toast('Le pont se tourne tout seul pour traverser la rivière.');return}
   PLACE.f=!PLACE.f;const im=$('decoFant');if(im){im.classList.remove('retourne');void im.offsetWidth;im.classList.add('retourne');setTimeout(()=>im.classList.remove('retourne'),340)}
   setTimeout(placeShow,160);if(typeof vibre==='function')vibre(8);track('deco_flip',{id:PLACE.id})}
 vp.addEventListener('wheel',e=>{if(PLACE)e.stopImmediatePropagation()},true);
@@ -1957,6 +1992,20 @@ let ARBRE_PRIS=0; // un arbre devant un bâtiment vient d'être touché : la fic
   const COUL={tropical:['feuille-verte','feuille-claire','feuille-verte'],zen:['petale-rose','petale-pale','petale-rose'],hiver:['petale-blanc','petale-blanc','petale-pale'],espace:['petale-lilas','petale-lilas','petale-pale']};
   const feuilleImg=n=>`--img:url(assets/anim/feuilles/${n}.webp)`;
   vp.addEventListener('pointerdown',e=>{t0=ptr.size<=1?{x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
+  // Appui long (une demi-seconde sans bouger) sur un arbre, un palmier ou un buisson : on le soulève pour le déplacer (09/12/2026).
+  function arbreSous(cx,cy){
+    const sous=document.elementsFromPoint(cx,cy),dev=sous.find(x=>{if(!x.matches||!x.matches('.bat[data-cat],.bslot,.deco[data-deco]'))return false;if(!x.matches('.bat'))return true;
+      // les bords de l'image d'un bâtiment sont vides : seul le bâtiment dessiné compte
+      const q=x.getBoundingClientRect();return cx>q.left+q.width*.14&&cx<q.right-q.width*.14&&cy>q.top+q.height*.06&&cy<q.bottom-q.height*.12});
+    let best=null,bz=-1;for(const el of $('world').querySelectorAll('.obj.sway')){const z=+el.style.zIndex||0;
+      if(z>bz&&animTouche(el,cx,cy)){best=el;bz=z}}
+    return best&&(!dev||(+dev.style.zIndex||0)<bz)?best:null}
+  let lp=null;const lpStop=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+  vp.addEventListener('pointerdown',e=>{lpStop();if(ptr.size>1||PLACE||BMOVE||FETE||$('mInfo').classList.contains('show')||e.target.closest('.zoomctl'))return;
+    lp={x:e.clientX,y:e.clientY,id:e.pointerId,t:setTimeout(()=>{const q=lp;lp=null;if(!q||PLACE||BMOVE||FETE||ptr.size>1)return;
+      const el=arbreSous(q.x,q.y);if(!el||!el.dataset.veg)return;if(vegStart(el.dataset.veg,e)){ptr.delete(q.id);t0=null;ARBRE_PRIS=Date.now()}},500)}},true);
+  vp.addEventListener('pointermove',e=>{if(lp&&e.pointerId===lp.id&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)lpStop()},true);
+  ['pointerup','pointercancel'].forEach(n=>vp.addEventListener(n,lpStop,true));
   vp.addEventListener('pointerup',e=>{const d=t0;t0=null;if(!d||!estTap(e,d,450))return;
     // le mode calme (ou « réduire les animations » du téléphone) coupe le vent, mais un arbre touché répond quand même : c'est la personne qui le demande
     if(PLACE||BMOVE||FETE||$('mInfo').classList.contains('show'))return;
