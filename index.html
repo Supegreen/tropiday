@@ -463,6 +463,7 @@ body.calme #world *:not(.bat):not(.balance):not(.fx):not(.feuille):not(.coco):no
   <button class="big" id="dMonth" style="background:#7a62d6">🚀 Simuler 30 jours parfaits</button>
   <button class="big" id="dForget" style="background:#5b6b8c">😴 Oublier 3 jours</button>
   <button class="big" id="dRiche" style="background:#d9a441">🐚 Recevoir 5 000 coquillages</button>
+  <button class="big" id="dPrem" style="background:#c98a1e">⭐ Premium : <span id="dPremName">désactivé</span> (toucher pour changer)</button>
   <button class="big" id="dTheme" style="background:#3aa7c9">🏝️ Île bonus Premium : <span id="dThemeName">Tropicale</span></button>
   <button class="big" id="dPlan" style="background:#5a9e4b">🗺️ Voir la forme suivante (<span id="dPlanName">1/11</span>) · île complète</button>
   <button class="big" id="dPrenom" style="background:#4aa3df">✏️ Changer mon prénom</button>
@@ -1616,13 +1617,15 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.m
 $('mShop').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('show')});
 
 // ---------- Démo ----------
-$('demoOpen').onclick=()=>$('mDemo').classList.add('show');
+$('demoOpen').onclick=()=>{$('dPremName').textContent=S.premium?'activé':'désactivé';$('mDemo').classList.add('show')};
 const close=()=>$('mDemo').classList.remove('show');
 $('dNext').onclick=()=>{close();nextDay()};
 function perfect(n){for(let i=0;i<n;i++){for(const h of S.habits)if(!isDone(h)){h.done[S.day]=h.type==='qte'?h.target:1;h.count++;S.shells+=5}nextDay(true)}}
 $('dWeek').onclick=()=>{close();perfect(7);toast('⏩ 7 jours parfaits simulés');render();checkPaliers()};
 $('dMonth').onclick=()=>{close();perfect(30);toast('🚀 30 jours parfaits simulés');render();checkPaliers()};
 function checkPaliers(){const h=S.habits.reduce((a,b)=>b.count>(a?.count||0)?b:a,null);if(h&&h.count>=7){info(`<div style="font-size:60px">${CATS[h.cat].ic}</div><h2>${CATS[h.cat].bat} niveau ${level(catTotal(h.cat))} !</h2><p class="note">Habitants arrivés : ${S.habitants.join(' ')||'aucun'}<br>Emplacements : ${S.slots}</p>`);confetti(80)}}
+// Test : passer en Premium (à vie, sans offre ni essai) ou revenir en gratuit, d'un seul geste. N'existera pas dans la vraie appli.
+$('dPrem').onclick=()=>{if(S.premium){S.premium=null;if(S.theme&&ilePayante(S.theme))S.theme='tropical'}else S.premium={plan:'vie',essai:false,jour:S.day};save();close();render();if(typeof premUI==='function')premUI();toast(S.premium?'⭐ Premium activé pour le test : tout est débloqué.':'Version gratuite : 4 habitudes, sans les décorations rares.')};
 $('dRiche').onclick=()=>{try{localStorage.removeItem('tropiday-riche')}catch(e){}S.shells+=5000;save();close();render();confetti(60);toast('🐚 +5 000 coquillages ! Tu en as '+S.shells+'.')};
 try{localStorage.removeItem('tropiday-riche')}catch(e){}
 $('dForget').onclick=()=>{close();nextDay(true);S.restWeek=Math.floor((S.day-1)/7);for(let i=0;i<3;i++)nextDay(true);toast('💤 3 jours oubliés : ton île dort. Coche une habitude pour la réveiller.');render()};
