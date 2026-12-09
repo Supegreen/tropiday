@@ -250,7 +250,7 @@ body.calme #world *:not(.bat):not(.balance):not(.fx):not(.feuille):not(.coco):no
 /* retourner un objet pendant qu'on le déplace : il pivote sur lui-même */
 #world .retourne{animation:retourne .32s ease-in-out}
 @keyframes retourne{50%{transform:scaleX(.05)}}
-#world .deco.fant.ko{filter:drop-shadow(0 0 0 #f00) saturate(.3) brightness(.9) drop-shadow(0 0 5px #ff3b30);opacity:.75}
+#world .deco.fant.ko{filter:drop-shadow(0 0 0 #f00) saturate(.3) brightness(.9) drop-shadow(0 0 5px #ff3b30)}
 #world .deco-zone{position:absolute;z-index:2990;pointer-events:none;opacity:.85;filter:blur(4px) drop-shadow(0 0 6px #5dff9a) drop-shadow(0 0 2px #fff);image-rendering:auto;animation:decoZone 1.6s ease-in-out infinite}
 @keyframes decoZone{50%{opacity:.55}}
 /* Déplacer un bâtiment : on le touche, les emplacements possibles s'allument, on touche celui qu'on veut (gratuit, sans limite) */
@@ -260,6 +260,7 @@ body.calme #world *:not(.bat):not(.balance):not(.fx):not(.feuille):not(.coco):no
 #world .bat.moi{filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 3px #fff);opacity:.8}
 .wrap.placing #batBar{display:none}.wrap.bmove #batBar{display:block}
 .wrap.bmove .mi,.wrap.bmove .wake-msg{display:none}
+#world .bres{position:absolute;z-index:2991;pointer-events:none;border-radius:50%;border:3px dashed #fff;background:#0002;display:flex;align-items:center;justify-content:center;font-size:30px;opacity:.85;box-sizing:border-box}
 #world .deco-ombre{position:absolute;z-index:8990;border-radius:50%;pointer-events:none;background:#3ddc84aa;box-shadow:0 0 0 3px #fff9}
 #world .deco-ombre.ko{background:#ff3b30aa}
 .deco-bar{display:none;position:absolute;left:8px;right:8px;top:8px;z-index:12;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 18px #0004;font-size:14px;line-height:1.3}
@@ -1232,7 +1233,7 @@ function drawWorld(){
   VEG_LIB=[];for(const k in VEG){const v=VEG[k];if(v.palm)continue;const mv=!!(PLACE&&PLACE.veg===k);if(!mv&&v.x===v.ox&&v.y===v.oy)continue;
     VEG_LIB.push({x:v.ox,y:v.oy,rx:v.lr,ry:v.lr*.62});if(!mv)block.push({x:v.x,y:v.y,rx:30,ry:16,t:'arbre'})}
   // un emplacement encore vide reste libre : les animaux n'y entrent pas non plus
-  LAY.slots.forEach((sl,k)=>{if(typeof sl.p==='number'&&sl.p<=u&&!Object.values(S.place).includes(k))block.push({x:sl.x,y:sl.y+4,rx:BW*.62,ry:BW*.36,t:'vide'})});
+  LAY.uv=u;LAY.slots.forEach((sl,k)=>{if(typeof sl.p==='number'&&sl.p<=u&&!Object.values(S.place).includes(k))block.push({x:sl.x,y:sl.y+4,rx:BW*.62,ry:BW*.36,t:'vide'})});
   WALK.G=null;setupAnimals(world,vis,block,rv,vtrees,cats,tok);
   // caméra : cadre tout ce qui est visible (bâtiments compris), sans trop zoomer sur la petite île du départ
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of[...vis,...(calme?[LAY.islet]:[])]){const b=pieceBox(p);x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+p.w);y0=Math.min(y0,b.y-BW*.7);y1=Math.max(y1,b.y+p.h)}
@@ -1456,9 +1457,11 @@ async function setupAnimals(world,vis,block,rv,trees,cats,tok){
   // G0 = le sol sans les décorations : c'est lui qui dit où l'on a le droit d'en poser une.
   // Les animaux gardent leurs distances (ils tournent autour des choses) ; une décoration, elle, peut se poser tout près :
   // on serre donc chaque obstacle au plus juste (socle du bâtiment, tronc du palmier, bord de l'eau) et on garde les petits coins d'herbe.
-  const SERRE={bat:[BW*.5,BW*.27],vide:[BW*.5,BW*.27],arbre:[15,9],etang:[78*ETANG_K,44*ETANG_K],eau:[25,15]};
-  const G0=buildWalk(vis,block.map(b=>SERRE[b.t]?{...b,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b),true);WALK.G0=G0;
-  WALK.G0P=buildWalk(vis,block.filter(b=>b.t!=='eau').map(b=>SERRE[b.t]?{...b,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b),true);
+  const SERRE={bat:[BW*PARC[0],BW*PARC[1]],vide:[BW*PARC[0],BW*PARC[1]],arbre:[15,9],etang:[78*ETANG_K,44*ETANG_K],eau:[25,15]};
+  // (09/12/2026) la parcelle d'un bâtiment est le losange de son socle, centré 8 unités sous le point de l'emplacement : seule cette surface est interdite.
+  const serre=b=>SERRE[b.t]?{...b,y:b.t==='bat'?b.y+14:b.t==='vide'?b.y+4:b.y,rx:SERRE[b.t][0],ry:SERRE[b.t][1]}:b;
+  const G0=buildWalk(vis,block.map(serre),true);WALK.G0=G0;
+  WALK.G0P=buildWalk(vis,block.filter(b=>b.t!=='eau').map(serre),true);
   const poses=decoLayout(G0);decoDraw(world,G0,poses);
   // G = le sol des animaux : les décorations posées en sont retirées, avec une petite marge, pour qu'aucun animal ne marche dessus.
   // Les animaux contournent les décorations… sauf le pont : ils marchent dessus, et il leur ouvre un passage par-dessus la rivière.
@@ -1814,18 +1817,19 @@ wxUI();
 // Les positions sont gardées dans S.decoPos, pour l'île en cours (S.decoLay). Celles des autres îles attendent dans S.decoIles : en revenant sur une île, on les retrouve.
 function decoFoot(d){const w=BW*d.l;return{w,rx:Math.max(16,w*.34),ry:Math.max(9,w*.17)}}
 // Le pont a sa propre carte : la rivière n'y est pas un obstacle, il peut donc l'enjamber (l'étang, lui, reste interdit).
-let SLOTS_VIS=[]; // emplacements visibles (calculés à chaque dessin de l'île)
+let SLOTS_VIS=[];
+let PARC=[.38,.21],DECO_BORD=.75; // demi-largeur et demi-hauteur de la parcelle d'un bâtiment (en largeurs de bâtiment) ; part de l'assise d'une décoration qui doit reposer sur le sol // emplacements visibles (calculés à chaque dessin de l'île)
 const decoG=(G,d)=>d.id==='pont'&&G===WALK.G0&&WALK.G0P?WALK.G0P:G;
 function decoFits(G,d,x,y,autres){
   if(d.id==='pont'){const R=WALK.riv||[],RR=R.slice(0,Math.ceil(R.length*.8));if(!RR.some(q=>Math.hypot(q[0]-x,(q[1]-y)*1.6)<40))return false} // un pont sur l'herbe n'a pas de sens (5e campagne, V4)
-  G=decoG(G,d);const f=decoFoot(d),kp=d.id==='pont'?.55:1; // le pont se glisse dans les passages étroits : seul son milieu doit reposer sur du sol
+  G=decoG(G,d);const f=decoFoot(d),kp=d.id==='pont'?.55:DECO_BORD; // le pont se glisse dans les passages étroits : seul son milieu doit reposer sur du sol
   for(const[a,b]of DECO_PTS){const c=G.cell(x+a*f.rx*kp,y+b*f.ry*kp);if(c<0||!G.m[c])return false}
   for(const o of autres){const dx=(x-o.x)/(f.rx+o.rx),dy=(y-o.y)/(f.ry+o.ry);if(dx*dx+dy*dy<.7)return false}
   // (09/12/2026, demande utilisateur : tout le sol hors parcelles est ouvert à la déco. Les règles « pas juste devant un emplacement libre »
   //  et « pas juste derrière un bâtiment » sont retirées : une décoration peut donc être en partie cachée par un bâtiment.)
   // jamais sur un emplacement de bâtiment, même libre : un bâtiment pourrait y venir et serait caché (4e campagne, N2)
   // la parcelle (carré de sable où pose le bâtiment) est centrée sous le point de l'emplacement : toute sa surface est interdite (6e campagne, W6)
-  if(LAY)for(const s of LAY.slots){if(typeof s.p!=='number')continue;const dx=(x-s.x)/(BW*.45+f.rx),dy=(y-(s.y+BW*.26))/(BW*.36+f.ry);if(dx*dx+dy*dy<1)return false}
+  // (09/12/2026) la parcelle est déjà retirée de la carte du sol (voir SERRE) : l'ancienne règle, bien plus large qu'elle, est retirée.
   return true}
 // meilleure place libre : loin des autres décorations, plutôt vers l'avant et le centre de l'île
 function decoAuto(G,d,autres,pres){
@@ -1865,16 +1869,18 @@ function decoDraw(world,G,poses){
   // zones où l'on peut la poser : une carte vert clair, floutée, sous les objets
   const cv=document.createElement('canvas');cv.width=G.W;cv.height=G.H;cv.className='deco-zone';
   cv.style.cssText=`left:${G.x0}px;top:${G.y0}px;width:${G.W*G.C}px;height:${G.H*G.C}px`;
-  const cx=cv.getContext('2d'),zf=decoFoot(d);cx.fillStyle='#d6ffe2';let libres=0;
+  const cx=cv.getContext('2d'),zf=decoFoot(d);cx.fillStyle='#8dfab4';let libres=0;
   const Gz=decoG(G,d);for(let c=0;c<G.W*G.H;c++){if(!Gz.m[c])continue;const[x,y]=G.pos(c);if(decoFits(G,d,x,y,poses)){cx.beginPath();cx.ellipse(c%G.W+.5,((c/G.W)|0)+.5,zf.rx/G.C+.6,zf.ry/G.C+.6,0,0,7);cx.fill();libres++}}
   world.appendChild(cv);PLACE.libres=libres;
+  if(LAY){const occ=Object.values(S.place),u=LAY.uv;LAY.slots.forEach((sl,i)=>{if(typeof sl.p!=='number'||sl.p>u||occ.includes(i))return;const m=document.createElement('div');m.className='bres';m.textContent='🏠';
+    m.style.cssText=`left:${sl.x-BW*PARC[0]}px;top:${sl.y+8-BW*PARC[1]}px;width:${BW*PARC[0]*2}px;height:${BW*PARC[1]*2}px`;world.appendChild(m)})}
   const im=document.createElement(d.veg?'div':'img');im.className='deco fant';im.id='decoFant';if(!d.veg){im.src='assets/'+d.f+'.png';im.alt=d.nom}world.appendChild(im);
   const om=document.createElement('div');om.className='deco-ombre';om.id='decoOmbre';world.appendChild(om);
   placeShow()}
 function placeShow(){const G=WALK.G0,d=PLACE&&decoDef(PLACE.id),im=$('decoFant'),om=$('decoOmbre');if(!G||!d||!im)return;
   $('decoRange').style.display=PLACE.veg?'none':'';
   if(PLACE.veg){const v=VEG[PLACE.veg];if(!v||!v.el)return;const f=decoFoot(d),e=v.el,mx=PLACE.x-v.x,my=PLACE.y-v.y;
-    e.style.translate=mx+'px '+my+'px';e.style.zIndex=9000;e.style.opacity=PLACE.ok?'':'.55';
+    e.style.translate=mx+'px '+my+'px';e.style.zIndex=9000;e.style.filter=PLACE.ok?'':'saturate(.35) brightness(.92) drop-shadow(0 0 5px #ff3b30)';
     im.style.cssText='left:'+(e.offsetLeft+mx)+'px;top:'+(e.offsetTop+my)+'px;width:'+e.offsetWidth+'px;height:'+e.offsetHeight+'px;z-index:9001;opacity:0;filter:none;transform:none';
     om.style.cssText=`left:${PLACE.x-f.rx}px;top:${PLACE.y-f.ry}px;width:${f.rx*2}px;height:${f.ry*2}px`;om.classList.toggle('ko',!PLACE.ok);
     $('decoTxt').innerHTML=PLACE.ok?'Fais glisser <b>« '+d.nom+' »</b> où tu veux, sur le vert.':'<b>Pas ici.</b> Choisis une zone verte.';return}
